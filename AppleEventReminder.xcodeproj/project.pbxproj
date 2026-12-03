@@ -1,0 +1,145 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		41A000000000000000000001 /* AppleEventReminderApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000002 /* AppleEventReminderApp.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		41A000000000000000000002 /* AppleEventReminderApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleEventReminderApp.swift; sourceTree = "<group>"; };
+		41A000000000000000000003 /* Apple Event Reminder.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Apple Event Reminder.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		41A000000000000000000004 = {
+			isa = PBXGroup;
+			children = (
+				41A000000000000000000005 /* App */,
+				41A000000000000000000006 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		41A000000000000000000005 /* App */ = {
+			isa = PBXGroup;
+			children = (41A000000000000000000002 /* AppleEventReminderApp.swift */,);
+			path = App;
+			sourceTree = "<group>";
+		};
+		41A000000000000000000006 /* Products */ = {
+			isa = PBXGroup;
+			children = (41A000000000000000000003 /* Apple Event Reminder.app */,);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		41A000000000000000000007 /* Apple Event Reminder */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 41A00000000000000000000C /* Target configurations */;
+			buildPhases = (41A000000000000000000008 /* Sources */,);
+			buildRules = ();
+			dependencies = ();
+			name = "Apple Event Reminder";
+			productName = "Apple Event Reminder";
+			productReference = 41A000000000000000000003 /* Apple Event Reminder.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXSourcesBuildPhase section */
+		41A000000000000000000008 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (41A000000000000000000001 /* AppleEventReminderApp.swift in Sources */,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXProject section */
+		41A000000000000000000010 /* Project object */ = {
+			isa = PBXProject;
+			attributes = { LastUpgradeCheck = 1500; };
+			buildConfigurationList = 41A00000000000000000000B /* Project configurations */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base,);
+			mainGroup = 41A000000000000000000004;
+			productRefGroup = 41A000000000000000000006 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (41A000000000000000000007 /* Apple Event Reminder */,);
+		};
+/* End PBXProject section */
+
+/* Begin XCBuildConfiguration section */
+		41A00000000000000000000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		41A00000000000000000000E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		41A00000000000000000000F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.highestop.apple-event-reminder";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		41A000000000000000000011 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.highestop.apple-event-reminder";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		41A00000000000000000000B /* Project configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (41A00000000000000000000D /* Debug */, 41A00000000000000000000E /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		41A00000000000000000000C /* Target configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (41A00000000000000000000F /* Debug */, 41A000000000000000000011 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 41A000000000000000000010 /* Project object */;
+}
