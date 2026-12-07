@@ -1,0 +1,78 @@
+#!/bin/bash
+set -euo pipefail
+
+configuration="${1:-Release}"
+if [[ $# -gt 1 || ( "$configuration" != "Debug" && "$configuration" != "Release" ) ]]; then
+    echo "Usage: $0 [Debug|Release]" >&2
+    exit 2
+fi
+
+project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+build_root="${AER_BUILD_DIR:-"$project_dir/.build"}"
+mkdir -p "$build_root"
+build_root="$(cd "$build_root" && pwd)"
+output_dir="$build_root/$configuration"
+module_cache="$build_root/ModuleCache"
+sdk_path="$(xcrun --sdk macosx --show-sdk-path)"
+swift_compiler="$(xcrun --find swiftc)"
+executable_name="AppleEventReminder"
+
+if [[ "$configuration" == "Debug" ]]; then
+    product_name="Apple Event Reminder Preview"
+    bundle_id="com.highestop.apple-event-reminder.preview"
+    architectures=("$(uname -m)")
+    optimization=(-Onone -g -D DEBUG)
+else
+    product_name="Apple Event Reminder"
+    bundle_id="com.highestop.apple-event-reminder"
+    architectures=(arm64 x86_64)
+    optimization=(-O -whole-module-optimization)
+fi
+
+app_path="$output_dir/$product_name.app"
+mkdir -p "$app_path/Contents/MacOS" "$module_cache"
+mkdir -p "$app_path/Contents/Resources"
+cp "$project_dir/Resources/AppIcon.icns" "$app_path/Contents/Resources/AppIcon.icns"
+cp "$project_dir/Resources/icon-source/LICENSE.txt" "$app_path/Contents/Resources/Icon-LICENSE.txt"
+sources=("$project_dir"/App/*.swift)
+binaries=()
+
+for architecture in "${architectures[@]}"; do
+    architecture_dir="$output_dir/$architecture"
+    mkdir -p "$architecture_dir"
+    binary_path="$architecture_dir/$executable_name"
+    "$swift_compiler" \
+        -parse-as-library -swift-version 5 -module-name AppleEventReminder \
+        -sdk "$sdk_path" -target "$architecture-apple-macos14.0" \
+        -module-cache-path "$module_cache" \
+        -framework AppKit -framework SwiftUI -framework EventKit \
+        "${optimization[@]}" "${sources[@]}" -o "$binary_path"
+    binaries+=("$binary_path")
+done
+
+if [[ ${#binaries[@]} -gt 1 ]]; then
+    xcrun lipo -create "${binaries[@]}" -output "$app_path/Contents/MacOS/$executable_name"
+else
+    cp "${binaries[0]}" "$app_path/Contents/MacOS/$executable_name"
+fi
+
+if [[ "$configuration" == "Release" ]]; then
+    # Keep Swift runtime metadata while removing removable symbol information.
+    xcrun strip -S -x "$app_path/Contents/MacOS/$executable_name"
+fi
+
+cp "$project_dir/App/Info.plist" "$app_path/Contents/Info.plist"
+plist_buddy=/usr/libexec/PlistBuddy
+"$plist_buddy" -c "Set :CFBundleExecutable $executable_name" "$app_path/Contents/Info.plist"
+"$plist_buddy" -c "Set :CFBundleIdentifier $bundle_id" "$app_path/Contents/Info.plist"
+"$plist_buddy" -c "Set :CFBundleName $product_name" "$app_path/Contents/Info.plist"
+"$plist_buddy" -c "Set :CFBundleDisplayName $product_name" "$app_path/Contents/Info.plist"
+"$plist_buddy" -c "Set :CFBundleShortVersionString 0.2.0" "$app_path/Contents/Info.plist"
+"$plist_buddy" -c "Set :CFBundleVersion 10" "$app_path/Contents/Info.plist"
+plutil -lint "$app_path/Contents/Info.plist"
+
+# A stable designated requirement lets local Preview builds retain their identity.
+codesign --force --sign - --identifier "$bundle_id" \
+    --requirements "=designated => identifier \"$bundle_id\"" "$app_path"
+codesign --verify --strict "$app_path"
+echo "$app_path"

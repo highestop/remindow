@@ -1,0 +1,9 @@
+Apple Event Reminder — Original Icon Artwork
+
+Copyright (c) 2026 Apple Event Reminder project contributors.
+
+本图标为 Apple Event Reminder 项目原创绘制，图形由时间区间两端与完成路径构成。
+未使用图标库、第三方图形或已有品牌标志作为图形来源。
+
+许可：允许随本项目使用、修改和分发本图形及其生成资源。
+本文件记录图形来源，不改变项目其他代码或依赖的许可。

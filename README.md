@@ -1,9 +1,43 @@
 # Apple Event Reminder
 
-用于集中查看 Apple 日历和提醒事项的 macOS App，围绕「今天要关注什么」整理单日、区间与周期计划，并支持按主题查看。
+一个围绕「今天要关注什么」整理系统提醒事项的 `macOS` App。支持 `macOS 14` 及更新版本，任务直接保存在 Apple 提醒事项中。
 
-当前仓库已初始化 macOS App 工程。产品需求、Apple 官方能力、EventKit 读写方案和验收条件见 [Issue #1](https://github.com/highestop/apple-event-reminder/issues/1)。
+- 📅 **单日与区间**：一次性单日事项只在指定日期进入关注；区间事项包含开始日和截止日。截止日之后仍未完成的事项归为过期。
+- 👀 **按状态查看**：要关注、未开始、已过期、已完成，以及未安排和日期需检查。过期不会自动完成或删除；恢复未完成后按当前日期重新分类。
+- ↕️ **排序与分组**：当天单日事项优先，区间事项按截止日、开始日升序排列。支持平铺、按系统提醒列表分组和单列表筛选；分组模式保留当天事项优先，日期顺序在各组内部生效。
+- ☑️ **直接管理**：新增、编辑、完成、撤销完成和删除事项；创建、改名、改色和删除列表；在同一账户的列表之间移动事项。新列表创建到默认提醒列表所在的账户。
+- 🖥️ **界面提示**：菜单栏提供关注数量与快捷完成，关闭主窗口后仍可使用；`Dock` 显示关注数量。首版不创建系统通知，已有提醒的通知设置保持不变。
+- ⌨️ **快速操作**：在清单原位录入，回车添加；可以搜索当前视图，按上下键选择、空格完成、回车编辑。日期入口支持单日和区间快捷安排，取消详情保留输入草稿。
+- 🎨 **原生界面**：紧凑侧栏、今天／进行中分区、直接可读的截止提示；使用系统窗口与控件，自动跟随 `macOS` 的浅色／深色外观。应用图标为原创时间窗口与完成路径。
 
-## 本地运行
+## 数据与兼容范围
 
-使用 Xcode 15 或更新版本打开 `AppleEventReminder.xcodeproj`，选择 `Apple Event Reminder` 运行。最低系统版本为 macOS 14。
+- 通过 `EventKit` 读写系统记录，无独立任务数据库；只有列表筛选、平铺／分组等界面偏好保存在本机。
+- 写入 `iCloud` 提醒列表后，由系统负责跨设备同步。本机已验证独立开始／截止日期的写入与回读，跨设备同步尚未实测。
+- 编辑时只修改实际改动的字段，保留原记录的其他字段。已有系统重复提醒沿用系统当前一期及其完成机制；首版不创建独立的重复计划。
+- 日期按自然日计算。系统提醒原有的具体时刻会保留，但不作为本 App 的分钟级关注区间。
+- 首次打开需要允许访问提醒事项。只读列表不能修改，删除操作会直接作用于系统数据。
+
+需求讨论见 [Issue #1](https://github.com/highestop/apple-event-reminder/issues/1)。
+
+## 构建与运行
+
+安装 Apple Command Line Tools 后即可构建，无需完整 `Xcode`。
+
+运行开发预览：
+
+```sh
+./scripts/build.sh Debug
+open ".build/Debug/Apple Event Reminder Preview.app"
+```
+
+安装正式版前先退出正在运行的旧版，然后执行：
+
+```sh
+./scripts/build.sh Release
+mkdir -p "$HOME/Applications"
+ditto ".build/Release/Apple Event Reminder.app" "$HOME/Applications/Apple Event Reminder.app"
+open "$HOME/Applications/Apple Event Reminder.app"
+```
+
+`Release` 包含 `Apple Silicon` 和 `Intel` 两种架构，使用本机临时签名。开发验证步骤见 [AGENTS.md](AGENTS.md)。

@@ -1,0 +1,12 @@
+{
+  "App/AppleEventReminderApp.swift": "07ab2eef064739321fd1d3f569d32455fea6e9c108e745353604dbe6dd21a654",
+  "App/Info.plist": "c70c3086bda5f6550a9372061edadc3a7a8458e995c17b318f3ae209f3aece96",
+  "App/IntegrationChecks.swift": "ff4e0cf4063256714eaf5345127a6567f2dcc3eb1427b5f38cecb0f77798c6cb",
+  "App/MainView.swift": "b7420b7e34cdff6fd2d2faa00d56093004ddff622ce1860aa0acd251432d4111",
+  "App/ReminderEditor.swift": "bc2789abee1781aefceae5b4cec3b8005e876783acb21ecd0f2439e7e9b5a002",
+  "App/ReminderModels.swift": "6e994e19842fd2d3545a810cdd60d7b944351279bad41cf18cb5701df637fbba",
+  "App/ReminderStore.swift": "93a5a6482d9203e8429966eb99949d30dbc1c963cf544642268d8d600e6aed37",
+  "AppleEventReminder.xcodeproj/project.pbxproj": "124c0fb3f46df7aa23c58f3e7217020272a9ef2dad79045e6ea36e948bfb2e6c",
+  "Resources/AppIcon.icns": "98afcf194768450fff047ca0ca78a508742850fb9ca58826ed219f9863fd6007",
+  "scripts/build.sh": "a296994c4543354a09ff2889e20bbb8cf4b174740798016db4b3ac27fe9d3691"
+}

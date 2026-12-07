@@ -7,11 +7,26 @@
 
 /* Begin PBXBuildFile section */
 		41A000000000000000000001 /* AppleEventReminderApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000002 /* AppleEventReminderApp.swift */; };
+		41A000000000000000000201 /* ReminderModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000101 /* ReminderModels.swift */; };
+		41A000000000000000000202 /* ReminderStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000102 /* ReminderStore.swift */; };
+		41A000000000000000000203 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000103 /* MainView.swift */; };
+		41A000000000000000000204 /* ReminderEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000104 /* ReminderEditor.swift */; };
+		41A000000000000000000205 /* IntegrationChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000105 /* IntegrationChecks.swift */; };
+		41A000000000000000000401 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000402 /* AppIcon.icns */; };
+		41A000000000000000000403 /* Icon-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000404 /* Icon-LICENSE.txt */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		41A000000000000000000002 /* AppleEventReminderApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleEventReminderApp.swift; sourceTree = "<group>"; };
 		41A000000000000000000003 /* Apple Event Reminder.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Apple Event Reminder.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		41A000000000000000000101 /* ReminderModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderModels.swift; sourceTree = "<group>"; };
+		41A000000000000000000102 /* ReminderStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderStore.swift; sourceTree = "<group>"; };
+		41A000000000000000000103 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
+		41A000000000000000000104 /* ReminderEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderEditor.swift; sourceTree = "<group>"; };
+		41A000000000000000000105 /* IntegrationChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntegrationChecks.swift; sourceTree = "<group>"; };
+		41A000000000000000000300 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		41A000000000000000000402 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		41A000000000000000000404 /* Icon-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = "Icon-LICENSE.txt"; path = "icon-source/LICENSE.txt"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -20,12 +35,21 @@
 			children = (
 				41A000000000000000000005 /* App */,
 				41A000000000000000000006 /* Products */,
+				41A000000000000000000405 /* Resources */,
 			);
 			sourceTree = "<group>";
 		};
 		41A000000000000000000005 /* App */ = {
 			isa = PBXGroup;
-			children = (41A000000000000000000002 /* AppleEventReminderApp.swift */,);
+			children = (
+				41A000000000000000000002 /* AppleEventReminderApp.swift */,
+				41A000000000000000000101 /* ReminderModels.swift */,
+				41A000000000000000000102 /* ReminderStore.swift */,
+				41A000000000000000000103 /* MainView.swift */,
+				41A000000000000000000104 /* ReminderEditor.swift */,
+				41A000000000000000000105 /* IntegrationChecks.swift */,
+				41A000000000000000000300 /* Info.plist */,
+			);
 			path = App;
 			sourceTree = "<group>";
 		};
@@ -35,13 +59,14 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		41A000000000000000000405 /* Resources */ = {isa = PBXGroup; children = (41A000000000000000000402 /* AppIcon.icns */, 41A000000000000000000404 /* Icon-LICENSE.txt */,); path = Resources; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
 		41A000000000000000000007 /* Apple Event Reminder */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 41A00000000000000000000C /* Target configurations */;
-			buildPhases = (41A000000000000000000008 /* Sources */,);
+			buildPhases = (41A000000000000000000008 /* Sources */, 41A000000000000000000406 /* Resources */,);
 			buildRules = ();
 			dependencies = ();
 			name = "Apple Event Reminder";
@@ -51,11 +76,22 @@
 		};
 /* End PBXNativeTarget section */
 
+/* Begin PBXResourcesBuildPhase section */
+		41A000000000000000000406 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (41A000000000000000000401 /* AppIcon.icns in Resources */, 41A000000000000000000403 /* Icon-LICENSE.txt in Resources */,); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		41A000000000000000000008 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (41A000000000000000000001 /* AppleEventReminderApp.swift in Sources */,);
+			files = (
+				41A000000000000000000001 /* AppleEventReminderApp.swift in Sources */,
+				41A000000000000000000201 /* ReminderModels.swift in Sources */,
+				41A000000000000000000202 /* ReminderStore.swift in Sources */,
+				41A000000000000000000203 /* MainView.swift in Sources */,
+				41A000000000000000000204 /* ReminderEditor.swift in Sources */,
+				41A000000000000000000205 /* IntegrationChecks.swift in Sources */,
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
@@ -66,9 +102,9 @@
 			attributes = { LastUpgradeCheck = 1500; };
 			buildConfigurationList = 41A00000000000000000000B /* Project configurations */;
 			compatibilityVersion = "Xcode 14.0";
-			developmentRegion = en;
+			developmentRegion = zh_CN;
 			hasScannedForEncodings = 0;
-			knownRegions = (en, Base,);
+			knownRegions = (zh_CN, en, Base,);
 			mainGroup = 41A000000000000000000004;
 			productRefGroup = 41A000000000000000000006 /* Products */;
 			projectDirPath = "";
@@ -84,6 +120,8 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				SDKROOT = macosx;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				ONLY_ACTIVE_ARCH = YES;
 			};
 			name = Debug;
 		};
@@ -93,6 +131,10 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				ONLY_ACTIVE_ARCH = NO;
+				STRIP_INSTALLED_PRODUCT = YES;
+				COPY_PHASE_STRIP = YES;
 			};
 			name = Release;
 		};
@@ -101,11 +143,14 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.highestop.apple-event-reminder";
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				CURRENT_PROJECT_VERSION = 10;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				EXECUTABLE_NAME = AppleEventReminder;
+				ENABLE_APP_SANDBOX = NO;
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.highestop.apple-event-reminder.preview";
+				PRODUCT_NAME = "Apple Event Reminder Preview";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
@@ -115,9 +160,12 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 0.1.0;
+				CURRENT_PROJECT_VERSION = 10;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				EXECUTABLE_NAME = AppleEventReminder;
+				ENABLE_APP_SANDBOX = NO;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.highestop.apple-event-reminder";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
