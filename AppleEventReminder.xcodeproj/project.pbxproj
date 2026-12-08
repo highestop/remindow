@@ -14,6 +14,7 @@
 		41A000000000000000000205 /* IntegrationChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000105 /* IntegrationChecks.swift */; };
 		41A000000000000000000206 /* ReminderRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000106 /* ReminderRow.swift */; };
 		41A000000000000000000207 /* AgendaWeek.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000107 /* AgendaWeek.swift */; };
+		41A000000000000000000208 /* ManagementMonthCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000108 /* ManagementMonthCalendar.swift */; };
 		41A000000000000000000401 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000402 /* AppIcon.icns */; };
 		41A000000000000000000403 /* Icon-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000404 /* Icon-LICENSE.txt */; };
 /* End PBXBuildFile section */
@@ -28,6 +29,7 @@
 		41A000000000000000000105 /* IntegrationChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntegrationChecks.swift; sourceTree = "<group>"; };
 		41A000000000000000000106 /* ReminderRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderRow.swift; sourceTree = "<group>"; };
 		41A000000000000000000107 /* AgendaWeek.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgendaWeek.swift; sourceTree = "<group>"; };
+		41A000000000000000000108 /* ManagementMonthCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManagementMonthCalendar.swift; sourceTree = "<group>"; };
 		41A000000000000000000300 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		41A000000000000000000402 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		41A000000000000000000404 /* Icon-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = "Icon-LICENSE.txt"; path = "icon-source/LICENSE.txt"; sourceTree = "<group>"; };
@@ -54,6 +56,7 @@
 				41A000000000000000000105 /* IntegrationChecks.swift */,
 				41A000000000000000000106 /* ReminderRow.swift */,
 				41A000000000000000000107 /* AgendaWeek.swift */,
+				41A000000000000000000108 /* ManagementMonthCalendar.swift */,
 				41A000000000000000000300 /* Info.plist */,
 			);
 			path = App;
@@ -99,6 +102,7 @@
 				41A000000000000000000205 /* IntegrationChecks.swift in Sources */,
 				41A000000000000000000206 /* ReminderRow.swift in Sources */,
 				41A000000000000000000207 /* AgendaWeek.swift in Sources */,
+				41A000000000000000000208 /* ManagementMonthCalendar.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -151,12 +155,12 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
 				EXECUTABLE_NAME = AppleEventReminder;
 				ENABLE_APP_SANDBOX = NO;
-				MARKETING_VERSION = 0.4.0;
+				MARKETING_VERSION = 0.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.highestop.apple-event-reminder.preview";
 				PRODUCT_NAME = "Apple Event Reminder Preview";
 				SWIFT_VERSION = 5.0;
@@ -168,12 +172,12 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
 				EXECUTABLE_NAME = AppleEventReminder;
 				ENABLE_APP_SANDBOX = NO;
-				MARKETING_VERSION = 0.4.0;
+				MARKETING_VERSION = 0.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.highestop.apple-event-reminder";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;

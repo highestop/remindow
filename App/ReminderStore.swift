@@ -128,7 +128,10 @@ final class ReminderStore: ObservableObject {
             isCompleted: reminder.isCompleted,
             completionDate: reminder.completionDate,
             hasRecurrence: reminder.hasRecurrenceRules,
-            hasTime: reminder.startDateComponents?.hour != nil || reminder.dueDateComponents?.hour != nil
+            hasTime: reminder.startDateComponents?.hour != nil || reminder.dueDateComponents?.hour != nil,
+            dueTime: reminder.dueDateComponents.flatMap(ReminderTime.init(components:)),
+            dueTimeZone: reminder.dueDateComponents?.timeZone,
+            hasZonedStartTime: reminder.startDateComponents?.hour != nil && reminder.startDateComponents?.timeZone != nil
         )
     }
 
@@ -137,7 +140,8 @@ final class ReminderStore: ObservableObject {
         let hex = String(format: "#%02X%02X%02X", Int(color.redComponent * 255), Int(color.greenComponent * 255), Int(color.blueComponent * 255))
         return ReminderList(id: calendar.calendarIdentifier, title: calendar.title,
                             sourceTitle: calendar.source?.title ?? "系统", colorHex: hex,
-                            isWritable: calendar.allowsContentModifications, isImmutable: calendar.isImmutable)
+                            isWritable: calendar.allowsContentModifications, isImmutable: calendar.isImmutable,
+                            sourceID: calendar.source?.sourceIdentifier)
     }
 
     private func requireAccess() throws {
@@ -179,39 +183,78 @@ final class ReminderStore: ObservableObject {
     }
 
     func save(original: ReminderItem?, title: String, notes: String, calendarID: String,
-              kind: ScheduleKind, start: Day, due: Day) async throws {
+              kind: ScheduleKind, start: Day, due: Day, dueTimeChange: DueTimeChange = .unchanged) async throws {
         guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ReminderFailure(message: "请填写事项标题。") }
-        guard kind != .range || start <= due else { throw ReminderFailure(message: "开始日期不能晚于截止日期。") }
         let target = try calendar(calendarID)
         guard target.allowsContentModifications else { throw ReminderFailure(message: "所选列表只允许查看。") }
         let record: EKReminder
         if let original { record = try reminder(original.id) }
         else { record = EKReminder(eventStore: eventStore) }
-        let desiredStart: Day? = kind == .unscheduled ? nil : (kind == .single ? due : start)
-        let desiredDue: Day? = kind == .unscheduled ? nil : due
-        let datesChanged = original == nil || original?.kind != kind || original?.due != desiredDue ||
-            (kind == .range && original?.start != desiredStart)
+        let desiredStart: Day?
+        switch kind {
+        case .unscheduled:
+            // Preserve native start-only reminders when editing another field.
+            desiredStart = original?.kind == .unscheduled ? original?.start : nil
+        case .single:
+            desiredStart = original?.kind == .single && original?.start == nil ? nil : due
+        case .range:
+            desiredStart = start
+        }
+        let desiredDue = kind == .unscheduled ? nil : due
+        let startChanged = desiredStart != original?.start
+        let dueChanged = desiredDue != original?.due
+        if kind == .range && (startChanged || dueChanged) && start > due {
+            throw ReminderFailure(message: "开始日期不能晚于截止日期。")
+        }
+        let clockChanged: Bool
+        if case let .set(time) = dueTimeChange {
+            clockChanged = kind != .unscheduled && original?.dueTime != time
+        } else {
+            clockChanged = false
+        }
 
         if let original {
             let current = Self.snapshot(record)
+            let removingDeadline = dueChanged && desiredDue == nil
+            let clockConflict = (clockChanged || removingDeadline) &&
+                (current.dueTime != original.dueTime || current.dueTimeZone != original.dueTimeZone)
+            let scheduleConflict = (startChanged || dueChanged) &&
+                (current.start != original.start || current.due != original.due)
             let conflict = (title != original.title && current.title != original.title) ||
                 (notes != original.notes && current.notes != original.notes) ||
                 (calendarID != original.calendarID && current.calendarID != original.calendarID) ||
-                (datesChanged && (current.start != original.start || current.due != original.due))
+                scheduleConflict || clockConflict || (clockChanged && !dueChanged && current.due == nil)
             guard !conflict else {
                 throw ReminderFailure(message: "正在编辑的字段已在其他地方修改。请保留所需内容，关闭后重新打开此事项再编辑。")
             }
-            if calendarID != original.calendarID && record.calendar.source.sourceIdentifier != target.source.sourceIdentifier {
-                throw ReminderFailure(message: "首版仅支持在同一个账户的提醒列表之间移动。")
+            // EventKit drops the start time zone when it converts a deadline to all-day.
+            if clockChanged, case .set(nil) = dueTimeChange, current.requiresTimedDeadline {
+                throw ReminderFailure(message: "取消截止时间会改变此事项带时区的开始时间，已保留原设置。")
+            }
+            if calendarID != original.calendarID {
+                guard let sourceID = record.calendar.source?.sourceIdentifier, sourceID == target.source?.sourceIdentifier else {
+                    throw ReminderFailure(message: "请选择同一账户中的列表。")
+                }
             }
         }
 
         if original == nil || title != original?.title { record.title = title }
         if original == nil || notes != original?.notes { record.notes = notes.isEmpty ? nil : notes }
         if original == nil || calendarID != original?.calendarID { record.calendar = target }
-        if datesChanged {
+        let existingDue = record.dueDateComponents
+        if startChanged {
             record.startDateComponents = desiredStart.map { components($0, preserving: record.startDateComponents) }
-            record.dueDateComponents = desiredDue.map { components($0, preserving: record.dueDateComponents) }
+        }
+        if dueChanged || clockChanged {
+            var value = existingDue
+            if dueChanged { value = desiredDue.map { components($0, preserving: existingDue) } }
+            if clockChanged, case let .set(time) = dueTimeChange {
+                value?.hour = time?.hour
+                value?.minute = time?.minute
+                value?.second = time?.second
+                if time == nil { value?.nanosecond = nil }
+            }
+            record.dueDateComponents = value
         }
         do { try eventStore.save(record, commit: true) }
         catch { record.reset(); throw error }

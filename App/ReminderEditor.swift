@@ -12,6 +12,8 @@ struct ReminderEditor: View {
     @UIState private var kind: ScheduleKind
     @UIState private var startDate: Date
     @UIState private var dueDate: Date
+    @UIState private var hasDueTime: Bool
+    @UIState private var clockDate: Date
     @UIState private var isSaving = false
     @UIState private var errorMessage: String?
     @FocusState private var titleFocused: Bool
@@ -29,17 +31,28 @@ struct ReminderEditor: View {
         _kind = State(initialValue: original?.kind ?? initialKind ?? .single)
         _startDate = State(initialValue: firstDay.date)
         _dueDate = State(initialValue: lastDay.date)
+        let time = original?.dueTime
+        _hasDueTime = State(initialValue: time != nil)
+        // A fixed UTC date keeps the picker independent of the chosen day and DST.
+        let seconds = (time?.hour ?? 9) * 3600 + (time?.minute ?? 0) * 60 + (time?.second ?? 0)
+        _clockDate = State(initialValue: Date(timeIntervalSinceReferenceDate: Double(seconds)))
     }
 
     private var selectedList: ReminderList? { store.lists.first { $0.id == calendarID } }
+    private var originalList: ReminderList? { store.lists.first { $0.id == original?.calendarID } }
     private var canEdit: Bool {
         guard let original else { return true }
         return store.lists.first(where: { $0.id == original.calendarID })?.isWritable == true
     }
-    private var invalidRange: Bool { kind == .range && Day(startDate) > Day(dueDate) }
+    private var invalidRange: Bool {
+        let start = Day(startDate)
+        let due = Day(dueDate)
+        return kind == .range && start > due &&
+            (original?.kind != .range || original?.start != start || original?.due != due)
+    }
     private var canSave: Bool {
         canEdit && !isSaving && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        selectedList?.isWritable == true && !invalidRange
+        selectedList?.canReceive(from: originalList) == true && !invalidRange
     }
 
     var body: some View {
@@ -61,14 +74,25 @@ struct ReminderEditor: View {
             }
             .disabled(isSaving || !canEdit)
 
-            ReminderScheduleFields(kind: $kind, startDate: $startDate, dueDate: $dueDate,
-                                   today: store.today, isCompleted: original?.isCompleted == true)
-                .padding(15)
-                .background(.quaternary.opacity(0.48), in: RoundedRectangle(cornerRadius: 12))
-                .disabled(isSaving || !canEdit)
+            VStack(alignment: .leading, spacing: 10) {
+                ReminderScheduleFields(kind: $kind, startDate: $startDate, dueDate: $dueDate,
+                                       today: store.today, isCompleted: original?.isCompleted == true)
+                if kind != .unscheduled {
+                    dueTimeField
+                    if original?.requiresTimedDeadline == true {
+                        Text("此事项的开始时间带有时区，取消截止时间会改变开始时间。")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .padding(15)
+            .background(.quaternary.opacity(0.48), in: RoundedRectangle(cornerRadius: 12))
+            .disabled(isSaving || !canEdit)
 
-            if (original?.hasTime == true && kind != .unscheduled) || original?.hasRecurrence == true {
-                preservedDetails
+            if original?.hasRecurrence == true {
+                Label("系统重复事项", systemImage: "repeat")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .help("保留原有重复规则，完成后由系统提供下一期。")
                     .padding(.top, -10)
             }
             if selectedList == nil {
@@ -109,9 +133,8 @@ struct ReminderEditor: View {
                 if selectedList == nil {
                     Text("请选择列表").tag(calendarID)
                 }
-                ForEach(store.lists) { list in
-                    Text(listLabel(list) + (list.isWritable ? "" : "（只读）"))
-                        .tag(list.id).disabled(!list.isWritable)
+                ForEach(store.lists.filter { $0.id == calendarID || $0.canReceive(from: originalList) }) { list in
+                    Text(listLabel(list) + (list.isWritable ? "" : "（只读）")).tag(list.id)
                 }
             }
             .pickerStyle(.menu).labelsHidden().controlSize(.regular)
@@ -140,18 +163,34 @@ struct ReminderEditor: View {
         .controlSize(.regular)
     }
 
-    private var preservedDetails: some View {
-        HStack(spacing: 14) {
-            if original?.hasTime == true && kind != .unscheduled {
-                Label("保留原提醒时间", systemImage: "clock")
-                    .help("日期按自然日安排，原提醒中的具体时刻保持不变。")
-            }
-            if original?.hasRecurrence == true {
-                Label("系统重复事项", systemImage: "repeat")
-                    .help("保留原有重复规则，完成后由系统提供下一期。")
+    private var dueTimeField: some View {
+        HStack(spacing: 8) {
+            Toggle("截止时间", isOn: $hasDueTime)
+                .toggleStyle(.checkbox)
+                .disabled(original?.requiresTimedDeadline == true)
+                .accessibilityIdentifier("reminder.timeEnabled")
+            if hasDueTime {
+                DatePicker("截止时间", selection: $clockDate, displayedComponents: .hourAndMinute)
+                    .labelsHidden().datePickerStyle(.field).controlSize(.small)
+                    .environment(\.timeZone, TimeZone(secondsFromGMT: 0)!)
+                    .accessibilityIdentifier("reminder.time")
+                if let zone = original?.dueTimeZone, zone != TimeZone.current {
+                    Text(zone.identifier).font(.caption).foregroundStyle(.secondary)
+                }
             }
         }
-        .font(.system(size: 11)).foregroundStyle(.secondary)
+        .font(.callout)
+    }
+
+    private var dueTimeChange: DueTimeChange {
+        guard kind != .unscheduled else { return .unchanged }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        var components = calendar.dateComponents([.hour, .minute], from: clockDate)
+        // The field edits hours and minutes, so keep any existing seconds.
+        components.second = original?.dueTime?.second
+        let time = hasDueTime ? ReminderTime(components: components) : nil
+        return time == original?.dueTime ? .unchanged : .set(time)
     }
 
     private func listLabel(_ list: ReminderList) -> String {
@@ -166,7 +205,8 @@ struct ReminderEditor: View {
             do {
                 try await store.save(original: original, title: title, notes: notes,
                                      calendarID: calendarID, kind: kind,
-                                     start: Day(kind == .single ? dueDate : startDate), due: Day(dueDate))
+                                     start: Day(kind == .single ? dueDate : startDate), due: Day(dueDate),
+                                     dueTimeChange: dueTimeChange)
                 onSave?()
                 dismiss()
             } catch { errorMessage = error.localizedDescription }
@@ -474,7 +514,7 @@ struct ListManagerView: View {
             Button("取消", role: .cancel) { pendingDelete = nil }
             Button("删除列表和所有事项", role: .destructive) { deleteList(list) }
         } message: { list in
-            Text("“\(list.title)”及其中全部提醒事项将从系统中删除，并同步到其他设备。")
+            Text("“\(list.title)”及其中全部提醒事项将从系统中删除。如果列表使用 iCloud，删除也会同步到其他设备。")
         }
         .interactiveDismissDisabled(isDeleting)
     }

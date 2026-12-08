@@ -226,6 +226,90 @@ enum IntegrationChecks {
         try require(single.status(on: day(-1)) == .future && single.status(on: day(0)) == .focus && single.status(on: day(1)) == .overdue, "单日边界分类错误。")
         steps.append("单日写入、回读及前后日期分类")
 
+        let clocked = EKReminder(eventStore: store.eventStore)
+        clocked.calendar = store.eventStore.calendar(withIdentifier: list.id)!
+        clocked.title = "具体时刻"
+        var startClock = day(1).components
+        startClock.hour = 8
+        startClock.minute = 15
+        startClock.timeZone = .current
+        clocked.startDateComponents = startClock
+        var dueClock = day(3).components
+        dueClock.hour = 13
+        dueClock.minute = 45
+        dueClock.second = 23
+        dueClock.timeZone = .current
+        clocked.dueDateComponents = dueClock
+        try store.eventStore.save(clocked, commit: true)
+        await store.refresh()
+        let timed = try item("具体时刻", in: list.id)
+        guard let initialTime = timed.dueTime, initialTime.hour == 13, initialTime.minute == 45 else {
+            throw ReminderFailure(message: "无法读取系统提醒的具体截止时刻。")
+        }
+        func readSystemStart() throws -> DateComponents? {
+            guard let record = store.eventStore.calendarItem(withIdentifier: timed.id) as? EKReminder,
+                  record.refresh() else { throw ReminderFailure(message: "无法回读时刻验证记录。") }
+            return record.startDateComponents
+        }
+        let originalStart = try readSystemStart()
+        let newTime = ReminderTime(components: DateComponents(hour: 16, minute: 20, second: initialTime.second))!
+        func saveClock(_ snapshot: ReminderItem, _ edit: DueTimeChange, notes: String = "") async throws {
+            try await store.save(original: snapshot, title: snapshot.title, notes: notes, calendarID: list.id,
+                                 kind: snapshot.kind, start: day(1), due: day(3), dueTimeChange: edit)
+        }
+        try await saveClock(timed, .set(newTime))
+        var updated = try item("具体时刻", in: list.id)
+        try require(updated.dueTime == newTime && updated.dueTimeZone == timed.dueTimeZone,
+                    "修改截止时间后时分、秒或时区不符。")
+        try require(try readSystemStart() == originalStart, "修改截止时间改变了独立的开始时刻。")
+        try await saveClock(timed, .unchanged, notes: "保留新时间")
+        try require(try item("具体时刻", in: list.id).dueTime == newTime, "编辑备注覆盖了最新截止时间。")
+        do {
+            try await saveClock(timed, .set(nil), notes: timed.notes)
+            throw ReminderFailure(message: "未识别截止时刻冲突。")
+        } catch let error as ReminderFailure where error.message.contains("已在其他地方修改") {}
+        updated = try item("具体时刻", in: list.id)
+        try require(updated.requiresTimedDeadline, "未识别需要保留时区的开始时刻。")
+        do {
+            try await saveClock(updated, .set(nil), notes: updated.notes)
+            throw ReminderFailure(message: "未保护带时区的开始时刻。")
+        } catch let error as ReminderFailure where error.message.contains("带时区的开始时间") {}
+        try require(try readSystemStart() == originalStart, "拒绝取消截止时间后独立开始时刻改变。")
+        try require(try item("具体时刻", in: list.id).dueTime == newTime, "拒绝取消截止时间后截止时刻改变。")
+        steps.append("修改带时区的截止时间并检测冲突，保护系统转为全天时会改变的独立开始时刻")
+
+        try await store.save(original: nil, title: "普通定时", notes: "", calendarID: list.id,
+                             kind: .single, start: day(3), due: day(3), dueTimeChange: .set(newTime))
+        let ordinary = try item("普通定时", in: list.id)
+        try require(ordinary.dueTime == newTime && !ordinary.requiresTimedDeadline, "普通定时事项的截止设置错误。")
+        let startBeforeClearing = (store.eventStore.calendarItem(withIdentifier: ordinary.id) as? EKReminder)?.startDateComponents
+        try await store.save(original: ordinary, title: ordinary.title, notes: "", calendarID: list.id,
+                             kind: .single, start: day(3), due: day(3), dueTimeChange: .set(nil))
+        let allDay = try item("普通定时", in: list.id)
+        guard let fresh = store.eventStore.calendarItem(withIdentifier: ordinary.id) as? EKReminder,
+              fresh.refresh() else { throw ReminderFailure(message: "普通事项无法回读。") }
+        try require(allDay.dueTime == nil && allDay.due == day(3) && fresh.startDateComponents == startBeforeClearing,
+                    "取消普通事项的截止时刻后日期或开始时刻改变。")
+        let floating = EKReminder(eventStore: store.eventStore)
+        floating.calendar = clocked.calendar
+        floating.title = "浮动区间"
+        startClock.timeZone = nil
+        dueClock.timeZone = nil
+        floating.startDateComponents = startClock
+        floating.dueDateComponents = dueClock
+        try store.eventStore.save(floating, commit: true)
+        await store.refresh()
+        let floatingItem = try item("浮动区间", in: list.id)
+        let floatingStart = (store.eventStore.calendarItem(withIdentifier: floatingItem.id) as? EKReminder)?.startDateComponents
+        try require(!floatingItem.requiresTimedDeadline && floatingStart?.hour == 8 && floatingStart?.minute == 15,
+                    "无法建立浮动开始时刻的测试事项。")
+        try await saveClock(floatingItem, .set(nil))
+        guard let freshFloating = store.eventStore.calendarItem(withIdentifier: floatingItem.id) as? EKReminder,
+              freshFloating.refresh() else { throw ReminderFailure(message: "浮动区间无法回读。") }
+        try require(freshFloating.dueDateComponents?.hour == nil && freshFloating.startDateComponents == floatingStart,
+                    "取消截止时间改变了浮动区间的开始时刻。")
+        steps.append("普通提醒设置具体截止时间及恢复全天，开始时间保持一致")
+
         try await store.save(original: nil, title: "区间", notes: "保留这段备注", calendarID: list.id, kind: .range, start: day(-2), due: day(2))
         let range = try item("区间", in: list.id)
         try require(range.start == day(-2) && range.due == day(2), "系统没有保留独立的开始与截止日期。")

@@ -73,8 +73,8 @@ plist_buddy=/usr/libexec/PlistBuddy
 "$plist_buddy" -c "Set :CFBundleIdentifier $bundle_id" "$app_path/Contents/Info.plist"
 "$plist_buddy" -c "Set :CFBundleName $product_name" "$app_path/Contents/Info.plist"
 "$plist_buddy" -c "Set :CFBundleDisplayName $product_name" "$app_path/Contents/Info.plist"
-"$plist_buddy" -c "Set :CFBundleShortVersionString 0.4.0" "$app_path/Contents/Info.plist"
-"$plist_buddy" -c "Set :CFBundleVersion 19" "$app_path/Contents/Info.plist"
+"$plist_buddy" -c "Set :CFBundleShortVersionString 0.5.0" "$app_path/Contents/Info.plist"
+"$plist_buddy" -c "Set :CFBundleVersion 20" "$app_path/Contents/Info.plist"
 plutil -lint "$app_path/Contents/Info.plist"
 
 # A stable designated requirement lets local Preview builds retain their identity.

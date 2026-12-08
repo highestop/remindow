@@ -28,9 +28,10 @@ struct ReminderRow: View {
                     titleAndMetadata
                     if let deadline {
                         Text(deadline)
-                            .font(.system(size: 11, weight: .medium)).monospacedDigit()
-                            .foregroundStyle(item.isCompleted ? Color.secondary : deadlineColor(item, today: today))
+                            .font(.system(size: 12, weight: .medium)).monospacedDigit()
+                            .foregroundStyle(item.status(on: today) == .overdue ? Color.red : Color.secondary)
                             .fixedSize()
+                            .help("截止时间")
                     }
                 }
                 .padding(.top, 3)
@@ -103,7 +104,7 @@ struct ReminderRow: View {
                 Text(item.notes)
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .lineLimit(1)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -122,7 +123,16 @@ struct ReminderRow: View {
             let dot = Text(verbatim: "●").font(.system(size: 7)).baselineOffset(1).foregroundColor(reminderColor(list.colorHex))
             parts.append(dot + Text(verbatim: "  \(list.title)"))
         }
-        if let dates = scheduleDates { parts.append(Text(verbatim: dates)) }
+        if let start = item.start, start != item.due {
+            parts.append(Text(verbatim: "\(shortReminderDay(start, relativeTo: today))开始"))
+        }
+        if item.due == nil {
+            parts.append(Text(verbatim: item.start == nil ? "未安排日期" : "未设截止日期"))
+        }
+        if item.status(on: today) == .needsReview { parts.append(Text("日期需检查")) }
+        if let completed = item.completionDate, item.isCompleted {
+            parts.append(Text(verbatim: "\(shortReminderDay(Day(completed), relativeTo: today))完成"))
+        }
         if item.hasRecurrence { parts.append(Text(Image(systemName: "repeat"))) }
         if list?.isWritable != true { parts.append(Text(Image(systemName: "lock"))) }
         guard let first = parts.first else { return nil }
@@ -130,31 +140,16 @@ struct ReminderRow: View {
         return parts.dropFirst().reduce(first) { $0 + Text(verbatim: "  ·  ") + $1 }
     }
 
-    private var scheduleDates: String? {
-        if let start = item.start, let due = item.due, start != due {
-            let sameMonth = start.year == due.year && start.month == due.month
-            let last = sameMonth ? "\(due.day) 日" : shortReminderDay(due, relativeTo: today, usesRelativeDate: false)
-            return "\(shortReminderDay(start, relativeTo: today, usesRelativeDate: false)) 至 \(last)"
-        }
-        if let due = item.due {
-            return due == today && !item.isCompleted ? nil : shortReminderDay(due, relativeTo: today)
-        }
-        return reminderDateText(item, today: today)
-    }
-
     private var deadline: String? {
-        switch item.status(on: today) {
-        case .overdue, .needsReview: return deadlineText(item, today: today)
-        case .focus: return item.kind == .range ? deadlineText(item, today: today) : nil
-        case .completed:
-            return item.completionDate.map { "\(shortReminderDay(Day($0), relativeTo: today))完成" }
-        default: return nil
-        }
+        guard let due = item.due else { return nil }
+        let day = shortReminderDay(due, relativeTo: today)
+        if let time = item.displayedDueTime { return "\(day) \(time)" }
+        return "\(day)截止"
     }
 
     private var accessibilityDetails: String {
         var details = [reminderDateText(item, today: today)]
-        if let deadline { details.append(deadline) }
+        if let deadline { details.append("截止：\(deadline)") }
         if let list { details.append(list.title) }
         if !item.notes.isEmpty { details.append(item.notes) }
         if item.hasRecurrence { details.append("系统重复事项") }

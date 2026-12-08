@@ -102,6 +102,30 @@ enum TaskStatus: String, CaseIterable, Identifiable {
     }
 }
 
+enum FocusLens: String, CaseIterable, Identifiable {
+    case today, current, upcoming, overdue
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .today: return "当天"
+        case .current: return "当前关注"
+        case .upcoming: return "未开始"
+        case .overdue: return "已过期"
+        }
+    }
+
+    func matches(_ item: ReminderItem, on day: Day) -> Bool {
+        switch self {
+        case .today: return !item.isCompleted && item.due == day
+        case .current: return item.status(on: day) == .focus
+        case .upcoming: return item.status(on: day) == .future
+        case .overdue: return item.status(on: day) == .overdue
+        }
+    }
+}
+
 enum ScheduleKind: String, CaseIterable, Identifiable {
     case unscheduled, single, range
 
@@ -116,6 +140,32 @@ enum ScheduleKind: String, CaseIterable, Identifiable {
     }
 }
 
+struct ReminderTime: Equatable {
+    let hour: Int
+    let minute: Int
+    let second: Int
+
+    init?(components: DateComponents) {
+        guard let hour = components.hour else { return nil }
+        let minute = components.minute ?? 0
+        let second = components.second ?? 0
+        guard (0..<24).contains(hour), (0..<60).contains(minute), (0..<60).contains(second) else { return nil }
+        self.hour = hour
+        self.minute = minute
+        self.second = second
+    }
+
+    var display: String {
+        let clock = String(format: "%02d:%02d", hour, minute)
+        return second == 0 ? clock : clock + String(format: ":%02d", second)
+    }
+}
+
+enum DueTimeChange {
+    case unchanged
+    case set(ReminderTime?)
+}
+
 struct ReminderItem: Identifiable, Equatable {
     let id: String
     let title: String
@@ -127,6 +177,28 @@ struct ReminderItem: Identifiable, Equatable {
     let completionDate: Date?
     let hasRecurrence: Bool
     let hasTime: Bool
+    var dueTime: ReminderTime? = nil
+    var dueTimeZone: TimeZone? = nil
+    var hasZonedStartTime = false
+
+    var requiresTimedDeadline: Bool { dueTime != nil && hasZonedStartTime }
+
+    var displayedDueTime: String? {
+        guard let due, let dueTime else { return nil }
+        guard let zone = dueTimeZone, zone != .current else { return dueTime.display }
+        let abbreviation = zone.abbreviation(for: deadlineInstant ?? due.date) ?? zone.identifier
+        return "\(dueTime.display) \(abbreviation)"
+    }
+
+    var deadlineInstant: Date? {
+        guard let due, let dueTime else { return nil }
+        var components = due.components
+        components.timeZone = dueTimeZone ?? .current
+        components.hour = dueTime.hour
+        components.minute = dueTime.minute
+        components.second = dueTime.second
+        return components.date
+    }
 
     var kind: ScheduleKind {
         guard let due else { return .unscheduled }
@@ -152,6 +224,15 @@ struct ReminderList: Identifiable, Equatable {
     let colorHex: String
     let isWritable: Bool
     let isImmutable: Bool
+    var sourceID: String? = nil
+
+    func canReceive(from original: ReminderList?) -> Bool {
+        guard isWritable else { return false }
+        guard let original else { return true }
+        if id == original.id { return true }
+        if let sourceID, let originalID = original.sourceID { return sourceID == originalID }
+        return sourceID == nil && original.sourceID == nil && sourceTitle == original.sourceTitle
+    }
 
     var displayTitle: String {
         sourceTitle.isEmpty ? title : "\(title) · \(sourceTitle)"
@@ -159,43 +240,34 @@ struct ReminderList: Identifiable, Equatable {
 }
 
 enum ReminderRules {
-    static func sorted(_ items: [ReminderItem], status: TaskStatus) -> [ReminderItem] {
+    static func byDeadline(_ items: [ReminderItem]) -> [ReminderItem] {
+        // Resolve floating and zoned times once per item. Civil day remains the primary key.
+        let entries = items.map { (item: $0, instant: $0.deadlineInstant) }
+        return entries.sorted { lhs, rhs in
+            if lhs.item.due != rhs.item.due { return ascending(lhs.item.due, rhs.item.due) }
+            // All-day deadlines follow the specific times on that civil day.
+            if lhs.instant != rhs.instant { return ascending(lhs.instant, rhs.instant) }
+            let leftStart = lhs.item.start ?? lhs.item.due
+            let rightStart = rhs.item.start ?? rhs.item.due
+            if leftStart != rightStart { return ascending(leftStart, rightStart) }
+            return precedesByTitle(lhs.item, rhs.item)
+        }.map(\.item)
+    }
+
+    static func forManagement(_ items: [ReminderItem]) -> [ReminderItem] {
         items.sorted { lhs, rhs in
-            switch status {
-            case .focus:
-                let leftSingle = lhs.kind == .single
-                let rightSingle = rhs.kind == .single
-                if leftSingle != rightSingle { return leftSingle }
-                if lhs.due != rhs.due { return ascending(lhs.due, rhs.due) }
-                let leftStart = lhs.start ?? lhs.due
-                let rightStart = rhs.start ?? rhs.due
-                if leftStart != rightStart { return ascending(leftStart, rightStart) }
-            case .future:
-                let leftStart = lhs.start ?? lhs.due
-                let rightStart = rhs.start ?? rhs.due
-                if leftStart != rightStart { return ascending(leftStart, rightStart) }
-                if lhs.due != rhs.due { return ascending(lhs.due, rhs.due) }
-            case .overdue:
-                if lhs.due != rhs.due { return ascending(rhs.due, lhs.due) }
-                let leftStart = lhs.start ?? lhs.due
-                let rightStart = rhs.start ?? rhs.due
-                if leftStart != rightStart { return ascending(leftStart, rightStart) }
-            case .completed:
-                if lhs.completionDate != rhs.completionDate {
-                    guard let left = lhs.completionDate else { return false }
-                    guard let right = rhs.completionDate else { return true }
-                    return left > right
-                }
-            case .unscheduled, .needsReview:
-                break
-            }
-            let comparison = lhs.title.localizedStandardCompare(rhs.title)
-            if comparison != .orderedSame { return comparison == .orderedAscending }
-            return lhs.id < rhs.id
+            if lhs.isCompleted != rhs.isCompleted { return !lhs.isCompleted }
+            return precedesByTitle(lhs, rhs)
         }
     }
 
-    private static func ascending(_ lhs: Day?, _ rhs: Day?) -> Bool {
+    private static func precedesByTitle(_ lhs: ReminderItem, _ rhs: ReminderItem) -> Bool {
+        let comparison = lhs.title.localizedStandardCompare(rhs.title)
+        if comparison != .orderedSame { return comparison == .orderedAscending }
+        return lhs.id < rhs.id
+    }
+
+    private static func ascending<T: Comparable>(_ lhs: T?, _ rhs: T?) -> Bool {
         guard let lhs else { return false }
         guard let rhs else { return true }
         return lhs < rhs

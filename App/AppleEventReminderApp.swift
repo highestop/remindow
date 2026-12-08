@@ -7,7 +7,6 @@ struct AppleEventReminderApp: App {
     @Environment(\.openWindow) private var openWindow
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var store = ReminderStore()
-    @AppStorage("groupRemindersByList") private var grouped = false
 
     var body: some Scene {
         Window("关注清单", id: "main") {
@@ -30,8 +29,12 @@ struct AppleEventReminderApp: App {
                 Button("关于 Apple Event Reminder") { delegate.showAbout() }
             }
             CommandGroup(after: .sidebar) {
-                Toggle("按列表分组", isOn: $grouped)
-                    .keyboardShortcut("g", modifiers: [.command, .shift])
+                ForEach(FocusLens.allCases) { lens in
+                    Button(lens.title) { NotificationCenter.default.post(name: .reminderNavigation, object: lens) }
+                        .keyboardShortcut(KeyEquivalent(lens.shortcut), modifiers: .command)
+                }
+                Button("管理所有事项") { NotificationCenter.default.post(name: .reminderNavigation, object: nil) }
+                    .keyboardShortcut("5", modifiers: .command)
             }
             CommandGroup(after: .newItem) {
                 Button("显示关注清单") {
