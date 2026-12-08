@@ -1,0 +1,16 @@
+[
+  {
+    "createdAt": "2026-12-07T13:08:32Z",
+    "cleanedAt": "2026-12-08T02:46:52Z",
+    "ownedListCount": 2,
+    "status": "cleaned",
+    "failures": []
+  },
+  {
+    "createdAt": "2026-12-08T02:47:23Z",
+    "cleanedAt": "2026-12-08T02:58:20Z",
+    "ownedListCount": 2,
+    "status": "cleaned",
+    "failures": []
+  }
+]

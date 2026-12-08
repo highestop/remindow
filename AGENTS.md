@@ -12,7 +12,7 @@
 | --- | --- |
 | `App/ReminderModels.swift` | 自然日、状态判定、排序规则 |
 | `App/ReminderStore.swift` | 权限、系统读写、变更刷新与冲突处理 |
-| `App/MainView.swift`、`App/ReminderEditor.swift` | 状态视图、筛选分组、事项与列表编辑 |
+| `App/MainView.swift`、`App/ReminderRow.swift`、`App/ReminderEditor.swift` | 状态视图、筛选分组、事项与列表编辑 |
 | `App/AppleEventReminderApp.swift` | 应用入口、主窗口、菜单栏 |
 | `App/IntegrationChecks.swift` | 仅 `Debug` 编译的系统读写验证 |
 | `scripts/build.sh`、`App/Info.plist`、`AppleEventReminder.xcodeproj` | 构建、权限声明、版本和签名配置 |
@@ -40,6 +40,8 @@ open ".build/Debug/Apple Event Reminder Preview.app" --args --integration-check 
 验证程序会请求提醒事项权限，在默认提醒账户创建带随机标识的临时测试列表，只操作本次创建的数据，并在结束时清理。检查 `.build/system-check.json` 的 `passed`、`failures` 和清理结果；不要把本机回读当作跨设备同步证明。
 
 界面需另行验证新增、编辑、完成与撤销、状态切换、平铺／分组、列表管理、菜单栏、浅深色外观和失败提示。保存失败必须保留用户草稿。
+
+视觉验证可使用 `Debug` 专用夹具：`--design-fixture <清单文件>` 创建两份独立列表及代表事项；`--remove-design-fixture <同一清单文件>` 只清理其中记录且名称仍一致的列表。清单文件必须放在 `.build/` 或项目外的工作目录，检查最终状态为 `cleaned`；不得将个人数据用于截图。日期规则与系统读写代码未改变时，无需重复不相关测试。
 
 ## 应用身份与交付
 

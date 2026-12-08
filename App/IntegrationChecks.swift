@@ -3,13 +3,28 @@ import AppKit
 import EventKit
 import Foundation
 
-// This opt-in harness only operates on lists it creates during the current run.
+// This opt-in harness only operates on its own test lists or explicitly recorded fixture lists.
 @MainActor
 enum IntegrationChecks {
     private static var didRun = false
+    private static let fixtureIdentifier = "apple-event-reminder.design-fixture"
+
+    private static var version: String {
+        let release = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "未知"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "未知"
+        return "\(release) (\(build))"
+    }
 
     static func runIfRequested(store: ReminderStore) async {
         let arguments = ProcessInfo.processInfo.arguments
+        guard !didRun else { return }
+        for (flag, removing) in [("--design-fixture", false), ("--remove-design-fixture", true)] {
+            if let index = arguments.firstIndex(of: flag), arguments.count > index + 1 {
+                didRun = true
+                await runDesignFixture(store: store, url: URL(fileURLWithPath: arguments[index + 1]), removing: removing)
+                return
+            }
+        }
         guard !didRun, let index = arguments.firstIndex(of: "--integration-check"), arguments.count > index + 1 else { return }
         didRun = true
         var steps: [String] = []
@@ -18,13 +33,161 @@ enum IntegrationChecks {
         do { try await perform(store: store, steps: &steps, failures: &failures) }
         catch { failures.append(error.localizedDescription) }
         await store.refresh()
-        let report: [String: Any] = ["version": "0.2.0 (10)", "timestamp": ISO8601DateFormatter().string(from: Date()),
+        let report: [String: Any] = ["version": version, "timestamp": ISO8601DateFormatter().string(from: Date()),
                                     "passed": failures.isEmpty, "checks": steps, "failures": failures]
         do {
             let data = try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys])
             try data.write(to: URL(fileURLWithPath: arguments[index + 1]), options: .atomic)
         } catch { store.errorMessage = "无法写入验证结果：\(error.localizedDescription)" }
         if !failures.isEmpty { store.errorMessage = "系统读写验证未通过：\(failures.joined(separator: "；"))" }
+    }
+
+    private struct OwnedList: Codable {
+        let id: String
+        let title: String
+    }
+
+    private struct FixtureManifest: Codable {
+        let fixture: String
+        let token: String
+        let createdAt: String
+        var version: String
+        var status = "creating"
+        var ownedLists: [OwnedList] = []
+        var reminderCount = 0
+        var cleanup: [String: String] = [:]
+        var failures: [String] = []
+        var updatedAt = ISO8601DateFormatter().string(from: Date())
+    }
+
+    private static func write(_ manifest: FixtureManifest, to url: URL) throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(manifest).write(to: url, options: .atomic)
+    }
+
+    private static func validate(_ manifest: FixtureManifest) throws {
+        let token = manifest.token
+        let expectedTitles = Set(["设计验证 · 工作 \(token)", "设计验证 · 生活 \(token)"])
+        guard manifest.fixture == fixtureIdentifier,
+              token.count == 8, token.allSatisfy({ $0.isHexDigit }),
+              manifest.ownedLists.count <= 2,
+              Set(manifest.ownedLists.map(\.id)).count == manifest.ownedLists.count,
+              manifest.ownedLists.allSatisfy({ !$0.id.isEmpty && expectedTitles.contains($0.title) }) else {
+            throw ReminderFailure(message: "不是本程序创建的有效视觉验证清单，未删除任何列表。")
+        }
+    }
+
+    private static func removeOwnedLists(store: ReminderStore, manifest: inout FixtureManifest) async {
+        for owned in manifest.ownedLists {
+            guard let current = store.eventStore.calendar(withIdentifier: owned.id) else {
+                manifest.cleanup[owned.id] = "alreadyAbsent"
+                continue
+            }
+            guard current.title == owned.title,
+                  store.eventStore.calendars(for: .reminder).contains(where: { $0.calendarIdentifier == owned.id }) else {
+                manifest.cleanup[owned.id] = "skippedNameOrTypeMismatch"
+                manifest.failures.append("列表名称或类型已改变，保留未删：\(owned.title)")
+                continue
+            }
+            do {
+                try await store.deleteList(ReminderStore.snapshot(current))
+                manifest.cleanup[owned.id] = "removed"
+            } catch {
+                manifest.cleanup[owned.id] = "failed"
+                manifest.failures.append("清理 \(owned.title) 失败：\(error.localizedDescription)")
+            }
+        }
+    }
+
+    private static func runDesignFixture(store: ReminderStore, url: URL, removing: Bool) async {
+        do {
+            if removing {
+                var manifest = try JSONDecoder().decode(FixtureManifest.self, from: Data(contentsOf: url))
+                try validate(manifest)
+                await store.requestAccess()
+                manifest.version = version
+                manifest.failures = []
+                if store.permissionGranted {
+                    await removeOwnedLists(store: store, manifest: &manifest)
+                } else {
+                    manifest.failures.append("未获得提醒事项权限，未清理视觉验证数据。")
+                }
+                manifest.status = manifest.failures.isEmpty ? "cleaned" : "cleanupIncomplete"
+                manifest.updatedAt = ISO8601DateFormatter().string(from: Date())
+                try write(manifest, to: url)
+                if !manifest.failures.isEmpty {
+                    store.errorMessage = manifest.failures.joined(separator: "；")
+                }
+            } else {
+                guard !FileManager.default.fileExists(atPath: url.path) else {
+                    throw ReminderFailure(message: "视觉验证清单已存在，请先清理该轮数据，或使用新的清单路径。")
+                }
+                let token = String(UUID().uuidString.prefix(8))
+                var manifest = FixtureManifest(fixture: fixtureIdentifier, token: token,
+                    createdAt: ISO8601DateFormatter().string(from: Date()), version: version)
+                // Verify the manifest is writable before creating any system data.
+                try write(manifest, to: url)
+                do {
+                    await store.requestAccess()
+                    guard store.permissionGranted else { throw ReminderFailure(message: "未获得提醒事项权限。") }
+                    for (name, color) in [("工作", "#3478D4"), ("生活", "#4C9A77")] {
+                        let title = "设计验证 · \(name) \(token)"
+                        let priorIDs = Set(store.eventStore.calendars(for: .reminder).map(\.calendarIdentifier))
+                        try await store.saveList(original: nil, title: title, colorHex: color)
+                        guard let list = store.eventStore.calendars(for: .reminder).first(where: {
+                            $0.title == title && !priorIDs.contains($0.calendarIdentifier)
+                        }) else { throw ReminderFailure(message: "无法回读本次新建的视觉验证列表。") }
+                        manifest.ownedLists.append(OwnedList(id: list.calendarIdentifier, title: title))
+                        try write(manifest, to: url)
+                    }
+                    try await populateDesignFixture(store: store, manifest: &manifest)
+                    manifest.status = "ready"
+                } catch {
+                    manifest.failures.append(error.localizedDescription)
+                    // A failed creation rolls back only lists whose ownership was recorded above.
+                    await removeOwnedLists(store: store, manifest: &manifest)
+                    manifest.status = "failed"
+                    store.errorMessage = "视觉验证数据创建失败：\(manifest.failures.joined(separator: "；"))"
+                }
+                manifest.updatedAt = ISO8601DateFormatter().string(from: Date())
+                try write(manifest, to: url)
+            }
+        } catch {
+            store.errorMessage = "视觉验证未完成：\(error.localizedDescription)"
+        }
+        await store.refresh()
+    }
+
+    private static func populateDesignFixture(store: ReminderStore, manifest: inout FixtureManifest) async throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let today = Day(Date()).date
+        func day(_ offset: Int) -> Day { Day(calendar.date(byAdding: .day, value: offset, to: today)!) }
+        let fixtures: [(list: Int, title: String, notes: String, kind: ScheduleKind, start: Int, due: Int, completed: Bool)] = [
+            (0, "确认首页设计方案", "", .single, 0, 0, false),
+            (1, "预约年度体检", "", .single, 0, 0, false),
+            (0, "准备产品演示", "梳理核心使用场景，准备演示数据。最后预留时间检查投屏与现场网络。", .range, -3, 0, false),
+            (0, "提交本月报销", "", .range, -4, 2, false),
+            (1, "整理旅行计划", "", .range, 0, 3, false),
+            (1, "读完一本书", "", .range, -6, 7, false),
+            (0, "准备下季度工作计划", "", .range, 3, 10, false),
+            (1, "预约周末的牙科检查", "", .single, 4, 4, false),
+            (0, "补交项目周报", "", .range, -5, -1, false),
+            (1, "整理家里的旧照片，挑选值得打印的旅行与家庭合影", "", .unscheduled, 0, 0, false),
+            (0, "整理上周会议纪要", "", .single, -2, -2, true)
+        ]
+        for fixture in fixtures {
+            let listID = manifest.ownedLists[fixture.list].id
+            try await store.save(original: nil, title: fixture.title, notes: fixture.notes, calendarID: listID,
+                                 kind: fixture.kind, start: day(fixture.start), due: day(fixture.due))
+            manifest.reminderCount += 1
+            if fixture.completed {
+                guard let item = store.items.first(where: { $0.calendarID == listID && $0.title == fixture.title }) else {
+                    throw ReminderFailure(message: "无法回读待完成的视觉验证事项。")
+                }
+                try await store.setCompleted(item, completed: true)
+            }
+        }
     }
 
     private static func perform(store: ReminderStore, steps: inout [String], failures: inout [String]) async throws {

@@ -17,103 +17,72 @@ struct ReminderEditor: View {
     @FocusState private var titleFocused: Bool
 
     init(original: ReminderItem?, initialListID: String?, initialTitle: String = "",
-         initialKind: ScheduleKind? = nil, initialDay: Day? = nil, onSave: (() -> Void)? = nil) {
+         initialKind: ScheduleKind? = nil, initialDay: Day? = nil,
+         initialStart: Day? = nil, initialDue: Day? = nil, onSave: (() -> Void)? = nil) {
         self.original = original
         self.onSave = onSave
-        let firstDay = original.map { $0.start ?? $0.due ?? Day(Date()) } ?? initialDay ?? Day(Date())
+        let firstDay = original.map { $0.start ?? $0.due ?? Day(Date()) } ?? initialStart ?? initialDay ?? Day(Date())
+        let lastDay = original.map { $0.due ?? firstDay } ?? initialDue ?? initialDay ?? firstDay
         _title = State(initialValue: original?.title ?? initialTitle)
         _notes = State(initialValue: original?.notes ?? "")
         _calendarID = State(initialValue: original?.calendarID ?? initialListID ?? "")
         _kind = State(initialValue: original?.kind ?? initialKind ?? .single)
         _startDate = State(initialValue: firstDay.date)
-        _dueDate = State(initialValue: (original?.due ?? firstDay).date)
+        _dueDate = State(initialValue: lastDay.date)
     }
 
+    private var selectedList: ReminderList? { store.lists.first { $0.id == calendarID } }
     private var canEdit: Bool {
         guard let original else { return true }
         return store.lists.first(where: { $0.id == original.calendarID })?.isWritable == true
     }
-
     private var invalidRange: Bool { kind == .range && Day(startDate) > Day(dueDate) }
     private var canSave: Bool {
         canEdit && !isSaving && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        store.lists.contains(where: { $0.id == calendarID && $0.isWritable }) && !invalidRange
+        selectedList?.isWritable == true && !invalidRange
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 20) {
-                HStack {
-                    Text(original == nil ? "新建事项" : "编辑事项")
-                        .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-                    Spacer()
-                    if !canEdit {
-                        Label("只读", systemImage: "lock")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-                VStack(alignment: .leading, spacing: 12) {
-                    TextField("要做什么？", text: $title)
-                        .textFieldStyle(.plain)
-                        .font(.title2.weight(.semibold))
-                        .focused($titleFocused)
-                        .accessibilityLabel("标题")
-                        .accessibilityIdentifier("reminder.title")
-                    TextField("添加备注", text: $notes, axis: .vertical)
-                        .textFieldStyle(.plain).lineLimit(1...4)
-                        .font(.body)
-                        .accessibilityLabel("备注")
-                        .accessibilityIdentifier("reminder.notes")
-                }
+        VStack(alignment: .leading, spacing: 22) {
+            header
+
+            VStack(alignment: .leading, spacing: 10) {
+                TextField("要做什么？", text: $title, axis: .vertical)
+                    .textFieldStyle(.plain).lineLimit(1...3)
+                    .font(.system(size: 22, weight: .medium))
+                    .focused($titleFocused)
+                    .accessibilityLabel("标题")
+                    .accessibilityIdentifier("reminder.title")
+                TextField("添加备注…", text: $notes, axis: .vertical)
+                    .textFieldStyle(.plain).lineLimit(1...4)
+                    .font(.system(size: 13)).foregroundStyle(.secondary)
+                    .accessibilityLabel("备注")
+                    .accessibilityIdentifier("reminder.notes")
+            }
+            .disabled(isSaving || !canEdit)
+
+            ReminderScheduleFields(kind: $kind, startDate: $startDate, dueDate: $dueDate,
+                                   today: store.today, isCompleted: original?.isCompleted == true)
                 .disabled(isSaving || !canEdit)
 
-                Divider()
-                schedule
-                    .disabled(isSaving || !canEdit)
-                Divider()
-
-                HStack(spacing: 12) {
-                    Label("列表", systemImage: "list.bullet")
-                        .font(.callout).foregroundStyle(.secondary)
-                    Spacer()
-                    Picker("所属列表", selection: $calendarID) {
-                        if calendarID.isEmpty { Text("请选择列表").tag("") }
-                        ForEach(store.lists) { list in
-                            Text(listLabel(list) + (list.isWritable ? "" : "（只读）"))
-                                .tag(list.id).disabled(!list.isWritable)
-                        }
-                    }
-                    .labelsHidden().frame(maxWidth: 340).lineLimit(1)
-                    .accessibilityIdentifier("reminder.list")
-                }
-                .disabled(isSaving || !canEdit)
-
-                if (original?.hasTime == true && kind != .unscheduled) || original?.hasRecurrence == true {
-                    preservedDetails
-                }
-                if let errorMessage {
-                    Label(errorMessage, systemImage: "exclamationmark.circle")
-                        .font(.callout).foregroundStyle(.red).textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            if (original?.hasTime == true && kind != .unscheduled) || original?.hasRecurrence == true {
+                preservedDetails
+                    .padding(.top, -10)
             }
-            .padding(24)
-
-            HStack(spacing: 10) {
-                if isSaving { ProgressView().controlSize(.small) }
-                Spacer()
-                Button(canEdit ? "取消" : "关闭") { dismiss() }
-                    .keyboardShortcut(.cancelAction).disabled(isSaving)
-                if canEdit {
-                    Button(isSaving ? "正在保存…" : (original == nil ? "添加事项" : "保存更改")) { save() }
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(!canSave)
-                        .accessibilityIdentifier("reminder.save")
-                }
+            if selectedList == nil {
+                Label("请选择一个提醒列表。", systemImage: "info.circle")
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
+                    .padding(.top, -8)
             }
-            .padding(.horizontal, 24).padding(.bottom, 20)
+            if let errorMessage {
+                Label(errorMessage, systemImage: "exclamationmark.circle")
+                    .font(.system(size: 12)).foregroundStyle(.red).textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            footer
         }
-        .frame(width: 540)
+        .padding(24)
+        .frame(width: 560)
         .fixedSize(horizontal: false, vertical: true)
         .onAppear {
             if calendarID.isEmpty { calendarID = store.defaultListID ?? "" }
@@ -122,83 +91,48 @@ struct ReminderEditor: View {
         .interactiveDismissDisabled(isSaving)
     }
 
-    private var schedule: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 16) {
-                Text("日期安排").font(.callout.weight(.medium))
-                Spacer()
-                Picker("安排", selection: $kind) {
-                    Text("单日").tag(ScheduleKind.single)
-                    Text("区间").tag(ScheduleKind.range)
-                    Text("未安排").tag(ScheduleKind.unscheduled)
-                }
-                .pickerStyle(.segmented).labelsHidden()
-                .frame(width: 240)
-                .accessibilityIdentifier("reminder.kind")
+    private var header: some View {
+        HStack(spacing: 12) {
+            Text(original == nil ? "新建事项" : "编辑事项")
+                .font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+            if !canEdit {
+                Label("只读", systemImage: "lock")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
             }
-
-            if kind == .single {
-                HStack {
-                    Text("需要关注的日期").font(.callout).foregroundStyle(.secondary)
-                    Spacer()
-                    DatePicker("日期", selection: $dueDate, displayedComponents: .date)
-                        .labelsHidden().datePickerStyle(.field)
-                        .accessibilityIdentifier("reminder.date")
+            Spacer(minLength: 16)
+            Picker("列表", selection: $calendarID) {
+                if selectedList == nil {
+                    Text("请选择列表").tag(calendarID)
                 }
-            } else if kind == .range {
-                HStack(alignment: .top, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("开始关注").font(.callout).foregroundStyle(.secondary)
-                        DatePicker("开始关注", selection: $startDate, displayedComponents: .date)
-                            .labelsHidden().datePickerStyle(.field)
-                            .accessibilityIdentifier("reminder.start")
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "arrow.right")
-                        .font(.callout).foregroundStyle(.tertiary)
-                        .padding(.top, 29)
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("截止日期").font(.callout).foregroundStyle(.secondary)
-                        DatePicker("截止日期", selection: $dueDate, displayedComponents: .date)
-                            .labelsHidden().datePickerStyle(.field)
-                            .accessibilityIdentifier("reminder.due")
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                ForEach(store.lists) { list in
+                    Text(listLabel(list) + (list.isWritable ? "" : "（只读）"))
+                        .tag(list.id).disabled(!list.isWritable)
                 }
             }
+            .pickerStyle(.menu).controlSize(.regular)
+            .font(.system(size: 13)).lineLimit(1)
+            .frame(width: 300)
+            .disabled(isSaving || !canEdit)
+            .help(selectedList?.displayTitle ?? "选择事项保存到的系统提醒列表")
+            .accessibilityLabel("所属列表")
+            .accessibilityIdentifier("reminder.list")
+        }
+    }
 
-            if kind != .unscheduled {
-                HStack(spacing: 6) {
-                    ForEach(datePresets) { preset in
-                        Button {
-                            startDate = preset.start.date
-                            dueDate = preset.due.date
-                        } label: {
-                            VStack(spacing: 3) {
-                                Text(preset.title).font(.callout)
-                                Text(preset.dateCaption)
-                                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
-                            }
-                            .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered).controlSize(.small)
-                        .help(preset.start == preset.due ? preset.due.display : "\(preset.start.display) — \(preset.due.display)")
-                        .accessibilityIdentifier("reminder.preset.\(preset.id)")
-                    }
-                }
-            }
-
-            if invalidRange {
-                Label("截止日期不能早于开始日期。", systemImage: "exclamationmark.circle")
-                    .font(.callout).foregroundStyle(.red)
-                    .accessibilityIdentifier("reminder.invalidRange")
-            } else {
-                Text(scheduleSummary)
-                    .font(.callout).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("reminder.scheduleSummary")
+    private var footer: some View {
+        HStack(spacing: 10) {
+            if isSaving { ProgressView().controlSize(.small) }
+            Spacer()
+            Button(canEdit ? "取消" : "关闭") { dismiss() }
+                .keyboardShortcut(.cancelAction).disabled(isSaving)
+            if canEdit {
+                Button(isSaving ? "正在保存…" : (original == nil ? "添加事项" : "保存更改")) { save() }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!canSave)
+                    .accessibilityIdentifier("reminder.save")
             }
         }
+        .controlSize(.regular)
     }
 
     private var preservedDetails: some View {
@@ -212,74 +146,11 @@ struct ReminderEditor: View {
                     .help("保留原有重复规则，完成后由系统提供下一期。")
             }
         }
-        .font(.caption).foregroundStyle(.secondary)
-    }
-
-    private var scheduleSummary: String {
-        if original?.isCompleted == true {
-            return "事项仍会保留在「已完成」中，恢复未完成后再按日期安排显示。"
-        }
-        switch kind {
-        case .unscheduled:
-            return "暂不进入关注清单，之后可以随时安排。"
-        case .single:
-            let day = Day(dueDate)
-            if day < store.today { return "\(dateLabel(day)) 已经过期，保存后可在「已过期」查看。" }
-            if day == store.today { return "今天进入关注清单，明天仍未完成则归为过期。" }
-            return "\(dateLabel(day)) 当天进入关注清单。"
-        case .range:
-            let start = Day(startDate)
-            let due = Day(dueDate)
-            if start == due { return "开始与截止是同一天，将作为单日事项显示。" }
-            if due < store.today { return "\(dateLabel(start)) — \(dateLabel(due))，保存后可在「已过期」查看。" }
-            return "\(dateLabel(start)) 开始关注，\(dateLabel(due)) 截止。"
-        }
+        .font(.system(size: 11)).foregroundStyle(.secondary)
     }
 
     private func listLabel(_ list: ReminderList) -> String {
         store.lists.filter { $0.title == list.title }.count > 1 ? list.displayTitle : list.title
-    }
-
-    private func dateLabel(_ day: Day) -> String {
-        day.year == store.today.year ? "\(day.month) 月 \(day.day) 日" : day.display
-    }
-
-    private var dateCalendar: Calendar {
-        var result = Calendar(identifier: .gregorian)
-        result.locale = .current
-        result.timeZone = .current
-        result.firstWeekday = Calendar.current.firstWeekday
-        result.minimumDaysInFirstWeek = Calendar.current.minimumDaysInFirstWeek
-        return result
-    }
-
-    private var datePresets: [DatePreset] {
-        let calendar = dateCalendar
-        let today = store.today
-        func offset(_ days: Int, from date: Date? = nil) -> Day {
-            Day(calendar.date(byAdding: .day, value: days, to: date ?? today.date)!)
-        }
-        if kind == .single {
-            let weekendDate = calendar.isDateInWeekend(today.date) ? today.date :
-                (calendar.nextWeekend(startingAfter: today.date)?.start ?? offset(1).date)
-            let nextMonday = calendar.nextDate(after: today.date,
-                                              matching: DateComponents(weekday: 2),
-                                              matchingPolicy: .nextTime) ?? offset(7).date
-            return [
-                DatePreset(id: "today", title: "今天", start: today, due: today),
-                DatePreset(id: "tomorrow", title: "明天", start: offset(1), due: offset(1)),
-                DatePreset(id: "weekend", title: "本周末", start: Day(weekendDate), due: Day(weekendDate)),
-                DatePreset(id: "monday", title: "下周一", start: Day(nextMonday), due: Day(nextMonday))
-            ]
-        }
-        guard let week = calendar.dateInterval(of: .weekOfYear, for: today.date),
-              let nextWeek = calendar.dateInterval(of: .weekOfYear, for: week.end) else { return [] }
-        return [
-            DatePreset(id: "twoDays", title: "今天—明天", start: today, due: offset(1)),
-            DatePreset(id: "threeDays", title: "未来 3 天", start: today, due: offset(2)),
-            DatePreset(id: "thisWeek", title: "本周内", start: today, due: offset(-1, from: week.end)),
-            DatePreset(id: "nextWeek", title: "下周内", start: Day(nextWeek.start), due: offset(-1, from: nextWeek.end))
-        ]
     }
 
     private func save() {
@@ -299,6 +170,207 @@ struct ReminderEditor: View {
     }
 }
 
+struct ReminderSchedulePicker: View {
+    @Binding var kind: ScheduleKind
+    @Binding var startDate: Date
+    @Binding var dueDate: Date
+    let today: Day
+
+    var body: some View {
+        ReminderScheduleFields(kind: $kind, startDate: $startDate, dueDate: $dueDate, today: today)
+            .padding(18)
+            .frame(width: 340)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct ReminderScheduleFields: View {
+    @Binding var kind: ScheduleKind
+    @Binding var startDate: Date
+    @Binding var dueDate: Date
+    let today: Day
+    var isCompleted = false
+
+    private var invalidRange: Bool { kind == .range && Day(startDate) > Day(dueDate) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            LabeledContent("日期安排") {
+                Picker("日期安排", selection: $kind) {
+                    Text("单日").tag(ScheduleKind.single)
+                    Text("区间").tag(ScheduleKind.range)
+                    Text("未安排").tag(ScheduleKind.unscheduled)
+                }
+                .pickerStyle(.segmented).labelsHidden().controlSize(.small)
+                .frame(width: 210)
+                .accessibilityIdentifier("reminder.kind")
+            }
+            .font(.system(size: 13))
+
+            if kind != .unscheduled {
+                Divider()
+                VStack(spacing: 10) {
+                    if kind == .single {
+                        ReminderDateRow(title: "关注日期", selection: $dueDate, today: today,
+                                           identifier: "reminder.date")
+                    } else {
+                        ReminderDateRow(title: "开始关注", selection: $startDate, today: today,
+                                           identifier: "reminder.start")
+                        ReminderDateRow(title: "截止日期", selection: $dueDate, today: today,
+                                           identifier: "reminder.due")
+                    }
+                }
+                .accessibilityElement(children: .contain)
+            }
+
+            if kind != .unscheduled {
+                HStack(spacing: 12) {
+                    ForEach(datePresets) { preset in
+                        Button {
+                            if kind == .range { startDate = preset.start.date }
+                            dueDate = preset.due.date
+                        } label: {
+                            Text("\(preset.title) \(preset.dateCaption)")
+                                .font(.system(size: 11)).lineLimit(1)
+                        }
+                        .buttonStyle(.borderless).controlSize(.small)
+                        .help(preset.start == preset.due ? preset.due.display : "\(preset.start.display) — \(preset.due.display)")
+                        .accessibilityIdentifier("reminder.preset.\(preset.id)")
+                    }
+                }
+            }
+
+            if invalidRange {
+                Label("截止日期不能早于开始日期。", systemImage: "exclamationmark.circle")
+                    .font(.system(size: 11)).foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("reminder.invalidRange")
+            } else {
+                Text(scheduleSummary)
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("reminder.scheduleSummary")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var scheduleSummary: String {
+        if isCompleted { return "保留在已完成，恢复后按日期安排显示。" }
+        switch kind {
+        case .unscheduled:
+            return "先记下来，安排日期后再进入关注清单。"
+        case .single:
+            let day = Day(dueDate)
+            if day < today { return "日期已过，保存后归入已过期。" }
+            if day == today { return "今天关注，今天结束后未完成则过期。" }
+            return "\(dateLabel(day)) 当天关注，结束后未完成则过期。"
+        case .range:
+            let start = Day(startDate)
+            let due = Day(dueDate)
+            if start == due { return "开始与截止同一天，按单日事项显示。" }
+            if due < today { return "区间已结束，保存后归入已过期。" }
+            return "\(dateLabel(start)) 起持续关注，\(dateLabel(due)) 结束后未完成则过期。"
+        }
+    }
+
+    private func dateLabel(_ day: Day) -> String {
+        day.year == today.year ? "\(day.month) 月 \(day.day) 日" : day.display
+    }
+
+    private var datePresets: [DatePreset] {
+        let calendar = reminderDateCalendar
+        func offset(_ days: Int, from date: Date? = nil) -> Day {
+            Day(calendar.date(byAdding: .day, value: days, to: date ?? today.date)!)
+        }
+        if kind == .single {
+            let weekend = calendar.isDateInWeekend(today.date) ? today.date :
+                (calendar.nextWeekend(startingAfter: today.date)?.start ?? offset(1).date)
+            return [
+                DatePreset(id: "today", title: "今天", start: today, due: today),
+                DatePreset(id: "tomorrow", title: "明天", start: offset(1), due: offset(1)),
+                DatePreset(id: "weekend", title: "周末", start: Day(weekend), due: Day(weekend))
+            ]
+        }
+        guard let week = calendar.dateInterval(of: .weekOfYear, for: today.date),
+              let nextWeek = calendar.dateInterval(of: .weekOfYear, for: week.end) else { return [] }
+        return [
+            DatePreset(id: "threeDays", title: "3 天", start: today, due: offset(2)),
+            DatePreset(id: "thisWeek", title: "本周", start: today, due: offset(-1, from: week.end)),
+            DatePreset(id: "nextWeek", title: "下周", start: Day(nextWeek.start), due: offset(-1, from: nextWeek.end))
+        ]
+    }
+}
+
+private struct ReminderDateRow: View {
+    let title: String
+    @Binding var selection: Date
+    let today: Day
+    let identifier: String
+    @UIState private var isPresented = false
+
+    private var day: Day { Day(selection) }
+    private var detail: String {
+        let weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"]
+        let weekday = weekdays[reminderDateCalendar.component(.weekday, from: selection) - 1]
+        return day.year == today.year ? weekday : "\(day.year) 年 · \(weekday)"
+    }
+
+    var body: some View {
+        LabeledContent(title) {
+            HStack(spacing: 8) {
+                DatePicker(title, selection: $selection, displayedComponents: .date)
+                    .labelsHidden().datePickerStyle(.field)
+                    .accessibilityIdentifier(identifier + ".inlineField")
+                Button { isPresented = true } label: {
+                    Image(systemName: "calendar")
+                }
+                .buttonStyle(.borderless)
+                .help("在日历中选择\(title)")
+                .accessibilityLabel("\(title)，\(day.display)，\(detail)")
+                .accessibilityIdentifier(identifier)
+                .popover(isPresented: $isPresented, arrowEdge: .bottom) { calendarPopover }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .font(.system(size: 13))
+        .environment(\.calendar, reminderDateCalendar)
+        .environment(\.locale, Locale(identifier: "zh_CN"))
+    }
+
+    private var calendarPopover: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text(title).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+                Spacer()
+                DatePicker(title, selection: $selection, displayedComponents: .date)
+                    .labelsHidden().datePickerStyle(.field).controlSize(.small)
+                    .accessibilityIdentifier(identifier + ".field")
+            }
+            DatePicker(title, selection: $selection, displayedComponents: .date)
+                .labelsHidden().datePickerStyle(.graphical)
+                .accessibilityIdentifier(identifier + ".calendar")
+            HStack {
+                Spacer()
+                Button("完成") { isPresented = false }
+                    .keyboardShortcut(.defaultAction).controlSize(.small)
+            }
+        }
+        .padding(16).frame(width: 286)
+        .environment(\.calendar, reminderDateCalendar)
+        .environment(\.locale, Locale(identifier: "zh_CN"))
+    }
+}
+
+private var reminderDateCalendar: Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.locale = .current
+    calendar.timeZone = .current
+    calendar.firstWeekday = Calendar.current.firstWeekday
+    calendar.minimumDaysInFirstWeek = Calendar.current.minimumDaysInFirstWeek
+    return calendar
+}
+
 private struct DatePreset: Identifiable {
     let id: String
     let title: String
@@ -308,7 +380,8 @@ private struct DatePreset: Identifiable {
     var dateCaption: String {
         let first = "\(start.month)/\(start.day)"
         let last = "\(due.month)/\(due.day)"
-        return start == due ? last : "\(first) — \(last)"
+        if start == due { return last }
+        return start.year == due.year && start.month == due.month ? "\(first)–\(due.day)" : "\(first)–\(last)"
     }
 }
 
@@ -323,12 +396,13 @@ struct ListManagerView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                Text("提醒列表").font(.title2.weight(.semibold))
-                Text("\(store.lists.count)").font(.callout).foregroundStyle(.secondary)
+                Text("提醒列表").font(.system(size: 22, weight: .medium))
+                Text("\(store.lists.count)").font(.system(size: 12)).foregroundStyle(.secondary)
                 Spacer()
                 Button { editor = ListEditTarget(list: nil) } label: {
                     Label("新建列表", systemImage: "plus")
                 }
+                .controlSize(.small)
                 .disabled(isDeleting)
             }
             .padding(24)
@@ -340,6 +414,8 @@ struct ListManagerView: View {
                 List {
                     ForEach(store.lists) { list in
                         listRow(list)
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
                     }
                 }
                 .listStyle(.plain)
@@ -347,7 +423,7 @@ struct ListManagerView: View {
             }
             if let errorMessage {
                 Label(errorMessage, systemImage: "exclamationmark.circle")
-                    .font(.callout).foregroundStyle(.red).textSelection(.enabled)
+                    .font(.system(size: 12)).foregroundStyle(.red).textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 24).padding(.top, 12)
             }
@@ -356,9 +432,9 @@ struct ListManagerView: View {
                 Spacer()
                 Button("完成") { dismiss() }.keyboardShortcut(.cancelAction).disabled(isDeleting)
             }
-            .padding(20)
+            .padding(24)
         }
-        .frame(width: 570, height: 430)
+        .frame(width: 560, height: 430)
         .sheet(item: $editor) { target in
             ListEditor(original: target.list).environmentObject(store)
         }
@@ -373,26 +449,29 @@ struct ListManagerView: View {
 
     private func listRow(_ list: ReminderList) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "list.bullet.circle.fill")
-                .font(.title2).foregroundStyle(reminderColor(list.colorHex))
+            Image(systemName: "list.bullet")
+                .font(.system(size: 17, weight: .medium)).foregroundStyle(reminderColor(list.colorHex))
+                .frame(width: 26)
             VStack(alignment: .leading, spacing: 3) {
-                Text(list.title).font(.body.weight(.medium))
-                Text(list.sourceTitle).font(.caption).foregroundStyle(.secondary)
+                Text(list.title).font(.system(size: 13, weight: .medium))
+                Text(list.sourceTitle).font(.system(size: 11)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 12)
             Text("\(store.items.filter { $0.calendarID == list.id }.count) 项")
-                .font(.callout).foregroundStyle(.secondary).monospacedDigit()
+                .font(.system(size: 11)).foregroundStyle(.secondary).monospacedDigit()
             if list.isImmutable || !list.isWritable {
                 Image(systemName: "lock").foregroundStyle(.secondary)
                     .help(list.isImmutable ? "该列表不可编辑" : "列表内容只读")
             }
             Button("编辑") { editor = ListEditTarget(list: list) }
-                .controlSize(.small).disabled(list.isImmutable || isDeleting)
+                .buttonStyle(.borderless).font(.system(size: 12))
+                .disabled(list.isImmutable || isDeleting)
                 .accessibilityLabel("编辑列表 \(list.title)")
             Button(role: .destructive) { pendingDelete = list } label: {
                 Image(systemName: "trash")
             }
             .buttonStyle(.borderless)
+            .font(.system(size: 12))
             .help("删除列表及其中的所有事项")
             .accessibilityLabel("删除列表 \(list.title)")
             .disabled(list.isImmutable || !list.isWritable || isDeleting)
@@ -417,7 +496,7 @@ private struct ListEditTarget: Identifiable {
     let list: ReminderList?
 }
 
-private struct ListEditor: View {
+struct ListEditor: View {
     @EnvironmentObject private var store: ReminderStore
     @Environment(\.dismiss) private var dismiss
     let original: ReminderList?
@@ -441,28 +520,30 @@ private struct ListEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text(original == nil ? "新建列表" : "编辑列表")
-                .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                .font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
             HStack(spacing: 12) {
                 Image(systemName: "list.bullet.circle.fill")
-                    .font(.title).foregroundStyle(color)
-                TextField("列表名称", text: $title)
-                    .textFieldStyle(.plain).font(.title3.weight(.semibold))
+                    .font(.system(size: 26)).foregroundStyle(color)
+                TextField("列表名称", text: $title, axis: .vertical)
+                    .textFieldStyle(.plain).font(.system(size: 22, weight: .medium)).lineLimit(1...2)
                     .focused($titleFocused)
                     .accessibilityIdentifier("list.title")
             }
             .disabled(isSaving)
-            Divider()
-            ColorPicker("列表颜色", selection: $color, supportsOpacity: false)
-                .disabled(isSaving)
-            HStack {
-                Text("账户").foregroundStyle(.secondary)
-                Spacer()
-                Text(accountTitle)
+            VStack(spacing: 16) {
+                ColorPicker("列表颜色", selection: $color, supportsOpacity: false)
+                    .disabled(isSaving)
+                HStack {
+                    Text("账户").foregroundStyle(.secondary)
+                    Spacer()
+                    Text(accountTitle)
+                }
             }
-            .font(.callout)
+            .font(.system(size: 12)).padding(16)
+            .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 12))
             if let errorMessage {
                 Label(errorMessage, systemImage: "exclamationmark.circle")
-                    .font(.callout).foregroundStyle(.red).textSelection(.enabled)
+                    .font(.system(size: 12)).foregroundStyle(.red).textSelection(.enabled)
             }
             HStack(spacing: 10) {
                 if isSaving { ProgressView().controlSize(.small) }
@@ -474,7 +555,7 @@ private struct ListEditor: View {
                     .accessibilityIdentifier("list.save")
             }
         }
-        .padding(24).frame(width: 400)
+        .padding(24).frame(width: 420)
         .onAppear { titleFocused = true }
         .interactiveDismissDisabled(isSaving)
     }

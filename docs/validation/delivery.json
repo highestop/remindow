@@ -1,6 +1,6 @@
 {
-  "version": "0.2.0",
-  "build": "10",
+  "version": "0.3.0",
+  "build": "18",
   "bundleIdentifier": "com.highestop.apple-event-reminder",
   "architectures": [
     "x86_64",
@@ -8,13 +8,16 @@
   ],
   "installedMatchesBuiltBinary": true,
   "signatureVerified": true,
-  "binarySHA256": "4e650be3f2307740a2606df484a24e24d305f3f4dbaf7390dc045effc05326c8",
+  "binarySHA256": "738632852af39c4174eb7a03653787feef34cd4509d946508c635b35fae186b3",
   "iconSHA256": "98afcf194768450fff047ca0ca78a508742850fb9ca58826ed219f9863fd6007",
-  "bundleBytes": 1954433,
-  "binaryBytes": 1537840,
-  "unstrippedUniversalBinaryBytes": 4456416,
+  "bundleBytes": 2246849,
+  "binaryBytes": 1830256,
+  "unstrippedUniversalBinaryBytes": 6072256,
   "idleObservationSeconds": 10,
-  "idleCPUDeltaSeconds": 0.27,
-  "residentBytes": 170016768,
-  "childProcessCount": 0
+  "idleCPUDeltaSeconds": 0.01,
+  "residentBytes": 205094912,
+  "childProcessCount": 0,
+  "sdkVersion": "27.2",
+  "minimumOSVersion": "14.0",
+  "systemAppearanceRestored": "Auto"
 }

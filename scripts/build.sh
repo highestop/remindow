@@ -14,7 +14,7 @@ build_root="$(cd "$build_root" && pwd)"
 output_dir="$build_root/$configuration"
 module_cache="$build_root/ModuleCache"
 sdk_path="$(xcrun --sdk macosx --show-sdk-path)"
-swift_compiler="$(xcrun --find swiftc)"
+sdk_version="$(xcrun --sdk macosx --show-sdk-version)"
 executable_name="AppleEventReminder"
 
 if [[ "$configuration" == "Debug" ]]; then
@@ -41,12 +41,18 @@ for architecture in "${architectures[@]}"; do
     architecture_dir="$output_dir/$architecture"
     mkdir -p "$architecture_dir"
     binary_path="$architecture_dir/$executable_name"
-    "$swift_compiler" \
+    # Keep SDKROOT available to Clang so the linker records the actual SDK version.
+    xcrun --sdk macosx swiftc \
         -parse-as-library -swift-version 5 -module-name AppleEventReminder \
         -sdk "$sdk_path" -target "$architecture-apple-macos14.0" \
         -module-cache-path "$module_cache" \
         -framework AppKit -framework SwiftUI -framework EventKit \
         "${optimization[@]}" "${sources[@]}" -o "$binary_path"
+    # A deployment-version fallback opts the app into older system appearance.
+    xcrun vtool -show-build "$binary_path" | awk -v expected="$sdk_version" '
+        $1 == "sdk" { found = 1; if ($2 != expected) failed = 1 }
+        END { if (!found || failed) exit 1 }
+    '
     binaries+=("$binary_path")
 done
 
@@ -67,8 +73,8 @@ plist_buddy=/usr/libexec/PlistBuddy
 "$plist_buddy" -c "Set :CFBundleIdentifier $bundle_id" "$app_path/Contents/Info.plist"
 "$plist_buddy" -c "Set :CFBundleName $product_name" "$app_path/Contents/Info.plist"
 "$plist_buddy" -c "Set :CFBundleDisplayName $product_name" "$app_path/Contents/Info.plist"
-"$plist_buddy" -c "Set :CFBundleShortVersionString 0.2.0" "$app_path/Contents/Info.plist"
-"$plist_buddy" -c "Set :CFBundleVersion 10" "$app_path/Contents/Info.plist"
+"$plist_buddy" -c "Set :CFBundleShortVersionString 0.3.0" "$app_path/Contents/Info.plist"
+"$plist_buddy" -c "Set :CFBundleVersion 18" "$app_path/Contents/Info.plist"
 plutil -lint "$app_path/Contents/Info.plist"
 
 # A stable designated requirement lets local Preview builds retain their identity.

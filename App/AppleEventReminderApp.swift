@@ -12,7 +12,7 @@ struct AppleEventReminderApp: App {
         Window("关注清单", id: "main") {
             MainView()
                 .environmentObject(store)
-                .frame(minWidth: 860, minHeight: 580)
+                .frame(minWidth: 680, minHeight: 520)
                 .background(WindowReference { delegate.mainWindow = $0 })
                 .task {
                     delegate.configure(store: store)
@@ -22,8 +22,8 @@ struct AppleEventReminderApp: App {
                     #endif
                 }
         }
-        .defaultSize(width: 1060, height: 740)
-        .windowToolbarStyle(.unifiedCompact)
+        .defaultSize(width: 960, height: 720)
+        .windowToolbarStyle(.unified(showsTitle: false))
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("关于 Apple Event Reminder") { delegate.showAbout() }
@@ -124,6 +124,7 @@ private struct WindowReference: NSViewRepresentable {
         DispatchQueue.main.async {
             if let window = view.window {
                 window.titleVisibility = .hidden
+                window.titlebarSeparatorStyle = .none
                 capture(window)
             }
         }
