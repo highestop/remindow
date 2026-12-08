@@ -43,13 +43,13 @@ struct ReminderEditor: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
+        VStack(alignment: .leading, spacing: 18) {
             header
 
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 9) {
                 TextField("要做什么？", text: $title, axis: .vertical)
                     .textFieldStyle(.plain).lineLimit(1...3)
-                    .font(.system(size: 22, weight: .medium))
+                    .font(.system(size: 24, weight: .semibold))
                     .focused($titleFocused)
                     .accessibilityLabel("标题")
                     .accessibilityIdentifier("reminder.title")
@@ -63,6 +63,8 @@ struct ReminderEditor: View {
 
             ReminderScheduleFields(kind: $kind, startDate: $startDate, dueDate: $dueDate,
                                    today: store.today, isCompleted: original?.isCompleted == true)
+                .padding(15)
+                .background(.quaternary.opacity(0.48), in: RoundedRectangle(cornerRadius: 12))
                 .disabled(isSaving || !canEdit)
 
             if (original?.hasTime == true && kind != .unscheduled) || original?.hasRecurrence == true {
@@ -79,6 +81,7 @@ struct ReminderEditor: View {
                     .font(.system(size: 12)).foregroundStyle(.red).textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            Divider()
             footer
         }
         .padding(24)
@@ -93,13 +96,15 @@ struct ReminderEditor: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Text(original == nil ? "新建事项" : "编辑事项")
+            Label(original == nil ? "新建事项" : "事项详情", systemImage: "checklist")
                 .font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
             if !canEdit {
                 Label("只读", systemImage: "lock")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 16)
+            Circle().fill(reminderColor(selectedList?.colorHex ?? "#808080"))
+                .frame(width: 7, height: 7).accessibilityHidden(true)
             Picker("列表", selection: $calendarID) {
                 if selectedList == nil {
                     Text("请选择列表").tag(calendarID)
@@ -109,9 +114,9 @@ struct ReminderEditor: View {
                         .tag(list.id).disabled(!list.isWritable)
                 }
             }
-            .pickerStyle(.menu).controlSize(.regular)
+            .pickerStyle(.menu).labelsHidden().controlSize(.regular)
             .font(.system(size: 13)).lineLimit(1)
-            .frame(width: 300)
+            .frame(maxWidth: 190)
             .disabled(isSaving || !canEdit)
             .help(selectedList?.displayTitle ?? "选择事项保存到的系统提醒列表")
             .accessibilityLabel("所属列表")
@@ -224,18 +229,38 @@ private struct ReminderScheduleFields: View {
             }
 
             if kind != .unscheduled {
-                HStack(spacing: 12) {
+                HStack(spacing: 6) {
                     ForEach(datePresets) { preset in
                         Button {
                             if kind == .range { startDate = preset.start.date }
                             dueDate = preset.due.date
                         } label: {
-                            Text("\(preset.title) \(preset.dateCaption)")
+                            Text(preset.title)
                                 .font(.system(size: 11)).lineLimit(1)
                         }
-                        .buttonStyle(.borderless).controlSize(.small)
-                        .help(preset.start == preset.due ? preset.due.display : "\(preset.start.display) — \(preset.due.display)")
+                        .buttonStyle(.bordered).controlSize(.small)
+                        .tint(matches(preset) ? Color.accentColor : nil)
+                        .help(preset.dates)
+                        .accessibilityValue(preset.dates)
                         .accessibilityIdentifier("reminder.preset.\(preset.id)")
+                    }
+                    if kind == .range {
+                        Spacer(minLength: 2)
+                        Menu("平移区间") {
+                            Button("移至今天开始") {
+                                let offset = reminderDateCalendar.dateComponents([.day], from: Day(startDate).date, to: today.date).day ?? 0
+                                shiftRange(by: offset)
+                            }
+                            .disabled(Day(startDate) == today)
+                            Divider()
+                            Button("推迟 1 天") { shiftRange(by: 1) }
+                            Button("推迟 1 周") { shiftRange(by: 7) }
+                        }
+                        .menuStyle(.borderlessButton).fixedSize().controlSize(.small)
+                        .font(.system(size: 11))
+                        .disabled(invalidRange)
+                        .help("一起移动开始和截止日期，保留区间长度")
+                        .accessibilityIdentifier("reminder.shiftRange")
                     }
                 }
             }
@@ -276,6 +301,18 @@ private struct ReminderScheduleFields: View {
 
     private func dateLabel(_ day: Day) -> String {
         day.year == today.year ? "\(day.month) 月 \(day.day) 日" : day.display
+    }
+
+    private func matches(_ preset: DatePreset) -> Bool {
+        Day(dueDate) == preset.due && (kind != .range || Day(startDate) == preset.start)
+    }
+
+    private func shiftRange(by days: Int) {
+        let calendar = reminderDateCalendar
+        guard let start = calendar.date(byAdding: .day, value: days, to: startDate),
+              let due = calendar.date(byAdding: .day, value: days, to: dueDate) else { return }
+        startDate = start
+        dueDate = due
     }
 
     private var datePresets: [DatePreset] {
@@ -377,12 +414,7 @@ private struct DatePreset: Identifiable {
     let start: Day
     let due: Day
 
-    var dateCaption: String {
-        let first = "\(start.month)/\(start.day)"
-        let last = "\(due.month)/\(due.day)"
-        if start == due { return last }
-        return start.year == due.year && start.month == due.month ? "\(first)–\(due.day)" : "\(first)–\(last)"
-    }
+    var dates: String { start == due ? due.display : "\(start.display) 至 \(due.display)" }
 }
 
 struct ListManagerView: View {

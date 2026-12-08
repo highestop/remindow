@@ -52,6 +52,17 @@ struct Day: Hashable, Comparable {
         return values.calendar!.date(from: values)!
     }
 
+    func adding(days: Int) -> Day {
+        let calendar = Calendar(identifier: .gregorian)
+        return Day(calendar.date(byAdding: .day, value: days, to: date)!)
+    }
+
+    func week(firstWeekday: Int) -> [Day] {
+        let weekday = Calendar(identifier: .gregorian).component(.weekday, from: date)
+        let first = adding(days: -((weekday - firstWeekday + 7) % 7))
+        return (0..<7).map { first.adding(days: $0) }
+    }
+
     var display: String {
         "\(year) 年 \(month) 月 \(day) 日"
     }

@@ -7,7 +7,8 @@ typealias UIState<Value> = SwiftUI.State<Value>
 struct MainView: View {
     @EnvironmentObject private var store: ReminderStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @UIState private var status: TaskStatus? = .focus
+    @UIState private var status: TaskStatus = .focus
+    @UIState private var selectedDay: Day?
     @AppStorage("selectedReminderList") private var selectedListID = ""
     @AppStorage("groupRemindersByList") private var grouped = false
     @UIState private var searchText = ""
@@ -24,7 +25,7 @@ struct MainView: View {
     @UIState private var quickError: String?
     @UIState private var quickSaving = false
     @UIState private var showQuickEntry = false
-    @UIState private var quickHasDraft = false
+    @UIState private var initialSchedule: QuickSchedule?
     @UIState private var quickKind: ScheduleKind = .single
     @UIState private var quickStart = Date()
     @UIState private var quickDue = Date()
@@ -33,11 +34,19 @@ struct MainView: View {
     @FocusState private var quickFocused: Bool
     @FocusState private var listFocused: Bool
 
-    private var currentStatus: TaskStatus { status ?? .focus }
+    private var currentStatus: TaskStatus { status }
+    private var agendaDay: Day { selectedDay ?? store.today }
+    private var listItems: [ReminderItem] {
+        selectedListID.isEmpty ? store.items : store.items.filter { $0.calendarID == selectedListID }
+    }
+    private var viewTitle: String {
+        guard currentStatus == .focus else { return currentStatus.agendaTitle }
+        return agendaDay == store.today ? "今日安排" : "\(agendaDay.month) 月 \(agendaDay.day) 日安排"
+    }
     private var selectedList: ReminderList? { store.lists.first { $0.id == selectedListID } }
     private var query: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var stateItems: [ReminderItem] {
-        store.items.filter { $0.status(on: store.today) == currentStatus }
+        store.items.filter { $0.status(on: currentStatus == .focus ? agendaDay : store.today) == currentStatus }
     }
     private var scopedItems: [ReminderItem] {
         stateItems.filter { selectedListID.isEmpty || $0.calendarID == selectedListID }
@@ -56,16 +65,23 @@ struct MainView: View {
     private var newList: ReminderList? { store.lists.first { $0.id == (quickListID.isEmpty ? newListID : quickListID) } }
     private var newKind: ScheduleKind { currentStatus == .unscheduled ? .unscheduled : .single }
     private var newDay: Day {
-        guard currentStatus == .future,
-              let tomorrow = Calendar(identifier: .gregorian).date(byAdding: .day, value: 1, to: store.today.date)
-        else { return store.today }
-        return Day(tomorrow)
+        if currentStatus == .focus { return agendaDay }
+        return currentStatus == .future ? store.today.adding(days: 1) : store.today
     }
     private var offersQuickEntry: Bool {
         [.focus, .future, .unscheduled].contains(currentStatus)
     }
     private var showsComposer: Bool {
         query.isEmpty && showQuickEntry
+    }
+    private var quickSchedule: QuickSchedule {
+        QuickSchedule(kind: quickKind, listID: quickListID,
+                      start: quickKind == .range ? Day(quickStart) : nil,
+                      due: quickKind == .unscheduled ? nil : Day(quickDue))
+    }
+    private var quickHasDraft: Bool {
+        !quickTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+        (initialSchedule.map { $0 != quickSchedule } ?? false)
     }
     private var canQuickSave: Bool {
         !quickSaving && !quickTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
@@ -75,7 +91,7 @@ struct MainView: View {
     var body: some View {
         NavigationSplitView {
             sidebar
-                .navigationSplitViewColumnWidth(min: 220, ideal: 220, max: 280)
+                .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 250)
                 .toolbar {
                     ToolbarItem {
                         Button("新建列表", systemImage: "rectangle.stack.badge.plus") { showNewList = true }
@@ -98,7 +114,7 @@ struct MainView: View {
                 }
         }
         .frame(minWidth: 680, minHeight: 520)
-        .searchable(text: $searchText, placement: .toolbar, prompt: "搜索")
+        .searchable(text: $searchText, placement: .toolbar, prompt: "搜索当前视图")
         .sheet(item: $editor, onDismiss: { if showQuickEntry { quickFocused = true } }) { target in
             ReminderEditor(original: target.item, initialListID: target.listID,
                            initialTitle: target.title, initialKind: target.kind, initialDay: target.day,
@@ -107,7 +123,7 @@ struct MainView: View {
                 if target.usesQuickDraft && quickTitle == target.title {
                     quickTitle = ""
                     quickError = nil
-                    quickHasDraft = false
+                    initialSchedule = quickSchedule
                     showQuickEntry = false
                 }
             })
@@ -133,14 +149,10 @@ struct MainView: View {
                 selectedListID = ""
             }
         }
-        .onChange(of: status) { _, _ in selectedItemID = nil; quickError = nil }
-        .onChange(of: selectedListID) { _, _ in selectedItemID = nil; quickError = nil }
+        .onChange(of: status) { _, _ in closeEntryOnNavigation() }
+        .onChange(of: agendaDay) { _, _ in closeEntryOnNavigation() }
+        .onChange(of: selectedListID) { _, _ in closeEntryOnNavigation() }
         .onChange(of: searchText) { _, _ in selectedItemID = nil }
-        .onChange(of: quickTitle) { _, title in if !title.isEmpty { quickHasDraft = true } }
-        .onChange(of: quickKind) { _, _ in quickHasDraft = true }
-        .onChange(of: quickStart) { _, _ in quickHasDraft = true }
-        .onChange(of: quickDue) { _, _ in quickHasDraft = true }
-        .onChange(of: quickListID) { _, _ in quickHasDraft = true }
         .onChange(of: selectedItemID) { _, itemID in
             guard itemID != nil, editor == nil else { return }
             quickFocused = false
@@ -149,22 +161,24 @@ struct MainView: View {
     }
 
     private var sidebar: some View {
-        ScrollView {
+        let stateCounts = stateItems.reduce(into: [String: Int]()) { counts, item in
+            counts[item.calendarID, default: 0] += 1
+        }
+        return ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
-                    ForEach([TaskStatus.focus, .future, .overdue, .completed]) { view in
-                        statusTile(view)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("浏览").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        .padding(.horizontal, 9).padding(.bottom, 4)
+                    ForEach([TaskStatus.focus, .future, .unscheduled, .overdue, .completed]) { view in
+                        statusButton(view)
                     }
-                }
-                VStack(spacing: 1) {
-                    auxiliaryStatus(.unscheduled)
-                    if store.items.contains(where: { $0.status(on: store.today) == .needsReview }) {
-                        auxiliaryStatus(.needsReview)
+                    if currentStatus == .needsReview || store.items.contains(where: { $0.status(on: store.today) == .needsReview }) {
+                        statusButton(.needsReview)
                     }
                 }
                 VStack(alignment: .leading, spacing: 5) {
                     HStack {
-                        Text("我的列表").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                        Text("列表筛选").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
                         Spacer()
                         Button { showListManager = true } label: {
                             Image(systemName: "ellipsis").font(.system(size: 12, weight: .semibold))
@@ -174,14 +188,14 @@ struct MainView: View {
                         .help("管理列表").accessibilityLabel("管理列表")
                     }.padding(.horizontal, 8)
                     Button { selectedListID = "" } label: {
-                        sidebarListLabel("所有列表", color: .gray, symbol: "tray.fill", count: stateItems.count,
+                        sidebarListLabel("所有列表", color: .gray, symbol: "square.stack", count: stateItems.count,
                                          selected: selectedListID.isEmpty)
                     }
                     .buttonStyle(.plain).accessibilityIdentifier("list.all")
                     ForEach(store.lists) { list in
                         Button { selectedListID = list.id } label: {
-                            sidebarListLabel(listName(list.id), color: reminderColor(list.colorHex), symbol: "list.bullet",
-                                             count: stateItems.filter { $0.calendarID == list.id }.count,
+                            sidebarListLabel(listName(list.id), color: reminderColor(list.colorHex), symbol: "circle.fill",
+                                             count: stateCounts[list.id, default: 0],
                                              selected: selectedListID == list.id)
                         }
                         .buttonStyle(.plain).help(list.displayTitle)
@@ -190,100 +204,52 @@ struct MainView: View {
                     }
                 }
             }
-            .padding(.horizontal, 14).padding(.top, 4).padding(.bottom, 16)
+            .padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 16)
         }
         .contentMargins(.top, 0, for: .scrollContent)
         .accessibilityIdentifier("sidebar.navigation")
     }
 
-    private func statusColor(_ view: TaskStatus) -> Color {
-        switch view {
-        case .focus: return .blue
-        case .future: return .red
-        case .overdue: return Color(nsColor: .darkGray)
-        case .completed: return Color(nsColor: .systemGray)
-        case .unscheduled: return .orange
-        case .needsReview: return .red
-        }
-    }
-
-    private func statusSymbol(_ view: TaskStatus) -> String {
-        switch view {
-        case .focus: return "calendar"
-        case .future: return "calendar"
-        case .overdue: return "tray.fill"
-        case .completed: return "checkmark"
-        default: return view.symbol
-        }
-    }
-
-    private func tileColor(_ view: TaskStatus) -> Color {
-        switch view {
-        case .focus: return Color(red: 0.46, green: 0.63, blue: 0.90)
-        case .future: return Color(red: 0.94, green: 0.47, blue: 0.45)
-        case .overdue: return Color(red: 0.36, green: 0.36, blue: 0.36)
-        case .completed: return Color(red: 0.51, green: 0.56, blue: 0.58)
-        default: return statusColor(view)
-        }
-    }
-
-    private func statusTile(_ view: TaskStatus) -> some View {
-        let count = store.items.filter { $0.status(on: store.today) == view }.count
-        return Button { status = view; selectedListID = "" } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Image(systemName: statusSymbol(view)).font(.system(size: 17, weight: .semibold))
-                    Spacer(minLength: 2)
-                    Text("\(count)").font(.system(size: 18, weight: .bold, design: .rounded)).monospacedDigit()
-                }
-                Text(view.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-            }
-            .foregroundStyle(.white).padding(.horizontal, 10).padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: 60)
-            .background(tileColor(view).gradient, in: RoundedRectangle(cornerRadius: 11))
-            .overlay {
-                if currentStatus == view {
-                    RoundedRectangle(cornerRadius: 13).strokeBorder(Color.primary.opacity(0.15), lineWidth: 3)
-                        .padding(-3)
+    private func statusButton(_ view: TaskStatus) -> some View {
+        let selected = currentStatus == view
+        let reference = view == .focus ? agendaDay : store.today
+        let count = listItems.lazy.filter { $0.status(on: reference) == view }.count
+        return Button { status = view } label: {
+            HStack(spacing: 10) {
+                Image(systemName: view.agendaSymbol)
+                    .font(.system(size: 15, weight: .medium))
+                    .frame(width: 20)
+                    .foregroundStyle(view == .overdue && count > 0 ? Color.orange : selected ? agendaTint : Color.secondary)
+                Text(view.agendaTitle).font(.system(size: 13, weight: selected ? .semibold : .regular))
+                Spacer(minLength: 4)
+                if count > 0 {
+                    Text(verbatim: String(count)).monospacedDigit().font(.caption.weight(.medium))
+                        .foregroundStyle(selected ? agendaTint : Color.secondary)
                 }
             }
-            .contentShape(RoundedRectangle(cornerRadius: 11))
+            .padding(.horizontal, 9).frame(height: 34)
+            .background(agendaTint.opacity(selected ? 0.13 : 0), in: RoundedRectangle(cornerRadius: 7))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(view.title)，全部列表 \(count) 项")
-        .accessibilityValue(currentStatus == view ? "已选中" : "未选中")
+        .accessibilityLabel("\(view.agendaTitle)，\(count) 项")
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("status.\(view.rawValue)")
     }
 
-    private func auxiliaryStatus(_ view: TaskStatus) -> some View {
-        Button { status = view; selectedListID = "" } label: {
-            HStack(spacing: 10) {
-                Image(systemName: view.symbol).font(.system(size: 14)).frame(width: 24)
-                Text(view.title).font(.system(size: 13))
-                Spacer(minLength: 4)
-                Text("\(store.items.filter { $0.status(on: store.today) == view }.count)")
-                    .font(.system(size: 12)).monospacedDigit()
-            }
-            .foregroundStyle(currentStatus == view ? Color.primary : Color.secondary)
-            .padding(.horizontal, 8).frame(height: 30)
-            .background(Color.primary.opacity(currentStatus == view ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 6))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain).accessibilityIdentifier("status.\(view.rawValue)")
-    }
-
     private func sidebarListLabel(_ title: String, color: Color, symbol: String, count: Int, selected: Bool) -> some View {
-        HStack(spacing: 9) {
-            Image(systemName: symbol).font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(.white).frame(width: 24, height: 24)
-                .background(color, in: Circle())
-            Text(title).font(.system(size: 13)).lineLimit(1)
-            Spacer(minLength: 2)
-            Text("\(count)").font(.system(size: 13)).monospacedDigit().foregroundStyle(.secondary)
+        HStack(spacing: 10) {
+            Image(systemName: symbol).font(.system(size: symbol == "circle.fill" ? 8 : 13))
+                .foregroundStyle(color).frame(width: 20)
+            Text(title).font(.system(size: 12, weight: selected ? .semibold : .regular)).lineLimit(1)
+            Spacer(minLength: 3)
+            if selected { Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(agendaTint) }
         }
-        .padding(.horizontal, 4).frame(height: 36)
-        .background(Color.primary.opacity(selected ? 0.07 : 0), in: RoundedRectangle(cornerRadius: 6))
+        .padding(.horizontal, 9).frame(height: 29)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title)，\(count) 项")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     @ViewBuilder private var detail: some View {
@@ -293,10 +259,14 @@ struct MainView: View {
                 header
                 Divider()
                 if let message = errorMessage ?? store.errorMessage { errorBanner(message).padding(.horizontal, 16) }
-                if visibleItems.isEmpty && !showsComposer {
+                if visibleItems.isEmpty {
                     emptyView.frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else { reminderList }
-                if let undo = undoCompletion { completionFeedback(undo).padding(12) }
+                if let undo = undoCompletion { completionFeedback(undo).padding(.horizontal, 20).padding(.bottom, 8) }
+                if offersQuickEntry && query.isEmpty {
+                    Divider()
+                    captureBar
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Color(nsColor: .textBackgroundColor))
@@ -304,28 +274,77 @@ struct MainView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(currentStatus.title).font(.system(size: 32, weight: .bold))
-                    .foregroundStyle(statusColor(currentStatus))
-                if let selectedList {
-                    Text(selectedList.title).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    if currentStatus == .focus {
+                        Text("\(agendaDay.display) · \(agendaDay.weekdayLabel)")
+                            .font(.caption.weight(.medium)).foregroundStyle(agendaTint)
+                    }
+                    Text(viewTitle).font(.system(size: 29, weight: .bold)).lineLimit(1)
                 }
-            }
-            Spacer(minLength: 0)
-            Menu {
-                Picker("显示方式", selection: $grouped) {
-                    Text("平铺").tag(false)
-                    Text("按列表分组").tag(true)
+                Spacer(minLength: 2)
+                if currentStatus == .focus {
+                    HStack(spacing: 7) {
+                        Button { selectAgendaDay(agendaDay.adding(days: -7)) } label: { Image(systemName: "chevron.left") }
+                            .accessibilityLabel("上一周").help("上一周").accessibilityIdentifier("agenda.previous")
+                        Button("今天") { selectAgendaDay(store.today) }
+                            .help("回到今天").accessibilityIdentifier("agenda.today")
+                        Button { selectAgendaDay(agendaDay.adding(days: 7)) } label: { Image(systemName: "chevron.right") }
+                            .accessibilityLabel("下一周").help("下一周").accessibilityIdentifier("agenda.next")
+                    }
+                    .controlSize(.small)
                 }
-            } label: {
-                Image(systemName: grouped ? "rectangle.3.group" : "ellipsis.circle")
-                    .font(.system(size: 16)).foregroundStyle(.secondary)
+                Menu {
+                    Picker("显示方式", selection: $grouped) {
+                        Text("平铺").tag(false)
+                        Text("按列表分组").tag(true)
+                    }
+                } label: {
+                    Image(systemName: "slider.horizontal.3")
+                }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .accessibilityLabel("显示方式").help("显示方式").accessibilityIdentifier("view.grouping")
             }
-            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-            .help("显示方式").accessibilityIdentifier("view.grouping")
+            if currentStatus == .focus {
+                AgendaWeek(day: agendaDay, today: store.today, items: listItems, select: selectAgendaDay)
+            } else {
+                Text("\(selectedList.map { listName($0.id) } ?? "所有列表") · \(visibleItems.count) 项")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
         }
-        .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 10)
+        .padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 16)
+    }
+
+    private var captureBar: some View {
+        Group {
+            if showsComposer { quickComposer }
+            else {
+                Button(action: beginNewItem) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "plus.circle.fill").font(.system(size: 20)).foregroundStyle(agendaTint)
+                        Text(quickHasDraft ? "继续编辑草稿" : "添加事项").font(.system(size: 13, weight: .medium))
+                        Spacer()
+                        Text("⌘ N").font(.caption).foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 13).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityIdentifier("quick.open")
+            }
+        }
+        .padding(.horizontal, 24).padding(.vertical, 3)
+        .background(Color(nsColor: .controlBackgroundColor))
+    }
+
+    private func selectAgendaDay(_ day: Day) {
+        selectedDay = day == store.today ? nil : day
+    }
+
+    private func closeEntryOnNavigation() {
+        selectedItemID = nil
+        showSchedule = false
+        showQuickEntry = false
+        quickFocused = false
     }
 
     private func errorBanner(_ message: String) -> some View {
@@ -367,7 +386,8 @@ struct MainView: View {
                 .frame(maxWidth: 200, alignment: .leading).accessibilityIdentifier("quick.date")
                 .popover(isPresented: $showSchedule, arrowEdge: .bottom) {
                     VStack(spacing: 0) {
-                        ReminderSchedulePicker(kind: $quickKind, startDate: $quickStart, dueDate: $quickDue, today: store.today)
+                        ReminderSchedulePicker(kind: $quickKind, startDate: $quickStart,
+                                               dueDate: $quickDue, today: store.today)
                         HStack {
                             Spacer()
                             Button("完成") { showSchedule = false; quickFocused = true }
@@ -410,7 +430,6 @@ struct MainView: View {
         .disabled(quickSaving)
         .padding(.horizontal, 4).padding(.vertical, 10)
         .onAppear { quickFocused = true }
-        .id("quick-composer")
     }
 
     private var quickDateLabel: String {
@@ -426,19 +445,13 @@ struct MainView: View {
         List(selection: $selectedItemID) {
             ForEach(displayRows) { entry in
                 switch entry {
-                case let .heading(key, title, _):
-                    VStack(alignment: .leading, spacing: 7) {
-                        Rectangle().fill(Color(nsColor: .separatorColor)).frame(height: 1)
-                        HStack {
-                            Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
-                            Spacer()
-                            Button { beginQuick(kind: key.contains("single") ? .single : .range) } label: {
-                                Image(systemName: "plus").font(.system(size: 11))
-                            }.buttonStyle(.plain).foregroundStyle(.secondary)
-                                .help("添加区间事项").accessibilityIdentifier("section.addRange")
-                        }
+                case let .heading(_, title, count):
+                    HStack(spacing: 7) {
+                        Text(title).font(.system(size: 13, weight: .semibold))
+                        Text(verbatim: String(count)).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                        Rectangle().fill(Color(nsColor: .separatorColor)).frame(height: 0.5)
                     }
-                    .padding(.top, 8).padding(.bottom, 4)
+                    .padding(.top, 12).padding(.bottom, 4)
                     .selectionDisabled().listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets())
                 case let .group(id, title, color, count):
@@ -483,29 +496,12 @@ struct MainView: View {
                         .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
                 }
             }
-            if showsComposer {
-                quickComposer
-                    .selectionDisabled().listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 0, trailing: 0))
-            } else if offersQuickEntry && query.isEmpty {
-                Button(action: beginNewItem) {
-                    HStack(spacing: 10) {
-                        Image(systemName: "plus").frame(width: 22)
-                        Text(quickHasDraft ? "继续编辑草稿" : "添加事项")
-                        Spacer()
-                        Text("⌘N").font(.system(size: 10)).foregroundStyle(.tertiary)
-                    }
-                    .font(.system(size: 12)).foregroundStyle(.secondary)
-                    .padding(.horizontal, 8).padding(.vertical, 14).contentShape(Rectangle())
-                }.buttonStyle(.plain).selectionDisabled().listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets())
-            }
         }
         .listStyle(.plain)
         // Recreate native rows when navigation changes their metadata and intrinsic height.
-        .id("\(currentStatus.rawValue):\(selectedListID):\(grouped)")
+        .id("\(currentStatus.rawValue):\(agendaDay.display):\(selectedListID):\(grouped)")
         .scrollContentBackground(.hidden)
-        .contentMargins(.horizontal, 12, for: .scrollContent)
+        .padding(.horizontal, 16)
         .environment(\.defaultMinListRowHeight, 24)
         .focusable()
         .focusEffectDisabled()
@@ -520,24 +516,31 @@ struct MainView: View {
         .onChange(of: selectedItemID) { _, id in
             if let id { proxy.scrollTo(id) }
         }
-        .onChange(of: showQuickEntry) { _, show in
-            if show { proxy.scrollTo("quick-composer", anchor: .bottom) }
-        }
         }
     }
 
     private var displayRows: [ReminderDisplayRow] {
         var result: [ReminderDisplayRow] = []
-        let buckets: [(String, String, [ReminderItem])] = currentStatus == .focus
-            ? [("single", "今天", visibleItems.filter { $0.kind == .single }),
-               ("range", "进行中", visibleItems.filter { $0.kind == .range })]
-            : [(currentStatus.rawValue, "", visibleItems)]
+        let items = visibleItems
+        let buckets: [(String, String, [ReminderItem])]
+        switch currentStatus {
+        case .focus:
+            buckets = [("single", "单日待办", items.filter { $0.kind == .single }),
+                       ("range", "跨日事项", items.filter { $0.kind == .range })]
+        case .future:
+            let byDay = Dictionary(grouping: items) { $0.start ?? $0.due }
+            buckets = byDay.keys.compactMap { $0 }.sorted().map { day in
+                (day.display, "\(shortReminderDay(day, relativeTo: store.today)) · \(day.weekdayLabel)", byDay[day] ?? [])
+            }
+        default:
+            buckets = [(currentStatus.rawValue, "", items)]
+        }
         for (key, title, items) in buckets where !items.isEmpty {
-            if !title.isEmpty && key != "single" { result.append(.heading("heading:\(key)", title, items.count)) }
+            if !title.isEmpty { result.append(.heading("heading:\(key)", title, items.count)) }
             let listIDs = items.reduce(into: [String]()) { ids, item in
                 if !ids.contains(item.calendarID) { ids.append(item.calendarID) }
             }
-            if grouped && listIDs.count > 1 {
+            if grouped && selectedListID.isEmpty {
                 for listID in listIDs {
                     let id = "group:\(key):\(listID)"
                     let groupItems = items.filter { $0.calendarID == listID }
@@ -568,7 +571,7 @@ struct MainView: View {
                     .font(.system(size: 28, weight: .light)).foregroundStyle(.tertiary)
                 Text("当前列表没有匹配的事项")
                     .font(.system(size: 18, weight: .medium))
-                Text("“\(selectedList.title)”中没有\(currentStatus.title)的事项。其他列表还有 \(stateItems.count) 项。")
+                Text("“\(selectedList.title)”在此视图下为空。其他列表共有 \(stateItems.count) 项。")
                     .font(.callout).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center).frame(maxWidth: 340)
                 Button("查看所有列表") { selectedListID = "" }
@@ -577,23 +580,14 @@ struct MainView: View {
             }
         } else {
             VStack(spacing: 12) {
-                Text(emptyTitle).font(.system(size: 20, weight: .semibold)).foregroundStyle(.secondary)
+                Image(systemName: currentStatus.agendaSymbol)
+                    .font(.system(size: 26, weight: .regular)).foregroundStyle(agendaTint)
+                    .frame(width: 56, height: 56).background(agendaTint.opacity(0.08), in: Circle())
+                Text(emptyTitle).font(.system(size: 18, weight: .semibold))
                 Text(emptyDescription).font(.callout).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center).frame(maxWidth: 340)
-                if currentStatus == .focus || currentStatus == .future || currentStatus == .unscheduled {
-                    HStack(spacing: 10) {
-                        Button(quickHasDraft ? "继续编辑草稿" : currentStatus == .future ? "安排明天" : currentStatus == .unscheduled ? "记下一件事" : "今天要做") {
-                            beginNewItem()
-                        }
-                        .buttonStyle(.borderedProminent)
-                        Button("安排区间") { beginQuick(kind: .range) }
-                            .buttonStyle(.bordered)
-                    }
-                    .padding(.top, 6)
-                } else if currentStatus == .needsReview {
-                    Button("查看未安排事项") { status = .unscheduled }.buttonStyle(.bordered)
-                } else {
-                    Button("返回要关注") { status = .focus }.buttonStyle(.bordered)
+                    .multilineTextAlignment(.center).frame(maxWidth: 300)
+                if !offersQuickEntry {
+                    Button("查看今日安排") { selectAgendaDay(store.today); status = .focus }.buttonStyle(.bordered)
                 }
             }
             .padding(.bottom, showsComposer ? 16 : 42)
@@ -602,7 +596,7 @@ struct MainView: View {
 
     private var emptyTitle: String {
         switch currentStatus {
-        case .focus: return "没有需要关注的事项"
+        case .focus: return agendaDay == store.today ? "今天没有待办" : "这一天没有待办"
         case .future: return "还没有未来的安排"
         case .overdue: return "没有过期事项"
         case .completed: return "完成的事项会留在这里"
@@ -612,10 +606,10 @@ struct MainView: View {
     }
     private var emptyDescription: String {
         switch currentStatus {
-        case .focus: return "安排今天要做的事，或给自己一段完成的时间。"
+        case .focus: return "点击下方的「添加事项」，即可安排在这一天。"
         case .future: return "选定一天，或给自己一段完成的时间。"
         case .overdue: return "错过截止日期的事项会保留在这里，不会被自动完成或删除。"
-        case .completed: return "每件完成的事都会被保留；需要时也能恢复为未完成。"
+        case .completed: return "需要继续处理时，可以将已完成的事项恢复为未完成。"
         case .unscheduled: return "暂时不设日期，不会出现在要关注的列表中。"
         case .needsReview: return "开始日期晚于截止日期等需要检查的事项会出现在这里。"
         }
@@ -652,7 +646,9 @@ struct MainView: View {
             Spacer(minLength: 4)
             Button("撤销", action: undoLastCompletion)
                 .buttonStyle(.borderless).disabled(busyIDs.contains(undo.item.id))
-                .help("撤销上一次完成操作；列表获得焦点时可按 ⌘Z")
+                .keyboardShortcut(visibleItems.isEmpty && !showsComposer && query.isEmpty && editor == nil
+                                  ? KeyboardShortcut("z", modifiers: .command) : nil)
+                .help("撤销上一次完成操作（⌘Z）")
                 .accessibilityIdentifier("completion.undo")
             Button { undoCompletion = nil } label: { Image(systemName: "xmark").font(.caption) }
                 .buttonStyle(.plain).accessibilityLabel("关闭完成提示")
@@ -662,8 +658,15 @@ struct MainView: View {
         .padding(.top, 8)
     }
 
+    private var displayedItems: [ReminderItem] {
+        displayRows.compactMap { row in
+            if case let .item(item, _) = row { return item }
+            return nil
+        }
+    }
+
     private var selectedItem: ReminderItem? {
-        visibleItems.first { $0.id == selectedItemID }
+        displayedItems.first { $0.id == selectedItemID }
     }
 
     private func handleListKey(_ press: KeyPress) -> KeyPress.Result {
@@ -674,10 +677,7 @@ struct MainView: View {
         }
         guard press.modifiers.intersection([.command, .option, .control]).isEmpty else { return .ignored }
         if press.key == .upArrow || press.key == .downArrow {
-            let rows = displayRows.compactMap { entry -> ReminderItem? in
-                if case let .item(item, _) = entry { return item }
-                return nil
-            }
+            let rows = displayedItems
             guard !rows.isEmpty else { return .ignored }
             let index = rows.firstIndex { $0.id == selectedItemID }
             let next: Int
@@ -703,20 +703,16 @@ struct MainView: View {
 
     private func beginNewItem() {
         guard !quickSaving else { return }
-        if offersQuickEntry { beginQuick(kind: quickHasDraft ? quickKind : newKind) }
-        else { presentNew(kind: .single) }
-    }
-
-    private func beginQuick(kind: ScheduleKind) {
-        guard !quickSaving else { return }
+        guard offersQuickEntry else { presentNew(kind: .single); return }
         searchText = ""
         if !quickHasDraft {
-            quickKind = kind
+            quickKind = newKind
             quickStart = newDay.date
-            quickDue = kind == .range ? Calendar(identifier: .gregorian).date(byAdding: .day, value: 2, to: newDay.date)! : newDay.date
+            quickDue = newDay.date
             quickListID = newListID ?? ""
-        } else { quickKind = kind }
-        quickHasDraft = true
+            initialSchedule = quickSchedule
+            quickError = nil
+        }
         showQuickEntry = true
         quickFocused = true
         selectedItemID = nil
@@ -755,8 +751,6 @@ struct MainView: View {
         let kind = quickKind
         let start = Day(quickStart)
         let due = Day(quickDue)
-        let state = currentStatus
-        let scope = selectedListID
         quickSaving = true
         quickError = nil
         Task {
@@ -764,8 +758,8 @@ struct MainView: View {
                 try await store.save(original: nil, title: title, notes: "", calendarID: list.id,
                                      kind: kind, start: start, due: due)
                 quickTitle = ""
-                quickHasDraft = false
-                if currentStatus == state && selectedListID == scope { quickFocused = true }
+                initialSchedule = quickSchedule
+                if showsComposer { quickFocused = true }
             } catch { quickError = error.localizedDescription }
             quickSaving = false
         }
@@ -774,11 +768,13 @@ struct MainView: View {
     private func toggleCompletion(_ item: ReminderItem) {
         guard !busyIDs.contains(item.id), isWritable(item) else { return }
         let state = currentStatus
+        let day = agendaDay
+        let scope = selectedListID
+        let rows = displayedItems
         let wasSelected = selectedItemID == item.id
-        let index = visibleItems.firstIndex { $0.id == item.id }
-        let nextID = index.flatMap { position in
-            position + 1 < visibleItems.count ? visibleItems[position + 1].id :
-                position > 0 ? visibleItems[position - 1].id : nil
+        let nextID = rows.firstIndex(where: { $0.id == item.id }).flatMap { position in
+            position + 1 < rows.count ? rows[position + 1].id :
+                position > 0 ? rows[position - 1].id : nil
         }
         busyIDs.insert(item.id)
         errorMessage = nil
@@ -786,7 +782,10 @@ struct MainView: View {
             do {
                 try await store.setCompleted(item, completed: !item.isCompleted)
                 undoCompletion = CompletionUndo(item: item, previous: item.isCompleted)
-                if wasSelected && currentStatus == state { selectedItemID = nextID }
+                if wasSelected, currentStatus == state, agendaDay == day, selectedListID == scope,
+                   selectedItemID == nil || selectedItemID == item.id {
+                    selectedItemID = displayedItems.first { $0.id == nextID }?.id
+                }
             } catch { errorMessage = error.localizedDescription }
             busyIDs.remove(item.id)
         }
@@ -819,6 +818,33 @@ struct MainView: View {
             busyIDs.remove(item.id)
         }
     }
+}
+
+private extension TaskStatus {
+    var agendaTitle: String {
+        switch self {
+        case .focus: return "日程"
+        case .future: return "即将开始"
+        default: return title
+        }
+    }
+
+    var agendaSymbol: String {
+        switch self {
+        case .focus: return "calendar"
+        case .future: return "sunrise"
+        case .overdue: return "clock.badge.exclamationmark"
+        case .completed: return "checkmark.circle"
+        default: return symbol
+        }
+    }
+}
+
+private struct QuickSchedule: Equatable {
+    let kind: ScheduleKind
+    let listID: String
+    let start: Day?
+    let due: Day?
 }
 
 private struct ReminderEditTarget: Identifiable {
@@ -905,23 +931,33 @@ struct FocusMenuView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("要关注").font(.system(size: 17, weight: .semibold))
-                Text("\(items.count)").font(.system(size: 12)).foregroundStyle(.secondary)
-                Spacer()
-                Text(shortReminderDay(store.today, relativeTo: store.today, usesRelativeDate: false))
-                    .font(.system(size: 11)).foregroundStyle(.secondary)
+        let agenda = items
+        let visible = agenda.prefix(8)
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("\(shortReminderDay(store.today, relativeTo: store.today, usesRelativeDate: false)) · \(store.today.weekdayLabel)")
+                    .font(.caption.weight(.medium)).foregroundStyle(agendaTint)
+                HStack(alignment: .firstTextBaseline) {
+                    Text("今日安排").font(.system(size: 21, weight: .bold))
+                    Spacer()
+                    if store.permissionGranted {
+                        Text("\(agenda.count) 项").font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                    }
+                }
             }
             if !store.permissionGranted {
                 Text("打开主窗口以连接系统提醒事项。").font(.callout).foregroundStyle(.secondary)
-            } else if items.isEmpty {
-                Text("当前没有需要关注的事项。").font(.callout).foregroundStyle(.secondary)
-                    .padding(.vertical, 8)
+            } else if agenda.isEmpty {
+                Text("今天没有待办。").font(.callout).foregroundStyle(.secondary).padding(.vertical, 8)
             } else {
-                ForEach(Array(items.prefix(8))) { item in menuRow(item) }
-                if items.count > 8 {
-                    Text("还有 \(items.count - 8) 项").font(.caption).foregroundStyle(.secondary)
+                ViewThatFits(in: .vertical) {
+                    sections(visible).fixedSize(horizontal: false, vertical: true)
+                    ScrollView { sections(visible) }.frame(height: 238)
+                }
+                .frame(maxHeight: 238, alignment: .top)
+                if agenda.count > visible.count {
+                    Text("另有 \(agenda.count - visible.count) 项")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             if let message = errorMessage {
@@ -938,7 +974,10 @@ struct FocusMenuView: View {
             }
             Divider()
             HStack {
-                Button("打开主窗口", action: openMain).buttonStyle(.bordered)
+                Button(action: openMain) {
+                    Label("打开主窗口", systemImage: "macwindow")
+                }
+                .controlSize(.small)
                 Spacer()
                 Button("退出") { NSApp.terminate(nil) }.buttonStyle(.borderless)
             }
@@ -946,27 +985,55 @@ struct FocusMenuView: View {
         .padding(16).frame(width: 340)
     }
 
+    private func sections(_ items: ArraySlice<ReminderItem>) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            itemSection("单日待办", items: items.filter { $0.kind == .single })
+            itemSection("跨日事项", items: items.filter { $0.kind == .range })
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private func itemSection(_ title: String, items: [ReminderItem]) -> some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(items) { item in menuRow(item) }
+            }
+        }
+    }
+
     private func menuRow(_ item: ReminderItem) -> some View {
-        HStack(spacing: 10) {
+        let list = store.lists.first { $0.id == item.calendarID }
+        return HStack(alignment: .top, spacing: 8) {
             Button { complete(item) } label: {
-                if busyIDs.contains(item.id) {
-                    ProgressView().controlSize(.small).frame(width: 16, height: 16)
-                } else {
-                    Image(systemName: "circle").font(.system(size: 16, weight: .light))
+                Group {
+                    if busyIDs.contains(item.id) { ProgressView().controlSize(.small) }
+                    else { Image(systemName: "square").font(.system(size: 15)).foregroundStyle(.secondary) }
                 }
+                .frame(width: 22, height: 22)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(busyIDs.contains(item.id) || store.lists.first(where: { $0.id == item.calendarID })?.isWritable != true)
+            .disabled(busyIDs.contains(item.id) || list?.isWritable != true)
             .accessibilityLabel("完成：\(item.title)")
-            VStack(alignment: .leading, spacing: 4) {
-                Text(item.title).font(.system(size: 13)).lineLimit(2)
-                Text(item.kind == .single ? "今天要做" : reminderDateText(item, today: store.today))
-                    .font(.system(size: 11)).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(item.title).font(.system(size: 13, weight: .medium)).lineLimit(2)
+                HStack(spacing: 5) {
+                    if let list {
+                        Circle().fill(reminderColor(list.colorHex)).frame(width: 5, height: 5)
+                        Text(list.title).lineLimit(1)
+                        if !list.isWritable { Image(systemName: "lock").accessibilityLabel("只读") }
+                    }
+                    if item.kind == .range, let deadline = deadlineText(item, today: store.today) {
+                        if list != nil { Text("·") }
+                        Text(deadline).foregroundStyle(deadlineColor(item, today: store.today))
+                    }
+                }
+                .font(.caption).foregroundStyle(.secondary)
             }
-            Spacer(minLength: 0)
-            if let deadline = deadlineText(item, today: store.today) {
-                Text(deadline).font(.system(size: 11)).foregroundStyle(deadlineColor(item, today: store.today))
-            }
+            .padding(.vertical, 3)
+            Spacer(minLength: 4)
         }
         .accessibilityElement(children: .contain)
     }
@@ -974,6 +1041,7 @@ struct FocusMenuView: View {
     private func complete(_ item: ReminderItem) {
         guard !busyIDs.contains(item.id) else { return }
         busyIDs.insert(item.id)
+        errorMessage = nil
         Task {
             do {
                 try await store.setCompleted(item, completed: true)
@@ -986,6 +1054,7 @@ struct FocusMenuView: View {
     private func undoLastCompletion() {
         guard let undo = undoCompletion, !busyIDs.contains(undo.item.id) else { return }
         busyIDs.insert(undo.item.id)
+        errorMessage = nil
         Task {
             do {
                 let latest = store.items.first { $0.id == undo.item.id } ?? undo.item

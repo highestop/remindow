@@ -72,6 +72,13 @@ enum ReminderRulesTests {
 
         var losAngeles = Calendar(identifier: .gregorian)
         losAngeles.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        let newYear = day(2027, 1, 1)
+        let mondayWeek = newYear.week(firstWeekday: 2)
+        expect(mondayWeek.count == 7 && Set(mondayWeek).count == 7, "each agenda week has seven distinct days")
+        expect(mondayWeek.first == day(2026, 12, 28) && mondayWeek.last == day(2027, 1, 3), "Monday week spans the year boundary")
+        expect(newYear.week(firstWeekday: 1).first == day(2026, 12, 27), "agenda respects Sunday as first weekday")
+        expect(newYear.adding(days: -7).adding(days: 7) == newYear, "paging back then forward restores the date")
+        expect(day(2024, 2, 28).adding(days: 1) == day(2024, 2, 29), "agenda navigation includes leap day")
         let beforeDST = losAngeles.date(from: DateComponents(year: 2026, month: 3, day: 7, hour: 12))!
         let afterDST = losAngeles.date(byAdding: .day, value: 1, to: beforeDST)!
         expect(afterDST.timeIntervalSince(beforeDST) == 23 * 3600, "DST fixture crosses a 23-hour day")

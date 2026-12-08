@@ -12,7 +12,7 @@
 | --- | --- |
 | `App/ReminderModels.swift` | 自然日、状态判定、排序规则 |
 | `App/ReminderStore.swift` | 权限、系统读写、变更刷新与冲突处理 |
-| `App/MainView.swift`、`App/ReminderRow.swift`、`App/ReminderEditor.swift` | 状态视图、筛选分组、事项与列表编辑 |
+| `App/MainView.swift`、`App/AgendaWeek.swift`、`App/ReminderRow.swift`、`App/ReminderEditor.swift` | 状态视图、筛选分组、事项与列表编辑 |
 | `App/AppleEventReminderApp.swift` | 应用入口、主窗口、菜单栏 |
 | `App/IntegrationChecks.swift` | 仅 `Debug` 编译的系统读写验证 |
 | `scripts/build.sh`、`App/Info.plist`、`AppleEventReminder.xcodeproj` | 构建、权限声明、版本和签名配置 |
@@ -21,7 +21,7 @@
 
 构建命令为 `./scripts/build.sh Debug` 或 `./scripts/build.sh Release`。保留 `.build/` 缓存；新增源码时同时维护 `Xcode` 项目的源文件引用。
 
-日期与排序规则当前包含 33 项断言：
+日期与排序规则当前包含 38 项断言：
 
 ```sh
 mkdir -p .build/Tests .build/ModuleCache

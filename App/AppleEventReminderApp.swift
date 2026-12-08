@@ -4,6 +4,7 @@ import SwiftUI
 
 @main
 struct AppleEventReminderApp: App {
+    @Environment(\.openWindow) private var openWindow
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var store = ReminderStore()
     @AppStorage("groupRemindersByList") private var grouped = false
@@ -33,7 +34,10 @@ struct AppleEventReminderApp: App {
                     .keyboardShortcut("g", modifiers: [.command, .shift])
             }
             CommandGroup(after: .newItem) {
-                Button("显示关注清单") { delegate.showMainWindow() }
+                Button("显示关注清单") {
+                    openWindow(id: "main")
+                    delegate.showMainWindow()
+                }
                     .keyboardShortcut("0", modifiers: .command)
                 Button("快速查看关注") { delegate.togglePopover() }
                     .keyboardShortcut("0", modifiers: [.command, .shift])
