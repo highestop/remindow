@@ -9,10 +9,10 @@ struct AppleEventReminderApp: App {
     @StateObject private var store = ReminderStore()
 
     var body: some Scene {
-        Window("关注清单", id: "main") {
+        Window("Apple Event Reminder", id: "main") {
             MainView()
                 .environmentObject(store)
-                .frame(minWidth: 680, minHeight: 520)
+                .frame(minWidth: 700, minHeight: 540)
                 .background(WindowReference { delegate.mainWindow = $0 })
                 .task {
                     delegate.configure(store: store)
@@ -22,7 +22,7 @@ struct AppleEventReminderApp: App {
                     #endif
                 }
         }
-        .defaultSize(width: 960, height: 720)
+        .defaultSize(width: 1140, height: 760)
         .windowToolbarStyle(.unified(showsTitle: false))
         .commands {
             CommandGroup(replacing: .appInfo) {
@@ -30,11 +30,24 @@ struct AppleEventReminderApp: App {
             }
             CommandGroup(after: .sidebar) {
                 ForEach(FocusLens.allCases) { lens in
-                    Button(lens.title) { NotificationCenter.default.post(name: .reminderNavigation, object: lens) }
+                    Button(lens.title) { NotificationCenter.default.post(name: .reminderNavigation, object: ReminderDestination.focus(lens)) }
                         .keyboardShortcut(KeyEquivalent(lens.shortcut), modifiers: .command)
                 }
-                Button("管理所有事项") { NotificationCenter.default.post(name: .reminderNavigation, object: nil) }
-                    .keyboardShortcut("5", modifiers: .command)
+                Button("所有事项") {
+                    NotificationCenter.default.post(name: .reminderNavigation, object: ReminderDestination.collection(""))
+                }
+                .keyboardShortcut("5", modifiers: .command)
+                Button("排期月历") {
+                    NotificationCenter.default.post(name: .reminderNavigation, object: ReminderDestination.calendar)
+                }
+                .keyboardShortcut("6", modifiers: .command)
+                Button("回到今天") { NotificationCenter.default.post(name: .reminderJumpToToday, object: nil) }
+                    .keyboardShortcut("t", modifiers: .command)
+            }
+            CommandGroup(replacing: .newItem) {
+                Button("新建事项") { NotificationCenter.default.post(name: .reminderNew, object: nil) }
+                    .keyboardShortcut("n", modifiers: .command)
+                    .disabled(!store.permissionGranted)
             }
             CommandGroup(after: .newItem) {
                 Button("显示关注清单") {

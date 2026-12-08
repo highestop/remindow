@@ -5,12 +5,12 @@ struct ReminderRow: View {
     let list: ReminderList?
     let today: Day
     let showsList: Bool
+    var sameDueDay = false
     let isBusy: Bool
     let isSelected: Bool
     let select: () -> Void
     let complete: () -> Void
     let edit: () -> Void
-    let delete: () -> Void
 
     @UIState private var isHovered = false
     @FocusState private var detailFocused: Bool
@@ -21,15 +21,16 @@ struct ReminderRow: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            completionButton
+        HStack(alignment: .top, spacing: ReminderDesign.Space.small) {
+            ReminderCompletionButton(item: item, isWritable: list?.isWritable == true,
+                                     isBusy: isBusy, action: complete)
             Button(action: select) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     titleAndMetadata
                     if let deadline {
                         Text(deadline)
-                            .font(.system(size: 12, weight: .medium)).monospacedDigit()
-                            .foregroundStyle(item.status(on: today) == .overdue ? Color.red : Color.secondary)
+                            .font(ReminderDesign.TypeStyle.label).monospacedDigit()
+                            .foregroundStyle(item.status(on: today) == .overdue ? ReminderDesign.warning : Color.secondary)
                             .fixedSize()
                             .help("截止时间")
                     }
@@ -39,77 +40,48 @@ struct ReminderRow: View {
             }
             .buttonStyle(.plain)
             .simultaneousGesture(TapGesture(count: 2).onEnded(edit))
-            .accessibilityLabel("选择事项：\(item.title)")
+            .accessibilityLabel("选择事项：\(item.displayTitle)")
             .accessibilityValue(accessibilityDetails)
             .accessibilityIdentifier("select.\(item.id)")
 
-            Button(action: edit) {
-                Image(systemName: "info.circle")
-                    .font(.system(size: 14))
-                    .frame(width: 22, height: 24)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
+            ReminderIconButton(title: "查看详情：\(item.displayTitle)", symbol: "ellipsis.circle",
+                               help: "查看详情（回车或双击）", action: edit)
             .focused($detailFocused)
             .accessibilityFocused($detailAccessibilityFocused)
             .opacity(showsDetails ? 1 : 0)
             .accessibilityHidden(false)
-            .help("查看详情（回车或双击）")
-            .accessibilityLabel("查看详情：\(item.title)")
             .accessibilityIdentifier("edit.\(item.id)")
             .disabled(isBusy)
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 8)
-        .background {
-            RoundedRectangle(cornerRadius: 7)
-                .fill(isSelected ? Color.accentColor.opacity(0.12) : Color.primary.opacity(isHovered ? 0.035 : 0))
+        .padding(ReminderDesign.Space.small)
+        .overlay(alignment: .bottomLeading) {
+            Divider()
+                .padding(.leading, ReminderDesign.iconTarget + ReminderDesign.Space.large)
+                .padding(.trailing, ReminderDesign.iconTarget)
+                .opacity(isSelected || isHovered ? 0 : 0.65)
+                .allowsHitTesting(false)
         }
+        .reminderSelection(isSelected, hovered: isHovered, outlined: false)
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
         .accessibilityElement(children: .contain)
     }
 
-    private var completionButton: some View {
-        Button(action: complete) {
-            Group {
-                if isBusy {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Image(systemName: item.isCompleted ? "checkmark.square.fill" : "square")
-                        .font(.system(size: 17, weight: .regular))
-                        .foregroundStyle(item.isCompleted ? Color.accentColor : Color.secondary)
-                }
-            }
-            .frame(width: 24, height: 24)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(isBusy || list?.isWritable != true)
-        .help(item.isCompleted ? "恢复未完成" : "标记完成")
-        .accessibilityLabel(item.isCompleted ? "恢复未完成：\(item.title)" : "完成：\(item.title)")
-        .accessibilityIdentifier("complete.\(item.id)")
-    }
-
     private var titleAndMetadata: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(item.title.isEmpty ? "未命名事项" : item.title)
-                .font(.system(size: 14, weight: .medium))
-                .strikethrough(item.isCompleted)
-                .foregroundStyle(item.isCompleted ? Color.secondary : Color.primary)
+            ReminderItemTitle(item: item)
                 .fixedSize(horizontal: false, vertical: true)
 
             if !item.notes.isEmpty {
                 Text(item.notes)
-                    .font(.system(size: 12))
+                    .font(ReminderDesign.TypeStyle.body)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if let metadata {
-                metadata.font(.system(size: 11)).foregroundStyle(.secondary)
+                metadata.font(ReminderDesign.TypeStyle.metadata).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -142,6 +114,7 @@ struct ReminderRow: View {
 
     private var deadline: String? {
         guard let due = item.due else { return nil }
+        if sameDueDay { return item.displayedDueTime ?? "全天" }
         let day = shortReminderDay(due, relativeTo: today)
         if let time = item.displayedDueTime { return "\(day) \(time)" }
         return "\(day)截止"

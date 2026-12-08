@@ -17,6 +17,7 @@
 		41A000000000000000000208 /* ManagementMonthCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000108 /* ManagementMonthCalendar.swift */; };
 		41A000000000000000000401 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000402 /* AppIcon.icns */; };
 		41A000000000000000000403 /* Icon-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000404 /* Icon-LICENSE.txt */; };
+		41A000000000000000000209 /* ReminderDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A000000000000000000109 /* ReminderDesign.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -33,6 +34,7 @@
 		41A000000000000000000300 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		41A000000000000000000402 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		41A000000000000000000404 /* Icon-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = "Icon-LICENSE.txt"; path = "icon-source/LICENSE.txt"; sourceTree = "<group>"; };
+		41A000000000000000000109 /* ReminderDesign.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderDesign.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -57,6 +59,7 @@
 				41A000000000000000000106 /* ReminderRow.swift */,
 				41A000000000000000000107 /* AgendaWeek.swift */,
 				41A000000000000000000108 /* ManagementMonthCalendar.swift */,
+				41A000000000000000000109 /* ReminderDesign.swift */,
 				41A000000000000000000300 /* Info.plist */,
 			);
 			path = App;
@@ -103,6 +106,7 @@
 				41A000000000000000000206 /* ReminderRow.swift in Sources */,
 				41A000000000000000000207 /* AgendaWeek.swift in Sources */,
 				41A000000000000000000208 /* ManagementMonthCalendar.swift in Sources */,
+				41A000000000000000000209 /* ReminderDesign.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -155,12 +159,12 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 20;
+				CURRENT_PROJECT_VERSION = 22;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
 				EXECUTABLE_NAME = AppleEventReminder;
 				ENABLE_APP_SANDBOX = NO;
-				MARKETING_VERSION = 0.5.0;
+				MARKETING_VERSION = 0.6.1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.highestop.apple-event-reminder.preview";
 				PRODUCT_NAME = "Apple Event Reminder Preview";
 				SWIFT_VERSION = 5.0;
@@ -172,12 +176,12 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 20;
+				CURRENT_PROJECT_VERSION = 22;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
 				EXECUTABLE_NAME = AppleEventReminder;
 				ENABLE_APP_SANDBOX = NO;
-				MARKETING_VERSION = 0.5.0;
+				MARKETING_VERSION = 0.6.1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.highestop.apple-event-reminder";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
