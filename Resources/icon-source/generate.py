@@ -72,27 +72,27 @@ license_text='''Apple Event Reminder — Original Icon Artwork
 
 Copyright (c) 2026 Apple Event Reminder project contributors.
 
-本图标为 Apple Event Reminder 项目原创绘制，图形由时间区间两端与完成路径构成。
-未使用图标库、第三方图形或已有品牌标志作为图形来源。
+The artwork was created for Apple Event Reminder. Its geometry consists of two boundaries for a time window and a completion path.
+The artwork does not use an icon library, third-party graphics, or an existing brand mark as its source.
 
-许可：允许随本项目使用、修改和分发本图形及其生成资源。
-本文件记录图形来源，不改变项目其他代码或依赖的许可。
+Permission is granted to use, modify, and distribute the artwork and its generated assets with this project.
+This file records the origin of the artwork and does not change the terms that apply to other project code or dependencies.
 '''
 (BUNDLE/'LICENSE.txt').write_text(license_text)
-readme='''# Apple Event Reminder 原创图标
+readme='''# Apple Event Reminder Original Icon
 
-以两条竖向边界表示时间窗口，完成路径的终点与右侧边界重合。左边界是实体，右边界退为柔和的底层，主路径保持清楚。蓝色底与柔白几何形成简洁轮廓，没有日历装订、格线、数字或图标库图形。
+Two vertical boundaries represent a time window. The end of the completion path meets the right boundary. The left boundary is solid and the right boundary recedes into a softer layer to keep the main path clear. The blue background and soft white geometry form a simple silhouette.
 
-- `AppIcon.icns`：当前 macOS App 使用的图标，包含全部 10 个 1x／2x 表示。
-- `AppIcon-1024.png`：带透明外边距的 sRGB 主图。
-- `AppIcon.appiconset/`：16、32、128、256、512 pt 的 1x／2x 资产。
-- `AppIcon.iconset/`：可用系统 `iconutil` 重新打包 ICNS 的 PNG 集合。
-- `Source/AppIcon.svg`：完整静态矢量构图；`Source/symbol.svg` 是透明原创前景。
-- `LICENSE.txt`：原创资产来源与项目使用说明。
+- `AppIcon.icns` contains all ten 1x and 2x representations used by the macOS app.
+- `AppIcon-1024.png` is the sRGB master image with a transparent margin.
+- `AppIcon.appiconset/` contains 1x and 2x assets at 16, 32, 128, 256, and 512 points.
+- `AppIcon.iconset/` contains the PNGs that macOS `iconutil` can package as an ICNS.
+- `Source/AppIcon.svg` contains the complete static vector artwork. `Source/symbol.svg` contains the original foreground on a transparent background.
+- `LICENSE.txt` records the original asset provenance and terms of use.
 
-2026-12-07 按 [Apple 当前图标指南](https://developer.apple.com/design/human-interface-guidelines/app-icons) 的简洁、大块几何、可缩放和小尺寸识别原则绘制。图标源自本项目自己的几何设计，未使用图标技能的设计方案或图标库路径。
+The project drew the icon on December 7, 2026, with simple, large shapes that remain recognizable at small sizes. The geometry is original to this project. [Apple app icon guidelines](https://developer.apple.com/design/human-interface-guidelines/app-icons)
 
-所有 PNG 尺寸独立从 SVG 渲染，16／32 pt 进行了小幅光学校正；ICNS 由 macOS `iconutil` 打包。PNG／ICNS 是静态兼容图标；未创建或声称验证 Icon Composer 原生 Liquid Glass 效果，未安装完整 Xcode。
+Each PNG size renders directly from SVG. The 16- and 32-point versions use minor optical adjustments. macOS `iconutil` packages the ICNS. The build produces static PNG and ICNS assets using Command Line Tools. It does not use Icon Composer or validate native Liquid Glass rendering.
 '''
 (BUNDLE/'README.md').write_text(readme)
 manifest={'name':'Apple Event Reminder — Interval','created':'2026-12-07','artwork_origin':'original project geometry','rendering':'independent SVG rasterization; macOS iconutil packaging','source_sha256':hashlib.sha256((SOURCE/'AppIcon.svg').read_bytes()).hexdigest(),'representations':entries,'native_icon_composer':'not used','xcode_icon_compile':'not run'}

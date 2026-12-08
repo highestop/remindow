@@ -1,17 +1,17 @@
 {
   "checks" : [
-    "通过系统接口新建并回读提醒列表",
-    "单日写入、回读及前后日期分类",
-    "修改带时区的截止时间并检测冲突，保护系统转为全天时会改变的独立开始时刻",
-    "普通提醒设置具体截止时间及恢复全天，开始时间保持一致",
-    "独立开始\/截止日期写入与回读，起止日均有效",
-    "系统完成与恢复未完成",
-    "编辑原记录保留标题空格、开始日期、链接、优先级、通知、重复规则",
-    "其他系统客户端的未冲突修改被保留",
-    "同账户跨列表移动与删除提醒",
-    "列表改名与改色",
-    "系统处理后独立 EventKit 客户端重新读取区间",
-    "清理本次创建的全部测试列表和事项"
+    "Created a reminder list through the system API and read it back",
+    "Wrote and read back a single-day reminder and verified status before, on, and after its date",
+    "Edited a zoned due time, detected conflicts, and protected the independent start time from changes caused by all-day conversion",
+    "Set a due time on a standard reminder and restored its all-day state while preserving the start time",
+    "Wrote and read back independent start and due dates and verified that both boundary days are included",
+    "Completed and reopened a reminder through the system API",
+    "Edited the original record while preserving title whitespace, start date, link, priority, alarms, and recurrence rules",
+    "Preserved nonconflicting edits from another system client",
+    "Moved a reminder between lists in the same account and deleted it",
+    "Renamed and recolored a reminder list",
+    "Read back the date range using a separate EventKit client after system processing",
+    "Removed all test lists and reminders created during the run"
   ],
   "failures" : [
 

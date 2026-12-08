@@ -1,47 +1,47 @@
 # Apple Event Reminder
 
-在 `macOS` 上按截止时间处理待办，按系统列表管理所有提醒事项。支持 `macOS 14` 及更新版本。
+Work through reminders in deadline order and manage them in their system lists. Apple Event Reminder runs on macOS 14 or later.
 
-## 关注清单
+## Focus views
 
-| 视图 | 显示哪些未完成事项 |
+| View | Incomplete reminders shown |
 | --- | --- |
-| 当天 | 在所选日期截止的事项，包含当天结束的跨日事项。用周条带切日，用月历按钮跳转，用「今天」或 `⌘T` 返回。 |
-| 当前关注 | 今天已开始、尚未过截止日的事项，含区间首尾两天。 |
-| 未开始 | 开始日在今天之后的事项；只有截止日期时，以该日为开始日。 |
-| 已过期 | 截止日在今天之前的事项。 |
+| Day | Reminders due on the selected date, including multi-day reminders that end that day. Use the week strip to change dates, the calendar button to jump to a date, and Today or `⌘T` to return to today. |
+| Current Focus | Reminders that have started and have not passed their due date, including both endpoints of a date range. |
+| Upcoming | Reminders whose start date is after today. A reminder with only a due date uses that date as its start date. |
+| Overdue | Reminders whose due date is before today. |
 
-四个视图都按截止日升序排列。同一天先列有具体截止时刻的事项，再列全天事项。日期下的圆点表示有未完成事项到期。「当天」可展开已完成项。用 `⌘1` 至 `⌘4` 切换视图，点完成按钮或选中后按空格完成，`⌘Z` 撤销。菜单栏可查看并完成当前关注事项，`Dock` 显示关注数量。
+All four views sort by due date, earliest first. Within a day, reminders with specific due times come before all-day reminders. A dot under a date indicates an incomplete reminder due that day. Expand the Completed section in the Day view to see finished reminders. Use `⌘1` through `⌘4` to switch views. Click a completion button or select a reminder and press Space to complete it. Press `⌘Z` to undo. The menu bar lets you view and complete reminders in Current Focus, and the Dock shows the focus count.
 
-## 管理所有事项
+## Manage reminders
 
-- 用 `⌘5` 或侧栏「所有事项」查看所有日期的事项。每组对应一个系统提醒列表，包含已完成和未安排的事项。也可以直接打开指定列表并筛选完成状态。更多操作菜单可将当前清单的结果导出为 JSON。
-- 用 `⌘6` 或侧栏「排期月历」查看安排，可按列表和完成状态筛选。跨日事项从开始日画到截止日，颜色跟随系统列表。点日期显示当天事项，宽窗口在右侧显示，窄窗口用弹层。可以在这里新增或完成事项。点月历上的事项可编辑。「未排期」收纳还没有截止日期的事项。
-- `⌘N` 新建，回车添加。列表管理中默认不排日期；从「当天」或月历添加会带入选中的日期。双击事项可调整列表、备注、起止日期和具体截止时刻。日期栏的日历按钮支持点选日期，区间可以整体平移。
-- 在事项上点右键可移入同一账户的其他可写列表或删除。侧栏支持新建列表；列表管理面板支持改名、改色和删除。新列表创建到默认提醒账户。
-- `⌘F` 搜索。管理中会列出所选列表在所有日期的匹配项，清除搜索回到原视图。清单里用上下键选择，回车编辑。收起录入时会保留已有草稿。
+- Use `⌘5` or All Reminders in the sidebar to browse across dates. Groups correspond to system reminder lists and include completed and unscheduled reminders. You can also open a specific list and filter by completion status. Use the More Actions menu to export the current results as JSON.
+- Use `⌘6` or the schedule calendar in the sidebar to plan reminders and filter by list and completion status. Multi-day reminders extend from their start date through their due date and use their list color. Select a date to view its reminders in a side pane on a wide window or a popover on a narrow window. You can add or complete reminders there. Click a reminder on the calendar to edit it. Unscheduled contains reminders with no due date.
+- Press `⌘N` to start a reminder and Return to add it. Reminders created in list management are unscheduled by default. Reminders created from the Day view or the calendar start with the selected date. Double-click a reminder to edit its list, notes, start date, due date, or due time. Use the calendar button to choose a date or shift the entire date range.
+- Right-click a reminder to move it to another writable list in the same account or delete it. Create lists from the sidebar. Use list management to rename, recolor, or delete lists. New lists go into the default Reminders account.
+- Press `⌘F` to search. In management views, search matches the selected list across all dates. Clearing the search restores the original view. In a list, use the Up and Down arrow keys to select a reminder and Return to edit it. Collapsing quick entry preserves the draft.
 
-## 数据与兼容范围
+## Data and compatibility
 
-- 事项直接保存在系统提醒事项中，通过 `EventKit` 读取和写入。首次打开需要授权。移动或编辑原记录时只写改动字段，删除会直接作用于系统记录。
-- 如果原事项的开始时刻带有时区，可以调整截止时分。此类事项保留具体截止时刻，以免系统切换全天时改动开始时间。
-- 状态按自然日判定，具体时刻用于同一截止日内的排序。已有重复提醒沿用系统当前一期和完成机制，已有通知由系统处理。
-- 使用 `iCloud` 列表时，跨设备同步由系统负责。当前验证范围为本机 `macOS`。
+- The app reads and writes system reminders directly through EventKit. Grant Reminders access on first use. Edits and moves update only the fields that changed, and deletion removes the system record.
+- You can adjust the due time of a reminder whose start time has a time zone. The app retains a specific due time for these reminders because switching them to all-day can change the original start time.
+- Status is based on calendar days. Specific due times determine the order within a due date. Existing recurring reminders use the system's current occurrence and completion behavior. The system handles existing notifications.
+- The system handles cross-device sync for iCloud lists. Validation to date covers local macOS behavior.
 
-参见[制作这款 App 的初衷](https://github.com/highestop/apple-event-reminder/issues/6)和[早期需求讨论](https://github.com/highestop/apple-event-reminder/issues/1)。
+See the [reason for building the app](https://github.com/highestop/apple-event-reminder/issues/6) and the [early requirements discussion](https://github.com/highestop/apple-event-reminder/issues/1).
 
-## 构建与运行
+## Build and run
 
-安装 Apple Command Line Tools 后即可构建，无需完整 `Xcode`。
+Install the Apple Command Line Tools to build the app.
 
-运行开发预览：
+Run the development preview.
 
 ```sh
 ./scripts/build.sh Debug
 open ".build/Debug/Apple Event Reminder Preview.app"
 ```
 
-安装正式版前先退出正在运行的旧版，然后执行：
+Quit any running release instance before installing the new build.
 
 ```sh
 ./scripts/build.sh Release
@@ -50,10 +50,10 @@ ditto ".build/Release/Apple Event Reminder.app" "$HOME/Applications/Apple Event 
 open "$HOME/Applications/Apple Event Reminder.app"
 ```
 
-`Release` 包含 `Apple Silicon` 和 `Intel` 两种架构，使用本机临时签名。开发验证步骤见 [AGENTS.md](AGENTS.md)。
+The release is a universal binary for Apple silicon and Intel and uses an ad hoc code signature. See [AGENTS.md](AGENTS.md) for validation steps.
 
-## 界面组件
+## UI components
 
-`App/ReminderDesign.swift` 定义了标题、正文、元信息、间距、圆角和语义颜色。关注清单、月历侧栏和菜单栏共用事项标题及完成控件。周条带和两种月历共用日期数字与选中状态，今天用圆环，选中日期用底色和描边。编辑表单共用按钮布局与反馈提示。
+`App/ReminderDesign.swift` defines roles for headings, body text, and metadata, along with spacing, corner radii, and semantic colors. Focus lists, the calendar agenda, and the menu bar share reminder titles and completion controls. The week strip and both calendars share date numbers and selection states. A ring marks today. A fill and outline mark the selected date. Editors share action layouts and feedback.
 
-新增界面时沿用同一角色的组件，并在宽窄窗口、浅深色与键盘焦点下检查状态。列表颜色来自系统提醒事项，操作依照系统强调色。工具栏、表单控件和焦点继续使用 SwiftUI 原生行为。
+Reuse the component for the same visual or interaction role when adding UI. Check narrow and wide windows, light and dark appearance, and keyboard focus. List colors come from system Reminders. Actions follow the system accent color. Toolbars, form controls, and focus use native SwiftUI behavior.

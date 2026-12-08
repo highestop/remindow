@@ -1,72 +1,74 @@
-# 真机验证记录
+# On-device validation records
 
-## 关注与管理版 0.5.0（20）
+The screenshots retain the interface language of the builds they document.
 
-同一组 15 项提醒分别呈现在关注清单和管理页。当天到期的跨日事项按 `16:15` 排在两项单日事项之间。管理页可浏览三个列表中的所有日期与完成状态，或在月历上直接查看事项的起止范围。
+## Focus and management release 0.5.0 (20)
 
-| 当天截止 | 按列表管理 | 管理月历 |
+The focus and management views show the same 15 reminders. A multi-day reminder due that day appears between two single-day reminders at its `16:15` deadline. Management shows every date and completion state across three lists. The month calendar shows each reminder's date range.
+
+| Due that day | Manage by list | Schedule calendar |
 | --- | --- | --- |
-| ![关注视图与月历](focus-v5.jpg) | ![跨日期管理](manage-v5.jpg) | ![管理月历](plan-v5.jpg) |
+| ![Focus view and date picker](focus-v5.jpg) | ![Management across dates](manage-v5.jpg) | ![Schedule calendar](plan-v5.jpg) |
 
-- 界面截图来自原生窗口和内存演示数据。关注与管理清单窗口为 `960 × 720` 点，管理月历窗口为 `1180 × 820` 点。为展示单日条带，月历截图将「确定周末城市漫步路线」的日期从 12 月 11 日移至 12 月 19 日。实测四个视图、月历选日、翻月、勾选和撤销、列表分组、完成状态筛选，以及事项和列表的增删改。同账户移动后回读到原事项与原时刻。翻月后搜索会列出跨月份结果，清空搜索可回到原来的月份。
-- 月历铺排在上海和纽约两个时区分别通过 13,227 条逐格断言，覆盖不同周首日、六周月份、闰日和跨年区间，另以同日最多 12,000 项核对溢出数。
-- 日期、排序和列表规则的 61 项断言在上海和洛杉矶两个时区分别通过。真实 `EventKit` 的 12 项检查全部通过，包括回读截止时刻、保留独立开始时间、移动原事项及清理临时列表。[系统回读与清理记录](system-v5.json)
-- `Debug` 和 `Release` 构建通过。正式版安装后逐文件比对并验签，启动确认四个关注入口与月历。构建包含 `arm64` 和 `x86_64`，最低版本均为 `macOS 14`，实测环境为 `Apple Silicon` 和 `macOS 27.2.1`。
-- 本版应用包为 `2,766,641` 字节，上一版为 `2,331,233` 字节。主程序由 `1,914,640` 字节增至 `2,350,048` 字节。主窗口静置 `10` 秒，累计 CPU 时间增加 `0.01` 秒，采样结束时有 `0` 个子进程。
+- Screenshots use native windows and in-memory demo data. The focus and management list windows measure `960 × 720` points, and the month calendar measures `1180 × 820` points. To show a single-day bar, the calendar screenshot moves the reminder about planning a weekend city walk from December 11 to December 19. Checks covered all four focus views, date selection, month navigation, completion and undo, grouping by list, filtering by completion, and creating, editing, and deleting reminders and lists. Moving a reminder within the same account preserved its original record and time on readback. Searching after navigating to another month returned results from multiple months. Clearing the search restored the original month.
+- The calendar layout passed 13,227 per-cell assertions in both Shanghai and New York. Cases covered different first days of the week, six-week months, leap days, and ranges that span years. A separate check verified overflow counts for up to 12,000 reminders on one day.
+- All 61 assertions for dates, sorting, and list rules passed in Shanghai and Los Angeles. All 12 EventKit checks passed, including due-time readback, preservation of independent start times, moves that retain the original record, and temporary list cleanup. [System checks and cleanup](system-v5.json)
+- Debug and Release builds passed. The installed release was compared file by file, its signature was verified, and launch confirmed the four focus entries and the calendar. The build contains `arm64` and `x86_64`, both with a macOS 14 minimum. On-device checks ran on Apple silicon with macOS 27.2.1.
+- The app bundle grew from 2,331,233 bytes to 2,766,641 bytes. The executable grew from 1,914,640 bytes to 2,350,048 bytes. The main window accumulated 0.01 seconds of CPU time over 10 seconds idle and had zero child processes at the end of sampling.
 
-## 周日程版 0.4.0（19）
+## Weekly agenda release 0.4.0 (19)
 
-以下两张窗口截图使用相同的 9 条合成提醒、3 个列表和 `960 × 720` 点窗口。原生界面使用内存演示数据。正式版另行从安装目录启动，核对安装文件及代码签名。
+The two screenshots use the same nine synthetic reminders, three lists, and `960 × 720`-point windows. The native UI uses in-memory demo data. A separate launch from the installation directory verified the release files and code signature.
 
-| 改版前 | 周日程 |
+| Before | Weekly agenda |
 | --- | --- |
-| ![原状态卡窗口](agenda-before.jpg) | ![周日程窗口](agenda-light.jpg) |
+| ![Original status-card window](agenda-before.jpg) | ![Weekly agenda](agenda-light.jpg) |
 
-[深色窗口](agenda-dark.jpg) · [区间编辑器](agenda-editor.jpg)
+[Dark appearance](agenda-dark.jpg) · [Date-range editor](agenda-editor.jpg)
 
-- 在 `macOS 27.2.1` 上通过 29 项演示界面检查，覆盖切换日期、整周翻页、列表筛选与每日数量、完成和撤销、区间编辑器、快捷录入、草稿与保存失败反馈。
-- 日期与排序的 38 项断言分别在上海和洛杉矶时区通过。覆盖周起始日、跨年、闰日与既有的自然日规则。
-- `Debug` 构建通过。正式版通过验签并包含 `arm64` 和 `x86_64`，最低系统版本均为 `macOS 14`。本次实机使用 `Apple Silicon`。
-- 与上一版相比，应用包从 `2,246,849` 增至 `2,331,233` 字节。主窗口静置 `10` 秒，累计 CPU 时间增加 `0.01` 秒，采样结束时有 `0` 个子进程。
-- 本轮验证范围是界面、排期和交互。系统提醒写入与同步的既有验证范围见下方历史记录。
+- All 29 demo UI checks passed on macOS 27.2.1. They covered date selection, moving by a full week, list filtering and daily counts, completion and undo, the date-range editor, quick entry, drafts, and failed-save feedback.
+- All 38 date and sorting assertions passed in Shanghai and Los Angeles. Cases covered the first day of the week, year boundaries, leap days, and existing calendar-day rules.
+- The Debug build passed. The release signature was verified and the binary contains `arm64` and `x86_64`, both with a macOS 14 minimum. On-device checks ran on Apple silicon.
+- The app bundle grew from 2,246,849 bytes to 2,331,233 bytes. The main window accumulated 0.01 seconds of CPU time over 10 seconds idle and had zero child processes at the end of sampling.
+- This round covered the interface, scheduling, and interaction. Earlier system read and write checks are documented below.
 
-## 历史版本 0.3.0（18）
+## Earlier release 0.3.0 (18)
 
-交付版本：`0.3.0 (18)`，已安装并启动正式版。安装二进制与构建一致，签名通过；正式版版本、原创图标、主窗口和菜单栏均已核对。
+The release was installed and launched. The installed executable matched the build and passed signature verification. Checks confirmed the version, original icon, main window, and menu bar.
 
-- 环境：`macOS 27.2.1`、`Apple Silicon`、Command Line Tools，无完整 `Xcode`。
-- 提醒账户：本机 `Local`。未验证 `iCloud` 跨设备同步、`iOS`、`Intel` 真机或最低支持的 `macOS 14`。
-- 演示数据：两轮专用列表均已按创建清单清理，原有提醒列表保留。[清理记录](fixture-cleanup.json)
+- Environment: macOS 27.2.1, Apple silicon, and Command Line Tools.
+- Reminders account: local `Local` account. This run did not verify cross-device iCloud sync, iOS, Intel hardware, or macOS 14.
+- Fixture data: both sets of dedicated lists were removed using their creation manifests. Existing reminder lists were retained. [Cleanup record](fixture-cleanup.json)
 
-## 本轮验收
+### Verification results
 
-| 检查 | 实际结果 |
+| Check | Result |
 | --- | --- |
-| 原生布局 | 四张状态卡、系统列表侧栏、彩色大标题、原生圆形工具栏和搜索框；备注与日期直接在标题下方显示。浅色、深色实拍见下方。 |
-| 系统 SDK | 修复直接调用编译器时丢失 `SDKROOT` 的问题；两种架构均为 `minos 14.0 / sdk 27.2`，此前为 `14.0 / 14.0`。构建脚本现在检查实际链接 SDK，正式版已显示新版系统控件。 |
-| 查看与筛选 | 实测关注、未来、过期、完成视图；中文搜索、单列表筛选、平铺／分组与折叠。单日优先，区间截止更早优先，同截止按开始日期排序。 |
-| 行高刷新 | `build 17` 修复单列表切回全部时系统复用旧行高的问题，重新检查首行元信息完整显示；正式版也验证分组和平铺切换。 |
-| 录入与编辑 | 实测原位创建、区间详情保存、备注显示、原生日历和日期快捷项；非法区间禁止保存。未输入标题时修改的日期草稿在收起／重新打开后保留；详情正确接收标题、列表和独立起止日期。 |
-| 键盘与辅助功能 | 实测点击行后空格完成、`⌘Z` 撤销、下键选择和回车编辑；区间的两个日期输入与日历按钮均在辅助功能树中独立可访问。日期弹层按 Escape 只关闭弹层，保留录入。 |
-| 系统外观 | 已安装正式版在运行中跟随浅色→深色→自动切换，验证后恢复原来的自动设置。 |
-| 窗口与菜单栏 | 正式版关闭主窗口后进程保留，菜单栏可查看 8 项关注任务，并重新打开主窗口；侧栏新建列表按钮正确打开原生表单。 |
-| 系统数据 | 因链接 SDK 变化，重新运行原有 10 项系统检查，全部通过：[执行报告](system-check.json)。包括独立起止日期、完成／恢复、字段保留、外部未冲突修改、列表管理及清理。运行于 `build 17`，`build 18` 仅调整卡片配色和标题栏。 |
-| 日期规则 | 保留先前通过的 33 项规则断言；本轮未修改数据模型与排序算法。 |
+| Native layout | Four status cards, a system lists sidebar, a colored large title, native rounded toolbar controls, and search. Notes and dates appear below reminder titles. See the light and dark screenshots below. |
+| System SDK | The build fixed the loss of `SDKROOT` when invoking the compiler directly. Both architectures now report `minos 14.0 / sdk 27.2`, previously `14.0 / 14.0`. The build script checks the linked SDK and the release displays the updated system controls. |
+| Browsing and filtering | Verified focus, future, overdue, and completed views, Chinese-language search, single-list filtering, flat and grouped layouts, and collapsing groups. Single-day reminders appear first. Ranges sort by earliest due date and then by start date. |
+| Row height refresh | Build 17 fixed stale system row heights after returning from one list to all lists. The first row's metadata was verified to be fully visible. The release was also tested when switching between grouped and flat layouts. |
+| Entry and editing | Verified inline creation, saving date ranges, displaying notes, the native calendar, and date shortcuts. Invalid ranges prevent saving. Date-only draft edits survive collapsing and reopening quick entry. The editor receives the title, list, and independent start and due dates. |
+| Keyboard and accessibility | Verified Space to complete a selected row, `⌘Z` to undo, Down Arrow to select, and Return to edit. Each date field and calendar button for a range is independently accessible. Escape dismisses the date popover and preserves quick entry. |
+| System appearance | The installed release followed changes from light to dark to automatic while running. The original automatic preference was restored after testing. |
+| Window and menu bar | Closing the main window left the release running. The menu bar showed eight focus reminders and reopened the main window. The sidebar's new-list button opened the native form. |
+| System data | After the linked SDK changed, all 10 existing system checks passed. They covered independent dates, completion and reopening, field preservation, nonconflicting changes by other clients, list management, and cleanup. The checks ran on build 17. Build 18 changed card colors and the title bar. [System check report](system-check.json) |
+| Date rules | The 33 previously passing assertions remained in place. This release left the data model and sorting algorithm unchanged. |
 
-## 界面对照
+### UI comparison
 
-[修改前](before.jpg)与[修改后](light.jpg)均为同一台 Mac、浅色、平铺、相同窗口尺寸，使用工作／生活两个专用列表。改前为窄文字导航、集中筛选和右侧日期列；改后按提供的原生提醒事项参考图重排。截图相隔一天，夹具按当天重建，且改后包含本轮交互创建的两项测试事项，不用于比较事项数量或性能。
+The [before](before.jpg) and [after](light.jpg) screenshots use the same Mac, light appearance, flat layout, window size, and two dedicated lists for work and personal reminders. The earlier layout used narrow text navigation, centralized filters, and a right-hand date column. The later layout follows the supplied native Reminders reference. The screenshots were taken one day apart and the fixture was recreated on each day. The later screenshot includes two reminders created during interaction testing, so the images do not compare reminder counts or performance.
 
-| 浅色正式版 | 深色正式版 |
+| Light release | Dark release |
 | --- | --- |
-| ![浅色清单](light.jpg) | ![深色清单](dark.jpg) |
+| ![Light reminder list](light.jpg) | ![Dark reminder list](dark.jpg) |
 
-[按列表分组](grouped.jpg) · [原生日期编辑](editor.jpg) · [清理后的空状态](empty.jpg) · [安装版本与图标](about.jpg)
+[Grouped lists](grouped.jpg) · [Native date editor](editor.jpg) · [Empty state after cleanup](empty.jpg) · [Installed version and icon](about.jpg)
 
-主列表、分组、空状态和关于窗口来自安装后的 `build 18`；日期编辑截图来自 `build 16`，后续未修改编辑器。截图中的紫色标记是系统窗口共享提示。
+The main list, grouped list, empty state, and About window are from the installed build 18. The date editor is from build 16 and remained unchanged afterward. The purple indicator in the screenshots is the system's window-sharing indicator.
 
-## 交付测量
+### Delivery measurements
 
-[安装测量](delivery.json)与[源码指纹](source-files.json)记录最终构建。应用包 `2,246,849` 字节，可执行文件 `1,830,256` 字节；去除可删除符号前的通用二进制为 `6,072,256` 字节。
+The [installation measurements](delivery.json) and [source-file hashes](source-files.json) document the final build. The app bundle is 2,246,849 bytes. The executable is 1,830,256 bytes, and the universal binary before stripping removable symbols was 6,072,256 bytes.
 
-主窗口静置 `10` 秒，累计 CPU 时间增加 `0.01` 秒，采样结束常驻内存 `205,094,912` 字节，无子进程。这是一次短时本机观测，不代表长期性能基准。
+During a 10-second idle sample, the main window accumulated 0.01 seconds of CPU time, used 205,094,912 bytes of resident memory at the end of sampling, and had no child processes. These figures describe a short local observation.
