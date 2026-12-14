@@ -1,5 +1,16 @@
 # Validation records
 
+## 1.0.0 (30)
+
+Revision `R6` on macOS 27.2.1, based on `6932bdf` with the build 29 sidebar changes.
+
+| Check | Result |
+| --- | --- |
+| Row selection (`S6`) | Starting from row 1 in All, clicked the detail area of rows 2, 3, 1, 2, 1, 3. With three visible reminders, the median time from local mouse-up handling to the list’s selection `onChange` fell from 369.8 ms (360.3–377.0) to 9.3 ms (9.1–10.7). Both samples used temporary Debug instrumentation and exclude display presentation. |
+| Interaction | Verified rapid cross-row clicks, arrow keys, `⌘`-click, `⇧`-click, title editing and cancellation, double-click, and the ⓘ button. Checked light and dark appearances and both sidebar states. Repeated selection, multi-selection, and double-click checks in the installed app. |
+| Tests | All 119 rules assertions and the sidebar checks passed. |
+| Release | Installed and launched the signed universal build. The installed files matched the build. Bundle file totals rose from 1,887,443 to 1,888,707 bytes and the executable from 1,465,008 to 1,466,272 bytes. CPU time remained at 1.87 seconds over five idle seconds with no child processes at either endpoint. |
+
 ## 1.0.0 (29)
 
 Revision `R6` on macOS 27.2.1, based on `8ce59f9`.

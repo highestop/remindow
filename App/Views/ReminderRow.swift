@@ -86,14 +86,7 @@ struct ReminderRow: View {
             .padding(.vertical, 8)
             .background(rowBackground)
             .contentShape(Rectangle())
-            .onTapGesture(count: 2) {
-                guard !isEditing else { return }
-                model.selectRow(item.id, command: false, shift: false)
-                model.infoReminderID = item.id
-            }
-            .onTapGesture {
-                handleRowTap()
-            }
+            .gesture(rowTap)
 
             ReminderListView.rowDivider
                 .opacity(isSelected || isEditing ? 0 : 1)
@@ -169,7 +162,7 @@ struct ReminderRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    handleTextTap(field: .title, isWritable: isWritable)
+                    handleRowTap(editing: isWritable ? .title : nil)
                 }
         }
     }
@@ -193,7 +186,7 @@ struct ReminderRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    handleTextTap(field: .notes, isWritable: isWritable)
+                    handleRowTap(editing: isWritable ? .notes : nil)
                 }
         }
     }
@@ -266,24 +259,29 @@ struct ReminderRow: View {
 
     // MARK: Interaction & Editing
 
-    private func handleRowTap() {
-        let flags = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        let command = flags.contains(.command)
-        let shift = flags.contains(.shift)
-        model.window?.makeFirstResponder(nil)
-        model.selectRow(item.id, command: command, shift: shift)
+    // Select on the first click without waiting for the double-click interval.
+    private var rowTap: some Gesture {
+        let select = TapGesture().onEnded { handleRowTap() }
+        let info = TapGesture(count: 2).onEnded {
+            guard !isEditing, isSelected, selectionModifiers.isEmpty else { return }
+            model.showInfoForSelection()
+        }
+        return select.simultaneously(with: info)
     }
 
-    private func handleTextTap(field: InlineEditField, isWritable: Bool) {
-        let flags = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        let command = flags.contains(.command)
-        let shift = flags.contains(.shift)
-        if command || shift || !isWritable {
-            model.window?.makeFirstResponder(nil)
-            model.selectRow(item.id, command: command, shift: shift)
+    private var selectionModifiers: NSEvent.ModifierFlags {
+        let flags = NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags
+        return flags.intersection([.command, .shift])
+    }
+
+    private func handleRowTap(editing field: InlineEditField? = nil) {
+        let flags = selectionModifiers
+        if let field, flags.isEmpty {
+            model.beginEditing(item.id, field: field)
             return
         }
-        model.beginEditing(item.id, field: field)
+        model.window?.makeFirstResponder(nil)
+        model.selectRow(item.id, command: flags.contains(.command), shift: flags.contains(.shift))
     }
 
     /// Saves changed title and/or notes in a single EventKit write. An emptied title reverts cleanly.
