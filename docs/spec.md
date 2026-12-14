@@ -1,6 +1,9 @@
 # Product Specification
 
-Approved revision: `R1` (2026-12-14). It replaces every earlier requirement.
+Approved revision: `R2` (2026-12-14). It replaces every earlier requirement.
+
+- `R2`: the sidebar is a single column with two fixed layouts and three widths (`D7`, `S1`, `S15`).
+- `R1`: first approved version.
 
 ## Goal
 
@@ -13,11 +16,12 @@ Approved revision: `R1` (2026-12-14). It replaces every earlier requirement.
 | ID | Decision |
 | --- | --- |
 | `D1` | Data lives in `EKReminder`. Start is `startDateComponents`, end is `dueDateComponents`, completion is `isCompleted`. Calendar events are not used because they have no completion state. |
-| `D2` | The app stores only UI preferences (selected sidebar item, lists that show completed reminders). |
+| `D2` | The app stores only UI preferences (selected sidebar item, sidebar width, lists that show completed reminders). |
 | `D3` | Edits write only the fields that changed and leave every other field of the system record untouched. |
 | `D4` | Platform is macOS only, minimum macOS 26. |
 | `D5` | The first version matches system Reminders as closely as possible. No calendar view, menu bar item, Dock badge, or export. JSON export may come later. |
 | `D6` | The interface language follows the system: English and Simplified Chinese. |
+| `D7` | The sidebar deliberately differs from system Reminders: smart lists are one column of cards, and the sidebar has exactly three widths instead of free resizing. |
 
 ## Status rules
 
@@ -49,7 +53,8 @@ Status uses the exact current time and updates every minute.
 
 | ID | Scenario |
 | --- | --- |
-| `S1` | The sidebar shows five smart-list tiles with counts (Completed has no count), then the lists grouped by account. |
+| `S1` | The sidebar shows five smart-list cards in one column, then the lists grouped by account, then Add List at the bottom. Cards have the same height and one of two fixed layouts: compact (icon and count) or wide (icon, name, and count). Completed has no count. List rows follow the same layout: icon and count, or icon, name, and count. Compact items show their name as a tooltip. |
+| `S15` | The sidebar has three widths: hidden, compact, and wide. Dragging its edge snaps to compact or wide at the midpoint, never to a width in between. The toolbar button next to the window controls hides and shows the sidebar, which returns at its last width. The width is remembered across launches. |
 | `S2` | Selecting a smart list shows its reminders with a large colored title, count, date line, and list name. |
 | `S3` | Selecting a list shows its incomplete reminders, a completed count with Clear and Show/Hide, and supports adding reminders. |
 | `S4` | Clicking the completion circle completes or reopens a reminder; a just-completed reminder stays briefly before leaving the view. Undo with `⌘Z`. |
@@ -81,7 +86,7 @@ Status uses the exact current time and updates every minute.
 | `A-EK-MOVE` | P1 | `S9` | `--integration-check`: `reminder.move.keepsRecord` |
 | `A-EK-DELETE` | P1 | `S9` | `--integration-check`: `reminder.delete.undo` |
 | `A-EK-RULES` | P0 | Status rules on system records | `--integration-check`: `rules.*` |
-| `A-UI-SIDEBAR` | P0 | `S1`, `S14` | Manual: design fixture, compare with system Reminders in light and dark |
+| `A-UI-SIDEBAR` | P0 | `S1`, `S14`, `S15` | Manual: design fixture, compare with system Reminders in light and dark; compact, wide, hidden, and dragging between them |
 | `A-UI-VIEWS` | P0 | `S2`, `S3` | Manual: each smart list and a list with the design fixture |
 | `A-UI-EDIT` | P0 | `S4`–`S7`, `S9`–`S11` | Manual: on fixture lists |
 | `A-SYNC` | P1 | `S12`, `D1` | Manual: change a reminder in system Reminders and on another iCloud device |

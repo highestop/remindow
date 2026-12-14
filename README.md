@@ -25,7 +25,8 @@ See [the specification](docs/spec.md) for the exact rules.
 - Press `⌘N`, click `+`, or click below the last reminder to add one. Press Return to add the next one.
 - Click a title to rename it. Click ⓘ, double-click, or press `⌘I` to set notes, a URL, start and end dates and times, priority, and the list.
 - Right-click a reminder to move it to another list or delete it.
-- Add lists from the sidebar toolbar. Right-click a list to rename, recolor, or delete it.
+- Click Add List at the bottom of the sidebar to add a list. Right-click a list to rename, recolor, or delete it.
+- Drag the sidebar edge to switch between compact (icons and counts) and wide (with names). Click the sidebar button next to the window controls to hide or show it.
 - Press `⌘F` to search all lists. Press `⇧⌘H` to show or hide completed reminders in a list.
 
 ## Your data

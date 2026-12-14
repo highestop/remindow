@@ -1,5 +1,20 @@
 # Validation records
 
+## 1.0.0 (24)
+
+Sidebar revision `R2`. Same environment as 1.0.0 (23). Screenshots use the Debug design fixture, which was removed afterward (`cleaned`).
+
+| Case | Result |
+| --- | --- |
+| `A-RULES` | 110 of 110 assertions pass in Asia/Shanghai and America/Los_Angeles |
+| `A-EK-*`, `A-EK-RULES` | All integration checks pass, temporary lists cleaned |
+| `A-UI-SIDEBAR` | Compact (96 pt) and wide (232 pt) layouts checked; cards share one height and the selection ring. Hide and Show from the toolbar button return the sidebar at its last width, compact and wide. Dragging the edge was not driven by automation, because it needs real pointer input |
+| Release | Installed at `~/Applications/Apple Event Reminder.app`, version `1.0.0 (24)`, `arm64` and `x86_64`, signature verified, launched |
+
+| Compact | Wide | Hidden |
+| --- | --- | --- |
+| ![Compact sidebar](sidebar-compact.jpg) | ![Wide sidebar](sidebar-wide.jpg) | ![Hidden sidebar](sidebar-hidden.jpg) |
+
 ## 1.0.0 (23)
 
 Environment: Mac mini, macOS 27.2.1, Command Line Tools with Swift 6.4.2, Asia/Shanghai. The Reminders data on this Mac uses only a local (On My Mac) account. Screenshots use the Debug design fixture (lists `Work` and `Personal`), which was removed afterward.
