@@ -1,53 +1,59 @@
-# Project Guide
+# Agent Instructions
 
 - Read this file at the start of each task. Check the working tree and update from the remote without overwriting existing changes.
 - Use Chinese for conversation and English for documentation, code comments, commits, and pull requests. End replies with `✅` on its own line.
-- The minimum system version is macOS 14. Implement and verify macOS only at this stage. Keep the Command Line Tools setup and limit verification claims to the platforms and sync behavior actually tested.
-- System Reminders is the sole source of task data. Compute status and sorting on demand. Store only UI preferences locally. When editing a record, write only the fields that changed. Preserve the original record and its other fields.
-- Evaluate one-time reminders by calendar day. Keep the system's current occurrence behavior for recurring reminders. Base compatibility claims for sync, recurrence, and private system fields on actual verification.
+- [`docs/spec.md`](docs/spec.md) is the approved product specification. Change behavior only after the user approves a new revision, and update the spec with it.
+- System Reminders is the only source of task data. Store only UI preferences locally. Write only changed fields and keep everything else in the system record.
+- Match the system Reminders app on the current macOS before adding anything of our own. Use standard SwiftUI and AppKit controls. Check light and dark appearance, inactive windows, and narrow and wide windows.
+- Base claims about sync, recurrence, and fields EventKit doesn't expose on actual checks.
 
-## File responsibilities
+## Code layout
 
-| File | Responsibility |
+| Path | Responsibility |
 | --- | --- |
-| `App/ReminderModels.swift` | Calendar days, status rules, and sorting |
-| `App/ReminderStore.swift` | Permissions, system reads and writes, change refresh, and conflict handling |
-| `App/MainView.swift`, `App/AgendaWeek.swift`, `App/ManagementMonthCalendar.swift`, `App/ReminderRow.swift`, `App/ReminderEditor.swift` | Focus views, calendar, management across dates, and list editing |
-| `App/AppleEventReminderApp.swift` | App entry point, main window, and menu bar |
-| `App/IntegrationChecks.swift` | System read and write checks compiled in Debug builds only |
-| `scripts/build.sh`, `App/Info.plist`, `AppleEventReminder.xcodeproj` | Builds, permission descriptions, versioning, and signing |
+| `App/Rules/` | Status, sorting, search, and date text. Foundation only, covered by the rules tests |
+| `App/Store/` | Access, EventKit reads and writes, change observation, alarms, and undo |
+| `App/Views/` | Window, sidebar, reminder list and rows, info popover, list editor, menu commands |
+| `App/Components/` | Shared visual pieces. See [`App/Components/README.md`](App/Components/README.md) |
+| `App/Debug/` | Debug-only integration checks, design fixture, and data survey |
+| `Resources/*.lproj` | English and Simplified Chinese strings |
+| `scripts/build.sh`, `App/Info.plist` | Build, version, minimum system, signing |
 
-## Build and validation
+`scripts/build.sh` compiles every Swift file under `App/` with `swiftc`. There is no Xcode project.
 
-Build with `./scripts/build.sh Debug` or `./scripts/build.sh Release`. Keep the `.build/` cache. When adding source files, update the references in the Xcode project as well.
+## Checks
 
-The date and sorting suite contains 61 assertions.
+Rules tests:
 
 ```sh
 mkdir -p .build/Tests .build/ModuleCache
 xcrun swiftc -swift-version 5 -parse-as-library -module-cache-path .build/ModuleCache \
-  App/ReminderModels.swift Tests/ReminderRulesTests.swift -o .build/Tests/reminder-rules-tests
+  App/Rules/*.swift Tests/ReminderRulesTests.swift -o .build/Tests/reminder-rules-tests
 .build/Tests/reminder-rules-tests
 ```
 
-On-device system read and write checks run in Debug only. Quit the running Preview before executing the following commands.
+System checks run in Debug builds only. Quit the running Preview first.
 
 ```sh
 ./scripts/build.sh Debug
-open ".build/Debug/Apple Event Reminder Preview.app" --args --integration-check "$PWD/.build/system-check.json"
+open -W ".build/Debug/Apple Event Reminder Preview.app" --args --integration-check "$PWD/.build/integration-check.json"
 ```
 
-The checks request Reminders access and create temporary lists with random identifiers in the default account. They operate only on the data they create and clean it up at the end. Check `passed`, `failures`, and the cleanup result in `.build/system-check.json`. Local readback verifies local behavior.
+They create two temporary lists in the default account, touch only their own data, and delete the lists at the end. Check `passed`, `failures`, and `cleanup` in the report.
 
-Verify the UI separately. Cover creation, editing, completion and undo, all four focus views, browsing and moving reminders between lists in management, the menu bar, light and dark appearance, and error feedback. A failed save must preserve the draft.
+Other Debug tasks, each followed by an output path:
 
-Use the Debug fixture for visual checks. Run `--design-fixture <manifest-file>` to create two dedicated lists and representative reminders. Run `--remove-design-fixture <same-manifest-file>` to remove only the recorded lists whose names still match. Store the manifest in `.build/` or outside the project and confirm the final status is `cleaned`. Use fixture data in screenshots. If date rules and system read or write code are untouched, run the checks relevant to the change.
+- `--design-fixture`: creates the lists `Work` and `Personal` with sample reminders for screenshots. Keep the manifest in `.build/`.
+- `--remove-design-fixture`: removes only the recorded lists whose names still match. Confirm `status` is `cleaned`.
+- `--survey`: read-only aggregate counts of how existing reminders use start dates, due dates, and alarms. It records no titles or names.
+
+Record each build's results in [`docs/validation/README.md`](docs/validation/README.md).
 
 ## App identity and delivery
 
-| Purpose | Standard path | Bundle identifier |
+| Purpose | Path | Bundle identifier |
 | --- | --- | --- |
 | Preview | `.build/Debug/Apple Event Reminder Preview.app` | `com.highestop.apple-event-reminder.preview` |
 | Release | `~/Applications/Apple Event Reminder.app` | `com.highestop.apple-event-reminder` |
 
-Quit any running instance with the same bundle identifier before updating. Reuse a single Preview. After verification, build, verify the signature, install, and launch the release. Confirm its installation path, version, and main behavior. Keep reusable build caches and clean up one-time test assets once they are no longer needed.
+Quit a running instance with the same bundle identifier before replacing it. Bump `build_number` in `scripts/build.sh` for each release. After verification, build, verify the signature, install, launch, and confirm the version and main behavior.

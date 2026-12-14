@@ -3,7 +3,12 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleDevelopmentRegion</key>
-    <string>zh_CN</string>
+    <string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string>
+        <string>zh-Hans</string>
+    </array>
     <key>CFBundleDisplayName</key>
     <string>$(PRODUCT_NAME)</string>
     <key>CFBundleExecutable</key>
@@ -25,10 +30,10 @@
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.productivity</string>
     <key>LSMinimumSystemVersion</key>
-    <string>14.0</string>
+    <string>26.0</string>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSRemindersFullAccessUsageDescription</key>
-    <string>读取和管理你的系统提醒事项，按开始与截止日期整理当前需要关注的任务。所有任务保存在系统提醒事项中。</string>
+    <string>Shows and edits your reminders by their start and end times. Everything stays in Reminders and syncs through iCloud.</string>
 </dict>
 </plist>

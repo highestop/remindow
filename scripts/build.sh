@@ -7,6 +7,10 @@ if [[ $# -gt 1 || ( "$configuration" != "Debug" && "$configuration" != "Release"
     exit 2
 fi
 
+marketing_version="1.0.0"
+build_number="23"
+minimum_macos="26.0"
+
 project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 build_root="${AER_BUILD_DIR:-"$project_dir/.build"}"
 mkdir -p "$build_root"
@@ -30,11 +34,21 @@ else
 fi
 
 app_path="$output_dir/$product_name.app"
-mkdir -p "$app_path/Contents/MacOS" "$module_cache"
-mkdir -p "$app_path/Contents/Resources"
+rm -rf "$app_path"
+mkdir -p "$app_path/Contents/MacOS" "$app_path/Contents/Resources" "$module_cache"
 cp "$project_dir/Resources/AppIcon.icns" "$app_path/Contents/Resources/AppIcon.icns"
 cp "$project_dir/Resources/icon-source/LICENSE.txt" "$app_path/Contents/Resources/Icon-LICENSE.txt"
-sources=("$project_dir"/App/*.swift)
+for localization in "$project_dir"/Resources/*.lproj; do
+    cp -R "$localization" "$app_path/Contents/Resources/"
+    for strings in "$app_path/Contents/Resources/$(basename "$localization")"/*.strings; do
+        plutil -lint -s "$strings"
+    done
+done
+
+sources=()
+while IFS= read -r -d '' source; do
+    sources+=("$source")
+done < <(find "$project_dir/App" -name '*.swift' -print0 | sort -z)
 binaries=()
 
 for architecture in "${architectures[@]}"; do
@@ -44,7 +58,7 @@ for architecture in "${architectures[@]}"; do
     # Keep SDKROOT available to Clang so the linker records the actual SDK version.
     xcrun --sdk macosx swiftc \
         -parse-as-library -swift-version 5 -module-name AppleEventReminder \
-        -sdk "$sdk_path" -target "$architecture-apple-macos14.0" \
+        -sdk "$sdk_path" -target "$architecture-apple-macos$minimum_macos" \
         -module-cache-path "$module_cache" \
         -framework AppKit -framework SwiftUI -framework EventKit \
         "${optimization[@]}" "${sources[@]}" -o "$binary_path"
@@ -73,8 +87,9 @@ plist_buddy=/usr/libexec/PlistBuddy
 "$plist_buddy" -c "Set :CFBundleIdentifier $bundle_id" "$app_path/Contents/Info.plist"
 "$plist_buddy" -c "Set :CFBundleName $product_name" "$app_path/Contents/Info.plist"
 "$plist_buddy" -c "Set :CFBundleDisplayName $product_name" "$app_path/Contents/Info.plist"
-"$plist_buddy" -c "Set :CFBundleShortVersionString 0.6.1" "$app_path/Contents/Info.plist"
-"$plist_buddy" -c "Set :CFBundleVersion 22" "$app_path/Contents/Info.plist"
+"$plist_buddy" -c "Set :CFBundleShortVersionString $marketing_version" "$app_path/Contents/Info.plist"
+"$plist_buddy" -c "Set :CFBundleVersion $build_number" "$app_path/Contents/Info.plist"
+"$plist_buddy" -c "Set :LSMinimumSystemVersion $minimum_macos" "$app_path/Contents/Info.plist"
 plutil -lint "$app_path/Contents/Info.plist"
 
 # A stable designated requirement lets local Preview builds retain their identity.

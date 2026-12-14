@@ -1,0 +1,93 @@
+/* Smart lists */
+"Today" = "今天";
+"In Progress" = "进行中";
+"Not Started" = "未开始";
+"Overdue" = "已过期";
+"Completed" = "已完成";
+"%@, %lld reminders" = "%1$@，%2$lld 个提醒事项";
+
+/* Sidebar */
+"My Lists" = "我的列表";
+"Add List" = "添加列表";
+"Show List Info" = "显示列表简介";
+"Search" = "搜索";
+
+/* Reminder list */
+"New Reminder" = "新提醒事项";
+"No Reminders" = "没有提醒事项";
+"No Completed Reminders" = "没有已完成的提醒事项";
+"No Results" = "没有结果";
+"Results for “%@”" = "“%@”的结果";
+"%lld Completed" = "%lld 个已完成";
+"Clear" = "清除";
+"Show" = "显示";
+"Hide" = "隐藏";
+"Show Info" = "显示简介";
+"Mark as Completed" = "标记为已完成";
+"Mark as Incomplete" = "标记为未完成";
+"Move To" = "移到";
+"Move To %@" = "移到“%@”";
+"Delete" = "删除";
+"Repeats" = "重复";
+"Edit Title" = "编辑标题";
+"Edit Reminder" = "编辑提醒事项";
+
+/* Dates */
+"Tomorrow" = "明天";
+"Yesterday" = "昨天";
+"%@, %@" = "%1$@ %2$@";
+"Starts %@" = "%@ 开始";
+"%@, from %@" = "%1$@，%2$@ 开始";
+
+/* Info popover */
+"Title" = "标题";
+"Notes" = "备注";
+"URL" = "URL";
+"Start" = "开始";
+"End" = "结束";
+"Date" = "日期";
+"Time" = "时间";
+"Priority" = "优先级";
+"None" = "无";
+"Low" = "低";
+"Medium" = "中";
+"High" = "高";
+"List" = "列表";
+
+/* Lists */
+"New List" = "新建列表";
+"List Info" = "列表简介";
+"List Name" = "列表名称";
+"Cancel" = "取消";
+"OK" = "好";
+"Delete “%@”?" = "删除“%@”？";
+"This will delete all reminders in this list." = "这会删除此列表中的所有提醒事项。";
+"Clear %lld completed reminders from “%@”?" = "要从“%2$@”中清除 %1$lld 个已完成的提醒事项吗？";
+"Red" = "红色";
+"Orange" = "橙色";
+"Yellow" = "黄色";
+"Green" = "绿色";
+"Cyan" = "青色";
+"Blue" = "蓝色";
+"Indigo" = "靛蓝色";
+"Pink" = "粉色";
+"Purple" = "紫色";
+"Brown" = "棕色";
+"Gray" = "灰色";
+"Mint" = "薄荷绿色";
+
+/* Menus */
+"Find" = "查找";
+"Show Completed" = "显示已完成";
+"Hide Completed" = "隐藏已完成";
+
+/* Access and errors */
+"No Access to Reminders" = "无法访问提醒事项";
+"Allow access in System Settings › Privacy & Security › Reminders to see and edit your reminders." = "请在“系统设置 › 隐私与安全性 › 提醒事项”中允许访问，以查看和编辑你的提醒事项。";
+"Open System Settings" = "打开系统设置";
+"Couldn’t Save the Change" = "无法保存更改";
+"The reminder no longer exists." = "这个提醒事项已不存在。";
+"The list no longer exists." = "这个列表已不存在。";
+"This list can’t be changed." = "这个列表无法更改。";
+"Reminders can only move between lists in the same account." = "提醒事项只能在同一账户的列表之间移动。";
+"No account is available for new lists." = "没有可用于新建列表的账户。";

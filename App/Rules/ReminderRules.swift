@@ -1,0 +1,341 @@
+import Foundation
+
+/// The five smart lists at the top of the sidebar.
+enum SmartList: String, CaseIterable, Identifiable, Hashable {
+    case today
+    case inProgress
+    case upcoming
+    case overdue
+    case completed
+
+    var id: String { rawValue }
+}
+
+/// Where an incomplete, dated reminder sits relative to the current time.
+enum ReminderPhase: Equatable {
+    case upcoming
+    case inProgress
+    case overdue
+}
+
+/// The two system date fields that drive every rule.
+/// `start` maps to `EKReminder.startDateComponents`, `due` (the end) to `dueDateComponents`.
+struct ReminderSchedule: Equatable {
+    var start: DateComponents?
+    var due: DateComponents?
+
+    var isEmpty: Bool { start == nil && due == nil }
+}
+
+/// A resolved time span. `end` is exclusive.
+struct ReminderSpan: Equatable {
+    var start: Date
+    var end: Date
+    /// Start of the calendar day that contains the start.
+    var startDay: Date
+    /// Start of the calendar day that contains the end (the due day).
+    var endDay: Date
+}
+
+/// A value snapshot of a system reminder. EventKit objects never leave the store.
+struct ReminderItem: Identifiable, Equatable {
+    let id: String
+    var listID: String
+    var title: String
+    var notes: String?
+    var url: URL?
+    var schedule: ReminderSchedule
+    var priority: Int
+    var isCompleted: Bool
+    var completionDate: Date?
+    var creationDate: Date?
+    var isRecurring: Bool
+
+    init(
+        id: String,
+        listID: String,
+        title: String,
+        notes: String? = nil,
+        url: URL? = nil,
+        schedule: ReminderSchedule = ReminderSchedule(),
+        priority: Int = 0,
+        isCompleted: Bool = false,
+        completionDate: Date? = nil,
+        creationDate: Date? = nil,
+        isRecurring: Bool = false
+    ) {
+        self.id = id
+        self.listID = listID
+        self.title = title
+        self.notes = notes
+        self.url = url
+        self.schedule = schedule
+        self.priority = priority
+        self.isCompleted = isCompleted
+        self.completionDate = completionDate
+        self.creationDate = creationDate
+        self.isRecurring = isRecurring
+    }
+}
+
+/// EventKit priority values, which follow the iCalendar scale.
+enum ReminderPriority: Int, CaseIterable, Identifiable {
+    case none = 0
+    case high = 1
+    case medium = 5
+    case low = 9
+
+    var id: Int { rawValue }
+
+    /// Buckets any stored value the same way the system app does.
+    init(storedValue: Int) {
+        switch storedValue {
+        case 1...4: self = .high
+        case 5: self = .medium
+        case 6...9: self = .low
+        default: self = .none
+        }
+    }
+
+    /// The exclamation marks shown before a title.
+    var marks: String {
+        switch self {
+        case .none: return ""
+        case .low: return "!"
+        case .medium: return "!!"
+        case .high: return "!!!"
+        }
+    }
+}
+
+enum ReminderRules {
+    // MARK: Resolving dates
+
+    static func hasTime(_ components: DateComponents) -> Bool {
+        components.hour != nil
+    }
+
+    /// Resolves stored components to an absolute date.
+    /// Date-only components resolve to the start of that day in the given calendar.
+    /// Timed components use their own time zone when they carry one, otherwise they float.
+    static func date(from components: DateComponents, calendar: Calendar) -> Date? {
+        guard let year = components.year, let month = components.month, let day = components.day else {
+            return nil
+        }
+        var resolver = calendar
+        var parts = DateComponents(year: year, month: month, day: day)
+        if hasTime(components) {
+            if let zone = components.timeZone {
+                resolver.timeZone = zone
+            }
+            parts.hour = components.hour
+            parts.minute = components.minute ?? 0
+            parts.second = components.second ?? 0
+        }
+        return resolver.date(from: parts)
+    }
+
+    /// Resolves a schedule into a span.
+    /// - Missing start: the span starts at the beginning of the due day.
+    /// - Missing due: the span ends at the end of the start day.
+    /// - Date-only due: the span ends at the end of that day.
+    /// - Timed due: the span includes the whole due minute.
+    static func span(for schedule: ReminderSchedule, calendar: Calendar) -> ReminderSpan? {
+        let startDate = schedule.start.flatMap { date(from: $0, calendar: calendar) }
+        let dueDate = schedule.due.flatMap { date(from: $0, calendar: calendar) }
+
+        let start: Date
+        if let startDate {
+            start = startDate
+        } else if let dueDate {
+            start = calendar.startOfDay(for: dueDate)
+        } else {
+            return nil
+        }
+        let startDay = calendar.startOfDay(for: start)
+
+        let end: Date
+        let endDay: Date
+        if let dueDate, let due = schedule.due {
+            endDay = calendar.startOfDay(for: dueDate)
+            end = hasTime(due) ? dueDate.addingTimeInterval(60) : nextDay(after: endDay, calendar: calendar)
+        } else {
+            endDay = startDay
+            end = nextDay(after: startDay, calendar: calendar)
+        }
+        return ReminderSpan(start: start, end: end, startDay: startDay, endDay: endDay)
+    }
+
+    static func nextDay(after day: Date, calendar: Calendar) -> Date {
+        calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: day)) ?? day.addingTimeInterval(86_400)
+    }
+
+    // MARK: Status
+
+    /// Overdue once the span has ended, upcoming before it starts, in progress otherwise.
+    /// A span whose end precedes its start is overdue once the end has passed.
+    static func phase(of span: ReminderSpan, now: Date) -> ReminderPhase {
+        if now >= span.end { return .overdue }
+        if now < span.start { return .upcoming }
+        return .inProgress
+    }
+
+    /// Both the start and the end fall on the current calendar day.
+    static func isToday(_ span: ReminderSpan, now: Date, calendar: Calendar) -> Bool {
+        let today = calendar.startOfDay(for: now)
+        return span.startDay == today && span.endDay == today
+    }
+
+    /// Whether a reminder belongs to a smart list.
+    /// `ignoringCompletion` keeps a reminder that was just completed in place while its checkmark animates.
+    static func matches(
+        _ item: ReminderItem,
+        smartList: SmartList,
+        now: Date,
+        calendar: Calendar,
+        ignoringCompletion: Bool = false
+    ) -> Bool {
+        matches(
+            item,
+            span: span(for: item.schedule, calendar: calendar),
+            smartList: smartList,
+            now: now,
+            calendar: calendar,
+            ignoringCompletion: ignoringCompletion
+        )
+    }
+
+    /// Same as `matches(_:smartList:now:calendar:ignoringCompletion:)` with a precomputed span.
+    static func matches(
+        _ item: ReminderItem,
+        span: ReminderSpan?,
+        smartList: SmartList,
+        now: Date,
+        calendar: Calendar,
+        ignoringCompletion: Bool = false
+    ) -> Bool {
+        if smartList == .completed {
+            return item.isCompleted
+        }
+        if item.isCompleted && !ignoringCompletion {
+            return false
+        }
+        guard let span else {
+            return false
+        }
+        switch smartList {
+        case .today: return isToday(span, now: now, calendar: calendar)
+        case .inProgress: return phase(of: span, now: now) == .inProgress
+        case .upcoming: return phase(of: span, now: now) == .upcoming
+        case .overdue: return phase(of: span, now: now) == .overdue
+        case .completed: return false
+        }
+    }
+
+    // MARK: Sorting
+
+    /// Sorts reminders for a smart list.
+    /// - Upcoming: earliest start first.
+    /// - Completed: most recently completed first.
+    /// - Others: earliest end first.
+    static func sorted(_ items: [ReminderItem], for smartList: SmartList, calendar: Calendar) -> [ReminderItem] {
+        switch smartList {
+        case .completed:
+            return items.sorted { lhs, rhs in
+                let left = lhs.completionDate ?? .distantPast
+                let right = rhs.completionDate ?? .distantPast
+                if left != right { return left > right }
+                return tieBreak(lhs, rhs)
+            }
+        case .upcoming:
+            return sortedBySpan(items, calendar: calendar, startFirst: true)
+        case .today, .inProgress, .overdue:
+            return sortedBySpan(items, calendar: calendar, startFirst: false)
+        }
+    }
+
+    private static func sortedBySpan(_ items: [ReminderItem], calendar: Calendar, startFirst: Bool) -> [ReminderItem] {
+        let keyed = items.map { (item: $0, span: span(for: $0.schedule, calendar: calendar)) }
+        return keyed.sorted { lhs, rhs in
+            switch (lhs.span, rhs.span) {
+            case let (left?, right?):
+                let leftKey = startFirst ? (left.start, left.end) : (left.end, left.start)
+                let rightKey = startFirst ? (right.start, right.end) : (right.end, right.start)
+                if leftKey.0 != rightKey.0 { return leftKey.0 < rightKey.0 }
+                if leftKey.1 != rightKey.1 { return leftKey.1 < rightKey.1 }
+                return tieBreak(lhs.item, rhs.item)
+            case (.some, nil): return true
+            case (nil, .some): return false
+            case (nil, nil): return tieBreak(lhs.item, rhs.item)
+            }
+        }.map(\.item)
+    }
+
+    /// Order inside a list. EventKit does not expose the system's manual order,
+    /// so incomplete reminders follow creation order and completed ones follow at the end.
+    static func sortedForList(_ items: [ReminderItem]) -> [ReminderItem] {
+        items.sorted { lhs, rhs in
+            if lhs.isCompleted != rhs.isCompleted { return !lhs.isCompleted }
+            if lhs.isCompleted {
+                let left = lhs.completionDate ?? .distantPast
+                let right = rhs.completionDate ?? .distantPast
+                if left != right { return left > right }
+            }
+            return creationOrder(lhs, rhs)
+        }
+    }
+
+    private static func creationOrder(_ lhs: ReminderItem, _ rhs: ReminderItem) -> Bool {
+        let left = lhs.creationDate ?? .distantPast
+        let right = rhs.creationDate ?? .distantPast
+        if left != right { return left < right }
+        return lhs.id < rhs.id
+    }
+
+    private static func tieBreak(_ lhs: ReminderItem, _ rhs: ReminderItem) -> Bool {
+        let order = lhs.title.localizedStandardCompare(rhs.title)
+        if order != .orderedSame { return order == .orderedAscending }
+        return creationOrder(lhs, rhs)
+    }
+
+    // MARK: Search
+
+    static func matches(_ item: ReminderItem, search query: String) -> Bool {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return true }
+        if item.title.localizedStandardContains(trimmed) { return true }
+        return item.notes?.localizedStandardContains(trimmed) ?? false
+    }
+
+    // MARK: Building components
+
+    /// Compares the fields this app reads and writes, ignoring extra components the system may attach.
+    static func sameValue(_ lhs: DateComponents?, _ rhs: DateComponents?) -> Bool {
+        switch (lhs, rhs) {
+        case (nil, nil):
+            return true
+        case let (left?, right?):
+            guard left.year == right.year, left.month == right.month, left.day == right.day else { return false }
+            guard hasTime(left) == hasTime(right) else { return false }
+            if !hasTime(left) { return true }
+            return left.hour == right.hour
+                && (left.minute ?? 0) == (right.minute ?? 0)
+                && left.timeZone?.identifier == right.timeZone?.identifier
+        default:
+            return false
+        }
+    }
+
+    /// Builds components for a date. Date-only values carry no time zone.
+    /// Timed values keep `timeZone`, which callers take from the stored value or the current zone.
+    static func components(for date: Date, includesTime: Bool, timeZone: TimeZone?, calendar: Calendar) -> DateComponents {
+        if includesTime {
+            var resolver = calendar
+            if let timeZone { resolver.timeZone = timeZone }
+            var parts = resolver.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+            parts.timeZone = timeZone
+            return parts
+        }
+        return calendar.dateComponents([.year, .month, .day], from: date)
+    }
+}

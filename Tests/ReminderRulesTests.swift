@@ -1,153 +1,152 @@
 import Foundation
 
+/// Standalone checks for status, sorting, and date text rules. See AGENTS.md for the command.
 @main
-enum ReminderRulesTests {
-    static var checks = 0
+struct ReminderRulesTests {
+    nonisolated(unsafe) static var total = 0
+    nonisolated(unsafe) static var failures: [String] = []
+
+    static func expect(_ condition: Bool, _ name: String, line: Int = #line) {
+        total += 1
+        if !condition { failures.append("\(name) (line \(line))") }
+    }
 
     static func main() {
-        let today = day(2026, 12, 7)
-        let single = item("single", start: today, due: today)
-        expect(single.status(on: day(2026, 12, 6)) == .future, "single before scheduled day")
-        expect(single.status(on: today) == .focus, "single on scheduled day")
-        expect(single.status(on: day(2026, 12, 8)) == .overdue, "single after scheduled day")
-
-        let range = item("range", start: day(2026, 12, 5), due: day(2026, 12, 10))
-        expect(range.status(on: day(2026, 12, 4)) == .future, "range before start")
-        expect(range.status(on: day(2026, 12, 5)) == .focus, "range includes start")
-        expect(range.status(on: day(2026, 12, 10)) == .focus, "range includes deadline")
-        expect(range.status(on: day(2026, 12, 11)) == .overdue, "range expires the next day")
-
-        let dueOnly = item("due-only", due: today)
-        expect(dueOnly.kind == .single && dueOnly.status(on: today) == .focus, "native due-only reminder is single-day")
-        expect(item("start-only", start: today).status(on: today) == .unscheduled, "start-only does not invent a deadline")
-        expect(item("undated").status(on: today) == .unscheduled, "undated reminder remains available")
-        let invalid = item("invalid", start: day(2026, 12, 8), due: today)
-        expect(invalid.status(on: today) == .needsReview, "inverted dates require review")
-        expect(item("done-invalid", start: day(2026, 12, 8), due: today, completed: true).status(on: today) == .completed, "completion takes precedence over dates")
-        let old = item("old", start: day(2026, 12, 1), due: day(2026, 12, 3), completed: true)
-        expect(old.status(on: today) == .completed, "completed past task is not overdue")
-        let restored = item("old", start: old.start, due: old.due)
-        expect(restored.status(on: today) == .overdue, "restoring completion reclassifies for today")
-
-        let deadlineToday = item("urgent-range", start: day(2026, 12, 1), due: today)
-        let earlierStart = item("early-start", start: day(2026, 12, 2), due: day(2026, 12, 9))
-        let laterStart = item("late-start", start: day(2026, 12, 5), due: day(2026, 12, 9))
-        let focused = ReminderRules.byDeadline([laterStart, range, deadlineToday, earlierStart, single])
-        expect(focused.map(\.id) == ["urgent-range", "single", "early-start", "late-start", "range"], "focused tasks sort by deadline, then effective start")
-
-        let equalOne = item("a", title: "同名", start: today, due: today)
-        let equalTwo = item("b", title: "同名", start: today, due: today)
-        expect(ReminderRules.byDeadline([equalTwo, equalOne]).map(\.id) == ["a", "b"], "equal dates and titles have stable ID ordering")
-        let nativeSame = item("a", title: "同名", due: today)
-        expect(ReminderRules.byDeadline([equalTwo, nativeSame]).map(\.id) == ["a", "b"], "missing and equal starts share the same effective day")
-
-        let soon = item("soon", start: day(2026, 12, 8), due: day(2026, 12, 20))
-        let later = item("later", start: day(2026, 12, 9), due: day(2026, 12, 9))
-        expect(ReminderRules.byDeadline([later, soon]).map(\.id) == ["later", "soon"], "future tasks sort by deadline before start")
-        let recentlyOverdue = item("recent", due: day(2026, 12, 6))
-        let longOverdue = item("old", due: day(2026, 12, 1))
-        expect(ReminderRules.byDeadline([longOverdue, recentlyOverdue]).map(\.id) == ["old", "recent"], "overdue tasks show earliest deadline first")
-
-        let sample = [single, range, soon, dueOnly, longOverdue, old, invalid, item("undated")]
-        expect(sample.filter { FocusLens.today.matches($0, on: today) }.map(\.id) == ["single", "due-only", "invalid"], "day matches the recorded due day of every unfinished task")
-        expect(sample.filter { FocusLens.current.matches($0, on: today) }.map(\.id) == ["single", "range", "due-only"], "current includes today's singles and active ranges")
-        expect(sample.filter { FocusLens.upcoming.matches($0, on: today) }.map(\.id) == ["soon"], "upcoming uses effective start")
-        expect(sample.filter { FocusLens.overdue.matches($0, on: today) }.map(\.id) == ["old"], "overdue excludes completed and invalid reminders")
-        expect(!FocusLens.today.matches(single, on: today.adding(days: 1)), "selecting another day changes the day list")
-        expect(!FocusLens.today.matches(range, on: today), "ongoing range is absent before its deadline")
-        expect(FocusLens.today.matches(range, on: range.due!), "ongoing range enters day on its deadline")
-        expect(FocusLens.current.matches(range, on: range.due!), "active range includes its deadline")
-        expect(!FocusLens.today.matches(old, on: old.due!), "completed items stay out of the day lens on their deadline")
-        expect(!FocusLens.today.matches(item("start-only", start: today), on: today), "a start date alone never counts as a deadline")
-        expect(ReminderRules.forManagement(sample).count == sample.count, "full list preserves all dates, undated and completed entries")
-        expect(ReminderRules.byDeadline(sample).last?.id == "undated", "full list puts reminders without deadlines last")
-
-        let early = ReminderTime(components: DateComponents(hour: 8, minute: 30, second: 12))!
-        let laterTime = ReminderTime(components: DateComponents(hour: 16, minute: 0))!
-        let midnight = ReminderTime(components: DateComponents(hour: 0))!
-        expect(midnight.display == "00:00" && early.display == "08:30:12", "midnight and nonzero seconds display unambiguously")
-        expect(ReminderTime(components: today.components) == nil, "all-day reminders have no synthetic clock time")
-        expect(ReminderTime(components: DateComponents(hour: 24)) == nil, "invalid clock components rejected")
-        let morningItem = item("morning", start: today, due: today, dueTime: early)
-        let afternoonItem = item("afternoon", start: today.adding(days: -2), due: today, dueTime: laterTime)
-        let midnightItem = item("midnight", due: today, dueTime: midnight)
-        let deadlines = ReminderRules.byDeadline([single, afternoonItem, morningItem, longOverdue, midnightItem])
-        expect(deadlines.map(\.id) == ["old", "midnight", "morning", "afternoon", "single"], "timed deadlines come first on their own day in wall-clock order")
-
-        var tokyo = item("z-tokyo", due: today, dueTime: ReminderTime(components: DateComponents(hour: 15)))
-        tokyo.dueTimeZone = TimeZone(identifier: "Asia/Tokyo")
-        var paris = item("a-paris", due: today, dueTime: ReminderTime(components: DateComponents(hour: 10)))
-        paris.dueTimeZone = TimeZone(identifier: "Europe/Paris")
-        expect(ReminderRules.byDeadline([paris, tokyo]).map(\.id) == ["z-tokyo", "a-paris"], "earlier instant wins across zones on the same civil day")
-        expect(FocusLens.today.matches(tokyo, on: today) && FocusLens.today.matches(paris, on: today), "time zones preserve recorded civil day membership")
-        var explicitLocal = morningItem
-        explicitLocal.dueTimeZone = .current
-        expect(explicitLocal.deadlineInstant == morningItem.deadlineInstant, "floating deadlines use the local zone for clock-time comparison")
-
-        func list(_ id: String, sourceID: String?, writable: Bool = true) -> ReminderList {
-            ReminderList(id: id, title: id, sourceTitle: "iCloud", colorHex: "#FFFFFF",
-                         isWritable: writable, isImmutable: false, sourceID: sourceID)
+        for zone in ["Asia/Shanghai", "America/Los_Angeles"] {
+            run(zone: TimeZone(identifier: zone)!)
         }
-        let originalList = list("from", sourceID: "account-a")
-        expect(list("to", sourceID: "account-a").canReceive(from: originalList), "move accepts another writable list in the same account")
-        expect(!list("to", sourceID: "account-b").canReceive(from: originalList), "distinct accounts with identical display names cannot move")
-        expect(!list("to", sourceID: "account-a", writable: false).canReceive(from: originalList), "read-only destination never accepts a move")
-        expect(list("to", sourceID: "account-b").canReceive(from: nil), "new reminders may target any writable account")
-
-        let completion = Date(timeIntervalSince1970: 100)
-        let doneNew = item("new", completed: true, completionDate: completion)
-        let doneOld = item("old", completed: true, completionDate: completion.addingTimeInterval(-10))
-        let doneUnknown = item("unknown", completed: true)
-        expect(ReminderRules.forManagement([doneUnknown, doneOld, doneNew, single]).map(\.id) == ["single", "new", "old", "unknown"], "management keeps unfinished first then sorts titles independently of time")
-
-        expect(Day(components: DateComponents(year: 2026, month: 2, day: 29)) == nil, "invalid leap date rejected")
-        expect(Day(components: DateComponents(year: 2024, month: 2, day: 29)) != nil, "valid leap date accepted")
-        expect(Day(components: DateComponents(year: 2026, month: 13, day: 1)) == nil, "invalid month rejected")
-        expect(Day(components: DateComponents(year: 2026, month: 4, day: 31)) == nil, "overflowing day rejected")
-        expect(Day(components: DateComponents(year: 2026, month: 4)) == nil, "partial date rejected")
-        expect(day(2026, 12, 31) < day(2027, 1, 1), "year boundary comparison")
-        expect(Day(today.date) == today, "local date picker round trip")
-        expect(today.components.calendar?.identifier == .gregorian, "EventKit components are Gregorian")
-        expect(today.components.timeZone == nil && today.components.hour == nil && today.components.minute == nil, "all-day components retain floating semantics")
-
-        var east = DateComponents(year: 2026, month: 12, day: 7, hour: 23)
-        east.timeZone = TimeZone(identifier: "Asia/Shanghai")
-        var west = east
-        west.timeZone = TimeZone(identifier: "America/Los_Angeles")
-        expect(Day(components: east) == Day(components: west), "calendar days retain literal dates across time zones")
-
-        var losAngeles = Calendar(identifier: .gregorian)
-        losAngeles.timeZone = TimeZone(identifier: "America/Los_Angeles")!
-        let newYear = day(2027, 1, 1)
-        let mondayWeek = newYear.week(firstWeekday: 2)
-        expect(mondayWeek.count == 7 && Set(mondayWeek).count == 7, "each agenda week has seven distinct days")
-        expect(mondayWeek.first == day(2026, 12, 28) && mondayWeek.last == day(2027, 1, 3), "Monday week spans the year boundary")
-        expect(newYear.week(firstWeekday: 1).first == day(2026, 12, 27), "agenda respects Sunday as first weekday")
-        expect(newYear.adding(days: -7).adding(days: 7) == newYear, "paging back then forward restores the date")
-        expect(day(2024, 2, 28).adding(days: 1) == day(2024, 2, 29), "agenda navigation includes leap day")
-        let beforeDST = losAngeles.date(from: DateComponents(year: 2026, month: 3, day: 7, hour: 12))!
-        let afterDST = losAngeles.date(byAdding: .day, value: 1, to: beforeDST)!
-        expect(afterDST.timeIntervalSince(beforeDST) == 23 * 3600, "DST fixture crosses a 23-hour day")
-        let dstStart = Day(components: losAngeles.dateComponents([.year, .month, .day], from: beforeDST))!
-        let dstEnd = Day(components: losAngeles.dateComponents([.year, .month, .day], from: afterDST))!
-        let dstTask = item("dst", start: dstStart, due: dstEnd)
-        expect(dstTask.status(on: day(2026, 3, 7)) == .focus && dstTask.status(on: day(2026, 3, 8)) == .focus, "range includes both DST boundary days")
-        expect(dstTask.status(on: day(2026, 3, 9)) == .overdue, "DST range expires by civil day")
-        print("Passed \(checks) reminder rule checks.")
+        if failures.isEmpty {
+            print("All \(total) assertions passed.")
+            exit(0)
+        }
+        print("\(failures.count) of \(total) assertions failed:")
+        failures.forEach { print("  - \($0)") }
+        exit(1)
     }
 
-    private static func day(_ year: Int, _ month: Int, _ day: Int) -> Day {
-        Day(components: DateComponents(year: year, month: month, day: day))!
-    }
+    static func run(zone: TimeZone) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let tag = zone.identifier
 
-    private static func item(_ id: String, title: String? = nil, start: Day? = nil, due: Day? = nil,
-                             completed: Bool = false, completionDate: Date? = nil, dueTime: ReminderTime? = nil) -> ReminderItem {
-        ReminderItem(id: id, title: title ?? id, notes: "", calendarID: "test", start: start, due: due,
-                     isCompleted: completed, completionDate: completionDate, hasRecurrence: false, hasTime: dueTime != nil, dueTime: dueTime)
-    }
+        func day(_ d: Int, _ hour: Int? = nil, _ minute: Int = 0) -> DateComponents {
+            var parts = DateComponents(year: 2026, month: 12, day: d)
+            if let hour { parts.hour = hour; parts.minute = minute }
+            return parts
+        }
+        func at(_ d: Int, _ hour: Int = 0, _ minute: Int = 0, _ second: Int = 0) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: d, hour: hour, minute: minute, second: second))!
+        }
+        func span(_ start: DateComponents?, _ due: DateComponents?) -> ReminderSpan? {
+            ReminderRules.span(for: ReminderSchedule(start: start, due: due), calendar: calendar)
+        }
+        func item(_ id: String, _ start: DateComponents?, _ due: DateComponents?, completed: Bool = false,
+                  completion: Date? = nil, created: Date? = nil) -> ReminderItem {
+            ReminderItem(id: id, listID: "L", title: id, schedule: ReminderSchedule(start: start, due: due),
+                         isCompleted: completed, completionDate: completion, creationDate: created)
+        }
+        func lists(_ item: ReminderItem, now: Date) -> Set<SmartList> {
+            Set(SmartList.allCases.filter { ReminderRules.matches(item, smartList: $0, now: now, calendar: calendar) })
+        }
+        let now = at(14, 10)
 
-    private static func expect(_ condition: @autoclosure () -> Bool, _ message: String) {
-        checks += 1
-        guard condition() else { fatalError("Check failed: \(message)") }
+        // Spans
+        let dueOnly = span(nil, day(14))
+        expect(dueOnly?.start == at(14) && dueOnly?.end == at(15), "\(tag): date-only due spans its whole day")
+        let timedDue = span(nil, day(14, 18))
+        expect(timedDue?.start == at(14) && timedDue?.end == at(14, 18, 1), "\(tag): timed due starts at the beginning of its day and includes its minute")
+        let startOnly = span(day(16, 9), nil)
+        expect(startOnly?.start == at(16, 9) && startOnly?.end == at(17), "\(tag): start without due ends with the start day")
+        let mixed = span(day(14, 9), day(15))
+        expect(mixed?.start == at(14, 9) && mixed?.end == at(16), "\(tag): timed start with date-only due")
+        expect(mixed?.startDay == at(14) && mixed?.endDay == at(15), "\(tag): span days")
+        expect(span(nil, nil) == nil, "\(tag): no dates means no span")
+
+        // Phases and boundaries
+        expect(ReminderRules.phase(of: span(day(13), day(15))!, now: now) == .inProgress, "\(tag): inside the span is in progress")
+        expect(ReminderRules.phase(of: span(day(15), day(16))!, now: now) == .upcoming, "\(tag): before the start is upcoming")
+        expect(ReminderRules.phase(of: span(day(10), day(13))!, now: now) == .overdue, "\(tag): after the end is overdue")
+        let evening = span(day(14, 9), day(14, 18))!
+        expect(ReminderRules.phase(of: evening, now: at(14, 9)) == .inProgress, "\(tag): the start minute is in progress")
+        expect(ReminderRules.phase(of: evening, now: at(14, 8, 59, 59)) == .upcoming, "\(tag): just before the start is upcoming")
+        expect(ReminderRules.phase(of: evening, now: at(14, 18, 0, 59)) == .inProgress, "\(tag): the due minute is in progress")
+        expect(ReminderRules.phase(of: evening, now: at(14, 18, 1)) == .overdue, "\(tag): after the due minute is overdue")
+        expect(ReminderRules.phase(of: dueOnly!, now: at(14, 23, 59, 59)) == .inProgress, "\(tag): a date-only due lasts until midnight")
+        expect(ReminderRules.phase(of: dueOnly!, now: at(15)) == .overdue, "\(tag): a date-only due is overdue at midnight")
+        let reversed = span(day(20), day(16))!
+        expect(ReminderRules.phase(of: reversed, now: now) == .upcoming, "\(tag): start after due waits for the start")
+        expect(ReminderRules.phase(of: reversed, now: at(18)) == .overdue, "\(tag): start after due is overdue once the due day passes")
+
+        // Today
+        expect(ReminderRules.isToday(evening, now: now, calendar: calendar), "\(tag): start and end today is Today")
+        expect(ReminderRules.isToday(dueOnly!, now: now, calendar: calendar), "\(tag): due today without a start is Today")
+        expect(!ReminderRules.isToday(span(day(13), day(14))!, now: now, calendar: calendar), "\(tag): started yesterday is not Today")
+        expect(!ReminderRules.isToday(span(day(14), day(15))!, now: now, calendar: calendar), "\(tag): ending tomorrow is not Today")
+
+        // Smart-list membership
+        expect(lists(item("a", day(14, 9), day(14, 18)), now: now) == [.today, .inProgress], "\(tag): today's running reminder")
+        expect(lists(item("b", day(14, 15), day(14, 18)), now: now) == [.today, .upcoming], "\(tag): later today is Today and not started")
+        expect(lists(item("c", day(14, 8), day(14, 9)), now: now) == [.today, .overdue], "\(tag): earlier today is Today and overdue")
+        expect(lists(item("d", day(10), day(20)), now: now) == [.inProgress], "\(tag): long running reminder")
+        expect(lists(item("e", nil, nil), now: now).isEmpty, "\(tag): undated reminders are in no smart list")
+        expect(lists(item("f", nil, day(12), completed: true), now: now) == [.completed], "\(tag): completed reminders leave time lists")
+        expect(ReminderRules.matches(item("g", nil, day(14), completed: true), smartList: .today, now: now, calendar: calendar, ignoringCompletion: true),
+               "\(tag): a just-completed reminder can stay in place")
+
+        // Sorting
+        let early = item("early", nil, day(14, 9))
+        let late = item("late", nil, day(14, 17))
+        let allDay = item("allDay", nil, day(14))
+        let sortedToday = ReminderRules.sorted([allDay, late, early], for: .today, calendar: calendar).map(\.id)
+        expect(sortedToday == ["early", "late", "allDay"], "\(tag): earliest end first, timed before date-only on the same day")
+        let soon = item("soon", day(15), day(30))
+        let later = item("later", day(16), day(17))
+        expect(ReminderRules.sorted([later, soon], for: .upcoming, calendar: calendar).map(\.id) == ["soon", "later"], "\(tag): upcoming by start")
+        expect(ReminderRules.sorted([later, soon], for: .inProgress, calendar: calendar).map(\.id) == ["later", "soon"], "\(tag): in progress by end")
+        let tieB = ReminderItem(id: "2", listID: "L", title: "Banana", schedule: ReminderSchedule(due: day(14)))
+        let tieA = ReminderItem(id: "1", listID: "L", title: "apple", schedule: ReminderSchedule(due: day(14)))
+        expect(ReminderRules.sorted([tieB, tieA], for: .today, calendar: calendar).map(\.id) == ["1", "2"], "\(tag): ties sort by title")
+        let doneOld = item("old", nil, nil, completed: true, completion: at(1))
+        let doneNew = item("new", nil, nil, completed: true, completion: at(10))
+        expect(ReminderRules.sorted([doneOld, doneNew], for: .completed, calendar: calendar).map(\.id) == ["new", "old"], "\(tag): completed newest first")
+        let first = item("first", nil, nil, created: at(1))
+        let second = item("second", nil, nil, created: at(2))
+        expect(ReminderRules.sortedForList([doneNew, second, first]).map(\.id) == ["first", "second", "new"], "\(tag): lists keep creation order with completed last")
+
+        // Time zones and component handling
+        var newYork = DateComponents(year: 2026, month: 12, day: 14, hour: 9, minute: 0)
+        newYork.timeZone = TimeZone(identifier: "America/New_York")
+        let resolved = ReminderRules.date(from: newYork, calendar: calendar)
+        expect(resolved == ISO8601DateFormatter().date(from: "2026-12-14T14:00:00Z"), "\(tag): timed components use their own zone")
+        var extra = day(14, 9)
+        extra.calendar = calendar
+        extra.second = 0
+        expect(ReminderRules.sameValue(extra, day(14, 9)), "\(tag): comparison ignores extra components")
+        expect(!ReminderRules.sameValue(day(14), day(14, 0)), "\(tag): date-only differs from midnight")
+        let built = ReminderRules.components(for: at(14, 9, 30), includesTime: true, timeZone: zone, calendar: calendar)
+        expect(built.hour == 9 && built.minute == 30 && built.timeZone == zone, "\(tag): building timed components")
+        let builtDay = ReminderRules.components(for: at(14, 9, 30), includesTime: false, timeZone: nil, calendar: calendar)
+        expect(builtDay.hour == nil && builtDay.day == 14 && builtDay.timeZone == nil, "\(tag): building date-only components")
+
+        // Priority and search
+        expect(ReminderPriority(storedValue: 1) == .high && ReminderPriority(storedValue: 5) == .medium
+               && ReminderPriority(storedValue: 9) == .low && ReminderPriority(storedValue: 0) == .none, "\(tag): priority buckets")
+        var searchable = item("s", nil, nil)
+        searchable.notes = "Call the Café"
+        expect(ReminderRules.matches(searchable, search: "cafe"), "\(tag): search ignores case and accents in notes")
+        expect(!ReminderRules.matches(searchable, search: "bank"), "\(tag): search misses")
+
+        // Date text
+        let formatter = ReminderDateText(calendar: calendar, locale: Locale(identifier: "en_US"))
+        // ICU uses a narrow no-break space before AM and PM.
+        func text(_ schedule: ReminderSchedule) -> String? {
+            formatter.describe(schedule, now: now)?.replacingOccurrences(of: "\u{202F}", with: " ")
+        }
+        expect(text(ReminderSchedule(due: day(14))) == "Today", "\(tag): date-only due today")
+        expect(text(ReminderSchedule(due: day(15, 18))) == "Tomorrow, 6:00 PM", "\(tag): timed due tomorrow")
+        expect(text(ReminderSchedule(start: day(14, 9), due: day(14, 18))) == "Today, 9:00 AM – 6:00 PM", "\(tag): same-day range")
+        expect(text(ReminderSchedule(start: day(12), due: day(16))) == "Sat, Dec 12 – Wed, Dec 16", "\(tag): multi-day range")
+        expect(text(ReminderSchedule(start: day(16))) == "Starts Wed, Dec 16", "\(tag): start only")
+        expect(text(ReminderSchedule()) == nil, "\(tag): no dates")
     }
 }
