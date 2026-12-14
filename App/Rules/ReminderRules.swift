@@ -50,6 +50,8 @@ struct ReminderItem: Identifiable, Equatable {
     var completionDate: Date?
     var creationDate: Date?
     var isRecurring: Bool
+    /// Short repeat label, such as `Weekly`, when the reminder repeats.
+    var repeatLabel: String?
 
     init(
         id: String,
@@ -62,7 +64,8 @@ struct ReminderItem: Identifiable, Equatable {
         isCompleted: Bool = false,
         completionDate: Date? = nil,
         creationDate: Date? = nil,
-        isRecurring: Bool = false
+        isRecurring: Bool = false,
+        repeatLabel: String? = nil
     ) {
         self.id = id
         self.listID = listID
@@ -75,6 +78,7 @@ struct ReminderItem: Identifiable, Equatable {
         self.completionDate = completionDate
         self.creationDate = creationDate
         self.isRecurring = isRecurring
+        self.repeatLabel = repeatLabel
     }
 }
 
@@ -309,10 +313,14 @@ enum ReminderRules {
 
     // MARK: Building components
 
-    /// EventKit stores a date-only start, and the implicit start of a reminder with only a due date, as midnight.
-    /// Reading a midnight start as date-only keeps the same moment and shows it the way it was entered.
-    static func normalizedStart(_ components: DateComponents?) -> DateComponents? {
-        guard var components, hasTime(components),
+    /// Reads the stored start the way it was entered.
+    /// - EventKit fills a missing start with the due date, so a start equal to the due date counts as no start.
+    /// - EventKit stores a date-only start as midnight, so a midnight start reads as date-only.
+    /// Both keep the same resolved span.
+    static func normalizedStart(_ start: DateComponents?, due: DateComponents?) -> DateComponents? {
+        guard var components = start else { return nil }
+        if due != nil && sameValue(components, due) { return nil }
+        guard hasTime(components),
               components.hour == 0, (components.minute ?? 0) == 0, (components.second ?? 0) == 0
         else { return components }
         components.hour = nil

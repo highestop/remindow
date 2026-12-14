@@ -55,7 +55,9 @@ struct ReminderListView: View {
         .navigationTitle(content.title)
         .toolbar(removing: .title)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            // The system app keeps New Reminder and Search together at the trailing edge.
+            ToolbarSpacer(.flexible)
+            ToolbarItem {
                 Button {
                     startNewReminder()
                 } label: {
@@ -87,7 +89,6 @@ struct ReminderListView: View {
     private struct Content {
         var title: String
         var color: Color
-        var count: Int?
         var groups: [ReminderGroup]
         var showsListName: Bool
         var canCreate: Bool
@@ -105,7 +106,6 @@ struct ReminderListView: View {
             return Content(
                 title: smartList.titleText,
                 color: smartList.color,
-                count: smartList.showsCount ? store.count(of: smartList) : nil,
                 groups: [ReminderGroup(id: "all", items: items)],
                 showsListName: true,
                 canCreate: model.canCreateReminder,
@@ -118,7 +118,6 @@ struct ReminderListView: View {
             return Content(
                 title: list?.title ?? "",
                 color: list?.swiftUIColor ?? .accentColor,
-                count: store.incompleteCount(inList: listID),
                 groups: [ReminderGroup(id: listID, items: store.items(inList: listID, includeCompleted: showCompleted))],
                 showsListName: false,
                 canCreate: model.canCreateReminder,
@@ -135,7 +134,6 @@ struct ReminderListView: View {
             return Content(
                 title: String(localized: "Results for “\(query)”"),
                 color: .secondary,
-                count: nil,
                 groups: groups,
                 showsListName: false,
                 canCreate: false,
@@ -147,24 +145,21 @@ struct ReminderListView: View {
 
     // MARK: Rows
 
+    /// The large colored title. The system app shows no count next to it.
+    /// Content inset that matches the system app's margins.
+    static let rowInsets = EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20)
+
     private func header(_ content: Content) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(content.title)
-                .lineLimit(1)
-            Spacer(minLength: 12)
-            if let count = content.count, count > 0 {
-                Text(count, format: .number)
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-            }
-        }
-        .font(.system(size: scopeIsSearch ? 22 : 30, weight: .bold))
-        .foregroundStyle(content.color)
-        .padding(.top, 4)
-        .padding(.bottom, 2)
-        .listRowSeparator(.hidden)
-        .selectionDisabled()
-        .accessibilityAddTraits(.isHeader)
+        Text(content.title)
+            .font(.system(size: scopeIsSearch ? 24 : 34, weight: .bold))
+            .foregroundStyle(content.color)
+            .lineLimit(1)
+            .padding(.top, 6)
+            .padding(.bottom, 4)
+            .listRowInsets(Self.rowInsets)
+            .listRowSeparator(.hidden)
+            .selectionDisabled()
+            .accessibilityAddTraits(.isHeader)
     }
 
     private var scopeIsSearch: Bool {
@@ -187,17 +182,20 @@ struct ReminderListView: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(Color.accentColor)
         }
-        .font(.subheadline)
+        .font(.callout)
         .foregroundStyle(.secondary)
         .padding(.bottom, 4)
+        .listRowInsets(Self.rowInsets)
         .listRowSeparator(.hidden)
         .selectionDisabled()
     }
 
     private func rows(_ items: [ReminderItem], showsList: Bool) -> some View {
         ForEach(items) { item in
-            ReminderRow(item: item, showsList: showsList)
+            ReminderRow(item: item, showsList: showsList, omitsToday: scope == .smart(.today))
                 .tag(item.id)
+                .listRowInsets(Self.rowInsets)
+                .listRowSeparator(.hidden)
         }
     }
 
@@ -212,7 +210,9 @@ struct ReminderListView: View {
                 .onExitCommand { cancelNewReminder() }
                 .accessibilityLabel("New Reminder")
         }
-        .padding(.vertical, 5)
+        .padding(.vertical, 7)
+        .listRowInsets(Self.rowInsets)
+        .listRowSeparator(.hidden)
         .selectionDisabled()
         .id("new-reminder")
     }

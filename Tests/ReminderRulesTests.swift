@@ -124,8 +124,10 @@ struct ReminderRulesTests {
         expect(ReminderRules.sameValue(extra, day(14, 9)), "\(tag): comparison ignores extra components")
         expect(ReminderRules.sameValue(day(14), day(14, 0)), "\(tag): date-only matches midnight, as EventKit stores it")
         expect(!ReminderRules.sameValue(day(14), day(14, 9)), "\(tag): date-only differs from a daytime value")
-        expect(ReminderRules.normalizedStart(day(14, 0)) == day(14), "\(tag): a midnight start reads as date-only")
-        expect(ReminderRules.normalizedStart(day(14, 9)) == day(14, 9), "\(tag): other start times stay")
+        expect(ReminderRules.normalizedStart(day(13, 0), due: day(14)) == day(13), "\(tag): a midnight start reads as date-only")
+        expect(ReminderRules.normalizedStart(day(13, 9), due: day(14)) == day(13, 9), "\(tag): other start times stay")
+        expect(ReminderRules.normalizedStart(day(14, 19), due: day(14, 19)) == nil, "\(tag): a start equal to the due date counts as no start")
+        expect(ReminderRules.normalizedStart(day(14, 0), due: day(14)) == nil, "\(tag): the implicit midnight start of a date-only due counts as no start")
         let built = ReminderRules.components(for: at(14, 9, 30), includesTime: true, timeZone: zone, calendar: calendar)
         expect(built.hour == 9 && built.minute == 30 && built.timeZone == zone, "\(tag): building timed components")
         let builtDay = ReminderRules.components(for: at(14, 9, 30), includesTime: false, timeZone: nil, calendar: calendar)
@@ -148,8 +150,13 @@ struct ReminderRulesTests {
         expect(text(ReminderSchedule(due: day(14))) == "Today", "\(tag): date-only due today")
         expect(text(ReminderSchedule(due: day(15, 18))) == "Tomorrow, 6:00 PM", "\(tag): timed due tomorrow")
         expect(text(ReminderSchedule(start: day(14, 9), due: day(14, 18))) == "Today, 9:00 AM – 6:00 PM", "\(tag): same-day range")
-        expect(text(ReminderSchedule(start: day(12), due: day(16))) == "Sat, Dec 12 – Wed, Dec 16", "\(tag): multi-day range")
-        expect(text(ReminderSchedule(start: day(16))) == "Starts Wed, Dec 16", "\(tag): start only")
+        expect(text(ReminderSchedule(start: day(12), due: day(16))) == "12/12/26 – 12/16/26", "\(tag): multi-day range")
+        expect(text(ReminderSchedule(start: day(16))) == "Starts 12/16/26", "\(tag): start only")
         expect(text(ReminderSchedule()) == nil, "\(tag): no dates")
+        var todayList = formatter
+        todayList.omitToday = true
+        expect(todayList.describe(ReminderSchedule(start: day(14, 9), due: day(14, 18)), now: now)?
+            .replacingOccurrences(of: "\u{202F}", with: " ") == "9:00 AM – 6:00 PM", "\(tag): Today list shows only times")
+        expect(todayList.describe(ReminderSchedule(due: day(14)), now: now) == nil, "\(tag): Today list hides an all-day date")
     }
 }

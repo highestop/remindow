@@ -4,6 +4,8 @@ import SwiftUI
 struct ReminderRow: View {
     let item: ReminderItem
     let showsList: Bool
+    /// In the Today list, dates show only their times.
+    var omitsToday = false
 
     @EnvironmentObject private var store: ReminderStore
     @EnvironmentObject private var model: WindowModel
@@ -13,9 +15,10 @@ struct ReminderRow: View {
     @ViewState private var isHovering = false
     @FocusState private var titleFocused: Bool
 
-    init(item: ReminderItem, showsList: Bool) {
+    init(item: ReminderItem, showsList: Bool, omitsToday: Bool = false) {
         self.item = item
         self.showsList = showsList
+        self.omitsToday = omitsToday
         _title = ViewState(initialValue: item.title)
     }
 
@@ -51,13 +54,13 @@ struct ReminderRow: View {
                 }
                 if let notes = item.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
                     Text(notes)
-                        .font(.subheadline)
+                        .font(.callout)
                         .foregroundStyle(.secondary)
                         .lineLimit(3)
                 }
                 if let url = item.url {
                     Link(url.host() ?? url.absoluteString, destination: url)
-                        .font(.subheadline)
+                        .font(.callout)
                         .lineLimit(1)
                 }
                 detailLine(list: list)
@@ -65,10 +68,16 @@ struct ReminderRow: View {
 
             Spacer(minLength: 4)
 
+            // The popover hangs off the ⓘ button, as in the system app.
             infoButton
                 .opacity(showsInfoButton ? 1 : 0)
+                .popover(isPresented: infoBinding, arrowEdge: .trailing) {
+                    ReminderInfoView(item: item)
+                        .environmentObject(store)
+                        .environmentObject(model)
+                }
         }
-        .padding(.vertical, 5)
+        .padding(.vertical, 7)
         .contentShape(Rectangle())
         .onHover { isHovering = $0 }
         .onChange(of: titleFocused) {
@@ -77,40 +86,40 @@ struct ReminderRow: View {
         .onChange(of: item.title) {
             if !titleFocused { title = item.title }
         }
-        .popover(isPresented: infoBinding, arrowEdge: .trailing) {
-            ReminderInfoView(item: item)
-                .environmentObject(store)
-                .environmentObject(model)
-        }
     }
 
     // MARK: Parts
 
     @ViewBuilder
     private func detailLine(list: ReminderList?) -> some View {
-        let dateText = ReminderDateText(calendar: store.calendar).describe(item.schedule, now: store.now)
+        let dateText = ReminderDateText(calendar: store.calendar, omitToday: omitsToday).describe(item.schedule, now: store.now)
         let isOverdue = !item.isCompleted && store.phase(of: item) == .overdue
+        let dateColor = isOverdue ? Color.red : Color.secondary
+        // Same order as the system app: list name, date, then repeat.
         if dateText != nil || item.isRecurring || (showsList && list != nil) {
-            HStack(spacing: 4) {
-                if let dateText {
-                    Text(dateText)
-                        .foregroundStyle(isOverdue ? Color.red : Color.secondary)
-                }
-                if item.isRecurring {
-                    Image(systemName: "repeat")
-                        .imageScale(.small)
-                        .foregroundStyle(isOverdue ? Color.red : Color.secondary)
-                        .accessibilityLabel("Repeats")
-                }
+            HStack(spacing: 6) {
                 if showsList, let list {
-                    if dateText != nil || item.isRecurring {
-                        Text("·").foregroundStyle(.tertiary)
-                    }
                     Text(list.title)
                         .foregroundStyle(.secondary)
                 }
+                if let dateText {
+                    Text(dateText)
+                        .foregroundStyle(dateColor)
+                }
+                if item.isRecurring {
+                    HStack(spacing: 3) {
+                        Image(systemName: "repeat")
+                            .imageScale(.small)
+                        if let label = item.repeatLabel {
+                            Text(label)
+                        }
+                    }
+                    .foregroundStyle(dateColor)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(item.repeatLabel ?? String(localized: "Repeats"))
+                }
             }
-            .font(.subheadline)
+            .font(.callout)
             .lineLimit(1)
         }
     }

@@ -91,3 +91,10 @@
 "This list can’t be changed." = "这个列表无法更改。";
 "Reminders can only move between lists in the same account." = "提醒事项只能在同一账户的列表之间移动。";
 "No account is available for new lists." = "没有可用于新建列表的账户。";
+
+/* Repeat */
+"Daily" = "每天";
+"Weekly" = "每周";
+"Monthly" = "每月";
+"Yearly" = "每年";
+"Custom" = "自定";

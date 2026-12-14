@@ -198,13 +198,22 @@ struct ScheduleFieldRows: View {
             Label(title, systemImage: symbol)
         }
         if field.isOn {
-            DatePicker("Date", selection: $field.date, displayedComponents: .date)
+            // The toggle rows carry the labels, so the pickers sit alone on the trailing side.
+            pickerRow(.date, label: "Date")
             Toggle(isOn: hasTime) {
                 Label("Time", systemImage: "clock")
             }
             if field.hasTime {
-                DatePicker("Time", selection: $field.date, displayedComponents: .hourAndMinute)
+                pickerRow(.hourAndMinute, label: "Time")
             }
+        }
+    }
+
+    private func pickerRow(_ components: DatePickerComponents, label: LocalizedStringKey) -> some View {
+        HStack {
+            Spacer()
+            DatePicker(label, selection: $field.date, displayedComponents: components)
+                .labelsHidden()
         }
     }
 

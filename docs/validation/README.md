@@ -1,22 +1,30 @@
 # Validation records
 
-## 1.0.0 (23), in progress
+## 1.0.0 (23)
 
-Environment: Mac mini, macOS 27.2.1, Command Line Tools with Swift 6.4.2. The Reminders data on this Mac uses only a local (On My Mac) account.
+Environment: Mac mini, macOS 27.2.1, Command Line Tools with Swift 6.4.2, Asia/Shanghai. The Reminders data on this Mac uses only a local (On My Mac) account. Screenshots use the Debug design fixture (lists `Work` and `Personal`), which was removed afterward.
 
 | Case | Result |
 | --- | --- |
-| `A-RULES` | 102 of 102 assertions pass in Asia/Shanghai and America/Los_Angeles |
-| `A-EK-*`, `A-EK-RULES` | 16 of 16 integration checks pass, temporary lists cleaned |
-| `A-UI-*` | Pending |
-| `A-SYNC` | Pending. Needs an iCloud Reminders account; this Mac has only a local account |
-| Release install | Pending |
+| `A-RULES` | 110 of 110 assertions pass in Asia/Shanghai and America/Los_Angeles |
+| `A-EK-*`, `A-EK-RULES` | 15 of 15 integration checks pass, temporary lists cleaned |
+| `A-UI-SIDEBAR`, `A-UI-VIEWS` | Checked against system Reminders with the same fixture: every smart list, a list, light and dark appearance, active and inactive window |
+| `A-UI-EDIT` | Info popover opens with `⌘I` and shows the stored fields. Inline entry, title editing, context menu, and search were not driven by automation in this round |
+| `A-SYNC` | Not verified. Needs an iCloud Reminders account; this Mac has only a local account |
+| Release | Installed at `~/Applications/Apple Event Reminder.app`, version `1.0.0 (23)`, `arm64` and `x86_64`, signature verified, launched and showed the fixture data |
+
+| System Reminders | This app, Today | This app, list (dark) |
+| --- | --- | --- |
+| ![System Reminders Today](native-today.jpg) | ![Today](today-light.jpg) | ![Work list in dark appearance](list-dark.jpg) |
+
+[Work list in light appearance](list-light.jpg)
 
 ## EventKit observations
 
+- A reminder saved with only a due date reads back with a start: midnight of the due day for a date-only due, the due time itself for a timed due.
 - A date-only start saved next to a timed due date reads back as midnight with a time.
-- A reminder saved with only a due date reads back with a start at midnight of the due day.
 - Timed components read back without a time zone on the local account.
 - Moving a reminder between lists in the same account keeps its identifier.
+- `calendars(for:)` returns lists in the same order as the system sidebar.
 
-The app reads a midnight start as date-only, which keeps the same moment and status.
+The app reads a start equal to the due date as no start, and a midnight start as date-only. Both keep the same moment and status.

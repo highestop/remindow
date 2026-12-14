@@ -4,10 +4,13 @@ import Foundation
 struct ReminderDateText {
     var calendar: Calendar
     var locale: Locale
+    /// Drops the word Today, as the system Today list does, leaving only times.
+    var omitToday = false
 
-    init(calendar: Calendar = .current, locale: Locale = .current) {
+    init(calendar: Calendar = .current, locale: Locale = .current, omitToday: Bool = false) {
         self.calendar = calendar
         self.locale = locale
+        self.omitToday = omitToday
     }
 
     /// Examples in English: `Today`, `Tomorrow, 18:00`, `Today, 09:00 – 18:00`, `Dec 12 – Fri, Dec 18`.
@@ -19,7 +22,8 @@ struct ReminderDateText {
         case (nil, nil):
             return nil
         case let (nil, due?):
-            return label(due, now: now)
+            let text = label(due, now: now)
+            return text.isEmpty ? nil : text
         case let (start?, nil):
             return String(localized: "Starts \(label(start, now: now))")
         case let (start?, due?):
@@ -35,7 +39,7 @@ struct ReminderDateText {
             case (false, true):
                 return join(day, timeText(due.date))
             case (false, false):
-                return day
+                return day.isEmpty ? nil : day
             }
         }
     }
@@ -57,7 +61,7 @@ struct ReminderDateText {
 
     /// Joins a day and a time, such as `Today, 6:00 PM` or `今天 18:00`.
     private func join(_ day: String, _ time: String) -> String {
-        String(localized: "\(day), \(time)")
+        day.isEmpty ? time : String(localized: "\(day), \(time)")
     }
 
     /// `Today`, `Tomorrow`, and `Yesterday` for nearby days, otherwise a short date.
@@ -67,14 +71,15 @@ struct ReminderDateText {
         let offset = calendar.dateComponents([.day], from: today, to: day).day ?? 0
         // Relative names come from `now`, not the system clock, so they stay correct in tests and after midnight.
         switch offset {
-        case 0: return String(localized: "Today")
+        case 0: return omitToday ? "" : String(localized: "Today")
         case 1: return String(localized: "Tomorrow")
         case -1: return String(localized: "Yesterday")
         default: break
         }
+        // Other days use the short numeric date of the user's region, as the system app does.
         let formatter = makeFormatter()
-        let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: now)
-        formatter.setLocalizedDateFormatFromTemplate(sameYear ? "EEEMMMd" : "yMMMd")
+        formatter.dateStyle = .short
+        formatter.timeStyle = .none
         return formatter.string(from: date)
     }
 

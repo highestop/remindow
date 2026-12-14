@@ -8,9 +8,14 @@ import EventKit
 /// - `--design-fixture <manifest>`: creates two lists with sample reminders for screenshots.
 /// - `--remove-design-fixture <manifest>`: removes only the lists recorded in the manifest.
 /// - `--survey <report>`: read-only, aggregate counts of how existing reminders use dates and alarms.
+/// - `--appearance dark|light`: forces an appearance for screenshots.
 enum DebugTasks {
     static func runIfRequested() {
         let arguments = CommandLine.arguments
+        // `--appearance dark|light` forces an appearance for screenshots without changing the system setting.
+        if let index = arguments.firstIndex(of: "--appearance"), arguments.indices.contains(index + 1) {
+            NSApp.appearance = NSAppearance(named: arguments[index + 1] == "dark" ? .darkAqua : .aqua)
+        }
         let tasks: [(String, (URL) -> [String: Any])] = [
             ("--integration-check", { IntegrationCheck().run(report: $0) }),
             ("--design-fixture", { DesignFixture.create(manifest: $0) }),

@@ -148,6 +148,7 @@ final class ReminderStore: ObservableObject {
 
     private func makeLists() -> [ReminderList] {
         let defaultSourceID = eventStore.defaultCalendarForNewReminders()?.source?.sourceIdentifier
+        // `sorted` is stable, so lists keep the order EventKit returns within each account.
         return eventStore.calendars(for: .reminder)
             .map { calendar in
                 ReminderList(
@@ -163,10 +164,7 @@ final class ReminderStore: ObservableObject {
                 let leftDefault = lhs.sourceID == defaultSourceID
                 let rightDefault = rhs.sourceID == defaultSourceID
                 if leftDefault != rightDefault { return leftDefault }
-                if lhs.sourceTitle != rhs.sourceTitle {
-                    return lhs.sourceTitle.localizedStandardCompare(rhs.sourceTitle) == .orderedAscending
-                }
-                return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
+                return lhs.sourceTitle.localizedStandardCompare(rhs.sourceTitle) == .orderedAscending
             }
     }
 
@@ -177,13 +175,32 @@ final class ReminderStore: ObservableObject {
             title: reminder.title ?? "",
             notes: reminder.notes,
             url: reminder.url,
-            schedule: ReminderSchedule(start: ReminderRules.normalizedStart(reminder.startDateComponents), due: reminder.dueDateComponents),
+            schedule: ReminderSchedule(
+                start: ReminderRules.normalizedStart(reminder.startDateComponents, due: reminder.dueDateComponents),
+                due: reminder.dueDateComponents
+            ),
             priority: reminder.priority,
             isCompleted: reminder.isCompleted,
             completionDate: reminder.completionDate,
             creationDate: reminder.creationDate,
-            isRecurring: reminder.hasRecurrenceRules
+            isRecurring: reminder.hasRecurrenceRules,
+            repeatLabel: repeatLabel(reminder.recurrenceRules?.first)
         )
+    }
+
+    /// The system app's short repeat names. Intervals other than one read as Custom.
+    static func repeatLabel(_ rule: EKRecurrenceRule?) -> String? {
+        guard let rule else { return nil }
+        guard rule.interval == 1, rule.daysOfTheWeek == nil, rule.daysOfTheMonth == nil else {
+            return String(localized: "Custom")
+        }
+        switch rule.frequency {
+        case .daily: return String(localized: "Daily")
+        case .weekly: return String(localized: "Weekly")
+        case .monthly: return String(localized: "Monthly")
+        case .yearly: return String(localized: "Yearly")
+        @unknown default: return String(localized: "Custom")
+        }
     }
 
     private func rebuildSpans() {
