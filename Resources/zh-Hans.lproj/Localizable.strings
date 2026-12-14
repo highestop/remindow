@@ -9,6 +9,7 @@
 /* Sidebar */
 "My Lists" = "我的列表";
 "Add List" = "添加列表";
+"Toggle Sidebar" = "显示或隐藏边栏";
 "Show List Info" = "显示列表简介";
 "Search" = "搜索";
 

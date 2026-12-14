@@ -12,10 +12,11 @@ struct SidebarView: View {
     var body: some View {
         List(selection: listSelection) {
             if store.access == .granted {
-                // Default row insets, as for list rows, so tile edges line up with list icons and counts.
+                // The sidebar draws a selected list row 6 points wider than the row content on each
+                // side, so the tiles extend by the same amount to match the list rows' width.
                 SmartListColumn()
-                    .padding(.top, 4)
-                    .padding(.bottom, 8)
+                    .padding(.horizontal, -6)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 10, trailing: 0))
                     .listRowSeparator(.hidden)
                     .selectionDisabled()
 
@@ -31,17 +32,6 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
-        .toolbar {
-            ToolbarItem {
-                Button {
-                    model.listEditor = .new
-                } label: {
-                    Label("Add List", systemImage: "list.bullet.rectangle.portrait")
-                }
-                .help("Add List")
-                .disabled(store.access != .granted)
-            }
-        }
     }
 
     private var listSelection: Binding<String?> {
@@ -126,3 +116,4 @@ struct ListRow: View {
         .accessibilityElement(children: .combine)
     }
 }
+

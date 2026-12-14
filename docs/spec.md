@@ -2,7 +2,7 @@
 
 Approved revision: `R3` (2026-12-14). It replaces every earlier requirement.
 
-- `R3`: smart lists are one column of one-row tiles; the sidebar resizes freely above a minimum width (`D7`, `S1`, `S15`). Replaces `R2`, which had fixed compact and wide widths.
+- `R3`: smart lists are one column of one-row tiles as wide as the list rows; the sidebar resizes freely above a minimum width; the sidebar buttons sit in the detail toolbar (`D7`, `S1`, `S15`). Replaces `R2`, which had fixed compact and wide widths.
 - `R1`: first approved version.
 
 ## Goal
@@ -21,7 +21,7 @@ Approved revision: `R3` (2026-12-14). It replaces every earlier requirement.
 | `D4` | Platform is macOS only, minimum macOS 26. |
 | `D5` | The first version matches system Reminders as closely as possible. No calendar view, menu bar item, Dock badge, or export. JSON export may come later. |
 | `D6` | The interface language follows the system: English and Simplified Chinese. |
-| `D7` | The sidebar follows system Reminders with one deliberate difference: smart lists are one column of tiles, each a single row with glyph, title, and count, instead of a two-column grid. |
+| `D7` | The sidebar follows system Reminders with two deliberate differences: smart lists are one column of tiles, each a single row with glyph, title, and count, instead of a two-column grid; and the sidebar toggle and Add List sit at the leading edge of the detail toolbar instead of above the sidebar, so showing the sidebar never rearranges the toolbar. |
 
 ## Status rules
 
@@ -53,8 +53,8 @@ Status uses the exact current time and updates every minute.
 
 | ID | Scenario |
 | --- | --- |
-| `S1` | The sidebar shows five smart-list tiles in one column, then the lists grouped by account. Tiles have one height and one layout: glyph, title, and count (Completed has no count). Tile edges line up with the list icons and counts below them. |
-| `S15` | The sidebar resizes freely between 220 and 360 points. 220 points still shows a whole tile with the longest title and a three-digit count, with room to spare. Hiding and showing it uses the system sidebar button and animation. |
+| `S1` | The sidebar shows five smart-list tiles in one column, then the lists grouped by account. Tiles have one height and one layout: glyph, title, and count (Completed has no count). Tiles are exactly as wide as a selected list row. |
+| `S15` | The sidebar resizes freely between 220 and 360 points. 220 points still shows a whole tile with the longest title and a three-digit count, with room to spare. The toggle button hides and shows it with the system animation, which stays smooth in narrow windows. |
 | `S2` | Selecting a smart list shows its reminders with a large colored title, count, date line, and list name. |
 | `S3` | Selecting a list shows its incomplete reminders, a completed count with Clear and Show/Hide, and supports adding reminders. |
 | `S4` | Clicking the completion circle completes or reopens a reminder; a just-completed reminder stays briefly before leaving the view. Undo with `⌘Z`. |

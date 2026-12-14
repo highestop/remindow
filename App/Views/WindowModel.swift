@@ -52,6 +52,8 @@ final class WindowModel: ObservableObject {
     @Published var selectedReminderIDs: Set<String> = []
     @Published var infoReminderID: String?
     @Published var listEditor: ListEditorTarget?
+    /// The window showing this model, so window-level actions reach it even when it isn't key.
+    weak var window: NSWindow?
     @Published var listPendingDeletion: ReminderList?
     @Published var listPendingClear: ReminderList?
     /// Incremented to ask the visible list to start a new reminder.

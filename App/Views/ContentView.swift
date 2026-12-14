@@ -16,12 +16,16 @@ struct ContentView: View {
     var body: some View {
         NavigationSplitView {
             SidebarView()
+                // The sidebar buttons live in the detail toolbar instead (see `sidebarButtons`).
+                .toolbar(removing: .sidebarToggle)
                 .navigationSplitViewColumnWidth(min: SidebarView.minimumWidth, ideal: 240, max: 360)
         } detail: {
             detail
+                .toolbar { sidebarButtons }
         }
         .searchable(text: $model.searchText, placement: .toolbar, prompt: Text("Search"))
         .searchFocused($searchFocused)
+        .background(WindowReader { model.window = $0 })
         .environmentObject(model)
         .focusedSceneObject(model)
         .onAppear {
@@ -83,6 +87,46 @@ struct ContentView: View {
         }
     }
 
+    /// Sidebar toggle and Add List, kept at the leading edge of the detail toolbar. In the sidebar's own
+    /// toolbar area they would move between the two areas while the sidebar shows, and in narrow windows
+    /// the toolbar would push them into its overflow menu and shrink the search field mid-animation,
+    /// which drops frames. Here they stay put and the system animation runs on its own.
+    @ToolbarContentBuilder
+    private var sidebarButtons: some ToolbarContent {
+        ToolbarItemGroup(placement: .navigation) {
+            Button {
+                toggleSidebar()
+            } label: {
+                Label("Toggle Sidebar", systemImage: "sidebar.left")
+            }
+            .help("Toggle Sidebar")
+            Button {
+                model.listEditor = .new
+            } label: {
+                Label("Add List", systemImage: "list.bullet.rectangle.portrait")
+            }
+            .help("Add List")
+            .disabled(store.access != .granted)
+        }
+    }
+
+    /// Runs the system sidebar animation on this window's split view.
+    private func toggleSidebar() {
+        if let controller = model.window?.contentView.flatMap(Self.splitViewController(in:)) {
+            controller.toggleSidebar(nil)
+        } else {
+            NSApp.sendAction(#selector(NSSplitViewController.toggleSidebar(_:)), to: nil, from: nil)
+        }
+    }
+
+    private static func splitViewController(in view: NSView) -> NSSplitViewController? {
+        if let split = view as? NSSplitView, let controller = split.delegate as? NSSplitViewController { return controller }
+        for child in view.subviews {
+            if let found = splitViewController(in: child) { return found }
+        }
+        return nil
+    }
+
     @ViewBuilder
     private var detail: some View {
         switch store.access {
@@ -130,6 +174,29 @@ struct AccessDeniedView: View {
                     NSWorkspace.shared.open(url)
                 }
             }
+        }
+    }
+}
+
+
+/// Reports the window that hosts the view.
+struct WindowReader: NSViewRepresentable {
+    let onWindow: (NSWindow?) -> Void
+
+    func makeNSView(context: Context) -> ReaderView { ReaderView(onWindow: onWindow) }
+    func updateNSView(_ nsView: ReaderView, context: Context) {}
+
+    final class ReaderView: NSView {
+        let onWindow: (NSWindow?) -> Void
+        init(onWindow: @escaping (NSWindow?) -> Void) {
+            self.onWindow = onWindow
+            super.init(frame: .zero)
+        }
+        required init?(coder: NSCoder) { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            onWindow(window)
         }
     }
 }
