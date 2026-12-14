@@ -2,6 +2,20 @@ import AppKit
 import Combine
 import SwiftUI
 
+/// Keep AppKit's sidebar toggle and animation, but give the divider no drag target.
+private final class MainSplitViewController: NSSplitViewController {
+    override func splitView(_ splitView: NSSplitView, effectiveRect proposed: NSRect,
+                            forDrawnRect drawn: NSRect, ofDividerAt index: Int) -> NSRect {
+        _ = super.splitView(splitView, effectiveRect: proposed, forDrawnRect: drawn, ofDividerAt: index)
+        return .zero
+    }
+
+    override func splitView(_ splitView: NSSplitView, additionalEffectiveRectOfDividerAt index: Int) -> NSRect {
+        _ = super.splitView(splitView, additionalEffectiveRectOfDividerAt: index)
+        return .zero
+    }
+}
+
 /// Pure AppKit window controller with native `NSSplitViewController` and `NSToolbar`,
 /// matching system Reminders' structure and keeping sidebar hide/show animations locked at 60 fps.
 final class MainWindowController: NSWindowController, NSToolbarDelegate, NSSearchFieldDelegate, NSWindowDelegate {
@@ -13,7 +27,7 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSSearc
 
     let store: ReminderStore
     let model: WindowModel
-    let splitViewController = NSSplitViewController()
+    private let splitViewController = MainSplitViewController()
 
     private let sidebarVC: SidebarViewController
     private let detailHostingVC: NSHostingController<DetailContainerView>
@@ -50,9 +64,10 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSSearc
         window.delegate = self
 
         let sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebarVC)
-        sidebarItem.minimumThickness = SidebarViewController.minimumWidth
-        sidebarItem.maximumThickness = SidebarViewController.maximumWidth
-        sidebarItem.canCollapse = true
+        sidebarItem.minimumThickness = SidebarViewController.width
+        sidebarItem.maximumThickness = SidebarViewController.width
+        sidebarItem.canCollapseFromWindowResize = false
+        sidebarItem.isSpringLoaded = false
         sidebarItem.allowsFullHeightLayout = true
 
         let detailItem = NSSplitViewItem(viewController: detailHostingVC)
@@ -240,6 +255,7 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSSearc
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         [
+            .flexibleSpace,
             Self.addListItemID,
             .toggleSidebar,
             .sidebarTrackingSeparator,

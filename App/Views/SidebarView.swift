@@ -4,11 +4,7 @@ import Combine
 /// Pure AppKit sidebar (`NSTableView` with `.sourceList` style) for locked 60 fps hide/show animation
 /// and native Reminders typography, selection pills, and right-click context menus.
 final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTableViewDelegate, NSMenuDelegate {
-    /// Narrowest sidebar that still shows a whole tile (glyph, the longest title, a three-digit count)
-    /// with some room to spare. Narrower drags collapse the sidebar, as in the system app.
-    static let minimumWidth: CGFloat = 220
-    static let idealWidth: CGFloat = 240
-    static let maximumWidth: CGFloat = 360
+    static let width: CGFloat = 220
 
     private let store: ReminderStore
     private let model: WindowModel
@@ -37,7 +33,7 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
     required init?(coder: NSCoder) { nil }
 
     override func loadView() {
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: Self.idealWidth, height: 600))
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: Self.width, height: 600))
 
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         scrollView.drawsBackground = false
@@ -58,8 +54,11 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
         tableView.rowSizeStyle = .custom
         tableView.dataSource = self
         tableView.delegate = self
+        tableView.target = self
+        tableView.doubleAction = #selector(showListInfo(_:))
 
         contextMenu.delegate = self
+        contextMenu.autoenablesItems = false
         tableView.menu = contextMenu
 
         tilesCell.configure(onSelect: { [weak self] smartList in
@@ -223,10 +222,11 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
     }
 
     func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
-        if case .smartTiles = rows[row] {
-            return UnclippedTableRowView()
+        switch rows[row] {
+        case .smartTiles: return UnclippedTableRowView()
+        case .list: return SidebarListRowView()
+        case .header: return nil
         }
-        return nil
     }
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
@@ -258,12 +258,17 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
         }
     }
 
-    // MARK: Context menu
+    // MARK: List actions
+
+    private var clickedList: ReminderList? {
+        let row = tableView.clickedRow
+        guard rows.indices.contains(row), case let .list(list) = rows[row] else { return nil }
+        return list
+    }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        let clickedRow = tableView.clickedRow
-        guard rows.indices.contains(clickedRow), case let .list(list) = rows[clickedRow] else { return }
+        guard let list = clickedList else { return }
 
         let infoItem = NSMenuItem(
             title: String(localized: "Show List Info"),
@@ -288,8 +293,9 @@ final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTa
         menu.addItem(deleteItem)
     }
 
-    @objc private func showListInfo(_ sender: NSMenuItem) {
-        guard let list = sender.representedObject as? ReminderList else { return }
+    @objc private func showListInfo(_ sender: AnyObject) {
+        let list = sender === tableView ? clickedList : (sender as? NSMenuItem)?.representedObject as? ReminderList
+        guard let list, list.isWritable else { return }
         model.listEditor = .edit(list.id)
     }
 
@@ -315,7 +321,15 @@ private final class UnclippedTableRowView: NSTableRowView {
     required init?(coder: NSCoder) { nil }
 }
 
-/// Hosts the five single-column smart-list tiles aligned to the exact `.sourceList` selection pill width.
+/// Keep the system source-list selection neutral even while the table has focus.
+private final class SidebarListRowView: NSTableRowView {
+    override var isEmphasized: Bool {
+        get { false }
+        set { super.isEmphasized = false }
+    }
+}
+
+/// Hosts the single-column smart-list tiles aligned to the exact `.sourceList` selection pill width.
 private final class SmartListContainerCellView: NSTableCellView {
     static let topInset: CGFloat = 6
     static let bottomInset: CGFloat = 12

@@ -12,7 +12,7 @@ struct ListEditorView: View {
 
     @ViewState private var name = ""
     @ViewState private var colorIndex: Int? = 5
-    @ViewState private var originalColor: CGColor?
+    @ViewState private var originalColorIndex: Int?
     @FocusState private var nameFocused: Bool
 
     var body: some View {
@@ -39,7 +39,7 @@ struct ListEditorView: View {
                         .font(.system(size: 13, weight: .regular))
                         .gridColumnAlignment(.trailing)
                     HStack(spacing: 8) {
-                        ForEach(ListPalette.colors.indices, id: \.self) { index in
+                        ForEach(ListPalette.swatches.indices, id: \.self) { index in
                             colorSwatch(index)
                         }
                     }
@@ -81,7 +81,7 @@ struct ListEditorView: View {
     }
 
     private func colorSwatch(_ index: Int) -> some View {
-        let color = Color(nsColor: ListPalette.colors[index])
+        let color = Color(nsColor: ListPalette.swatches[index].color)
         let isSelected = colorIndex == index
         return Button {
             colorIndex = index
@@ -103,15 +103,15 @@ struct ListEditorView: View {
             .contentShape(Circle().inset(by: -3))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(ListPalette.names[index]))
+        .accessibilityLabel(Text(ListPalette.swatches[index].name))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func load() {
         if case let .edit(id) = target, let list = store.list(id) {
             name = list.title
-            originalColor = list.color
-            colorIndex = ListPalette.index(matching: list.color)
+            originalColorIndex = ListPalette.swatches.firstIndex { $0.color == list.color }
+            colorIndex = originalColorIndex
         }
         DispatchQueue.main.async {
             nameFocused = true
@@ -120,15 +120,14 @@ struct ListEditorView: View {
 
     private func save() {
         guard !trimmedName.isEmpty else { return }
-        let color = colorIndex.map { ListPalette.cgColor(ListPalette.colors[$0]) } ?? originalColor
-            ?? ListPalette.cgColor(RemindersPalette.blue)
+        let color = colorIndex.map { ListPalette.cgColor(ListPalette.swatches[$0].color) }
         switch target {
         case .new:
-            if let id = store.createList(title: trimmedName, color: color) {
+            if let color, let id = store.createList(title: trimmedName, color: color) {
                 model.selection = .list(id)
             }
         case let .edit(id):
-            store.updateList(id, title: trimmedName, color: color)
+            store.updateList(id, title: trimmedName, color: colorIndex == originalColorIndex ? nil : color)
         }
         dismiss()
     }

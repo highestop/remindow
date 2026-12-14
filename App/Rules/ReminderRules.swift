@@ -6,8 +6,8 @@ enum SmartList: String, CaseIterable, Identifiable, Hashable {
     case inProgress
     case upcoming
     case overdue
-    case all
     case completed
+    case all
 
     var id: String { rawValue }
 }

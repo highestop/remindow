@@ -175,9 +175,16 @@ struct ReminderListView: View {
 
     // MARK: Parts
 
-    static let horizontalPadding: CGFloat = 20
-    /// Aligns hairline separators with the start of reminder titles (20 margin + 17 circle + 10 gap).
-    static let separatorLeadingInset: CGFloat = 47
+    private static let horizontalPadding: CGFloat = 16
+    static let rowInset: CGFloat = 18
+    static let rowSpacing: CGFloat = 11
+
+    static var rowDivider: some View {
+        Divider()
+            .opacity(0.5)
+            .padding(.leading, rowInset + 17 + rowSpacing)
+            .padding(.trailing, horizontalPadding)
+    }
 
     /// Large rounded colored header, matching system Reminders (`34pt Bold Rounded`).
     private func header(_ content: Content) -> some View {
@@ -248,7 +255,7 @@ struct ReminderListView: View {
 
     private func newReminderRow(color: Color) -> some View {
         VStack(spacing: 0) {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: Self.rowSpacing) {
                 CompletionButton(isCompleted: false, color: color, isEnabled: false) {}
                     .padding(.top, 1)
                 VStack(alignment: .leading, spacing: 2) {
@@ -268,15 +275,10 @@ struct ReminderListView: View {
                         .onExitCommand { cancelNewReminder() }
                 }
             }
-            .padding(.horizontal, Self.horizontalPadding)
+            .padding(.horizontal, Self.rowInset)
             .padding(.vertical, 8)
-            .background(Color(nsColor: model.isWindowKey ? RemindersPalette.focusedRowSelection : RemindersPalette.unfocusedRowSelection))
 
-            Rectangle()
-                .fill(Color.primary.opacity(0.08))
-                .frame(height: 1)
-                .padding(.leading, Self.separatorLeadingInset)
-                .padding(.trailing, Self.horizontalPadding)
+            Self.rowDivider
         }
         .id("new-reminder")
     }

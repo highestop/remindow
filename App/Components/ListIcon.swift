@@ -1,5 +1,4 @@
 import AppKit
-import QuartzCore
 import SwiftUI
 
 /// A list's colored circle with the list glyph, as in the system sidebar.
@@ -9,7 +8,7 @@ struct ListIcon: View {
 
     var body: some View {
         Circle()
-            .fill(color.gradient)
+            .fill(color)
             .frame(width: size, height: size)
             .overlay {
                 Image(systemName: "list.bullet")
@@ -22,7 +21,6 @@ struct ListIcon: View {
 
 /// AppKit counterpart of `ListIcon` for zero-overhead sidebar rows.
 final class ListIconView: NSView {
-    private let gradientLayer = CAGradientLayer()
     private let glyphView = NSImageView()
     private var badgeColor: NSColor = RemindersPalette.blue
 
@@ -33,10 +31,7 @@ final class ListIconView: NSView {
         widthAnchor.constraint(equalToConstant: size).isActive = true
         heightAnchor.constraint(equalToConstant: size).isActive = true
 
-        gradientLayer.startPoint = CGPoint(x: 0.5, y: 1.0)
-        gradientLayer.endPoint = CGPoint(x: 0.5, y: 0.0)
-        gradientLayer.cornerRadius = size / 2
-        layer?.addSublayer(gradientLayer)
+        layer?.cornerRadius = size / 2
 
         let config = NSImage.SymbolConfiguration(pointSize: size * 0.46, weight: .bold)
         glyphView.image = NSImage(systemSymbolName: "list.bullet", accessibilityDescription: nil)?
@@ -52,58 +47,39 @@ final class ListIconView: NSView {
 
     required init?(coder: NSCoder) { nil }
 
-    override func layout() {
-        super.layout()
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        gradientLayer.frame = bounds
-        gradientLayer.cornerRadius = bounds.width / 2
-        CATransaction.commit()
-    }
-
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
-        applyColors()
+        applyColor()
     }
 
-    func update(color: CGColor) {
-        badgeColor = NSColor(cgColor: color) ?? RemindersPalette.blue
-        applyColors()
+    func update(color: NSColor) {
+        badgeColor = color
+        applyColor()
     }
 
-    private func applyColors() {
+    private func applyColor() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
-            let srgb = badgeColor.usingColorSpace(.sRGB) ?? badgeColor
-            let top = srgb.blended(withFraction: 0.14, of: .white) ?? srgb
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            gradientLayer.colors = [top.cgColor, srgb.cgColor]
-            CATransaction.commit()
+            layer?.backgroundColor = badgeColor.cgColor
         }
     }
 }
 
-/// The twelve list colors offered when creating or editing a list, matching `RemindersUICore`.
+/// Display and storage colors are distinct. EventKit can return a system color
+/// for a preset even when Reminders draws it with a different adaptive tint.
 enum ListPalette {
-    static let colors: [NSColor] = [
-        RemindersPalette.red,
-        RemindersPalette.orange,
-        RemindersPalette.yellow,
-        RemindersPalette.green,
-        RemindersPalette.lightBlue,
-        RemindersPalette.blue,
-        RemindersPalette.indigo,
-        RemindersPalette.pink,
-        RemindersPalette.purple,
-        RemindersPalette.brown,
-        RemindersPalette.gray,
-        RemindersPalette.rose,
-    ]
-
-    static let names: [LocalizedStringKey] = [
-        "Red", "Orange", "Yellow", "Green",
-        "Light Blue", "Blue", "Indigo", "Pink",
-        "Purple", "Brown", "Gray", "Rose",
+    static let swatches: [(name: LocalizedStringKey, color: NSColor, system: NSColor?)] = [
+        ("Red", RemindersPalette.red, .systemRed),
+        ("Orange", RemindersPalette.orange, .systemOrange),
+        ("Yellow", RemindersPalette.yellow, .systemYellow),
+        ("Green", RemindersPalette.green, .systemGreen),
+        ("Light Blue", RemindersPalette.lightBlue, nil),
+        ("Blue", RemindersPalette.blue, .systemBlue),
+        ("Indigo", RemindersPalette.indigo, .systemIndigo),
+        ("Pink", RemindersPalette.pink, .systemPink),
+        ("Purple", RemindersPalette.purple, .systemPurple),
+        ("Brown", RemindersPalette.brown, .systemBrown),
+        ("Gray", RemindersPalette.gray, .systemGray),
+        ("Rose", RemindersPalette.rose, nil),
     ]
 
     static func cgColor(_ color: NSColor) -> CGColor {
@@ -114,25 +90,22 @@ enum ListPalette {
         return resolved.cgColor
     }
 
-    /// The palette index whose color is closest to `color`, if any is close enough to count as the same.
-    static func index(matching color: CGColor) -> Int? {
-        guard let target = NSColor(cgColor: color)?.usingColorSpace(.sRGB) else { return nil }
-        var best: (index: Int, distance: CGFloat)?
-        let light = NSAppearance(named: .aqua)
-        for (index, candidate) in colors.enumerated() {
-            var value: NSColor?
-            light?.performAsCurrentDrawingAppearance {
-                value = candidate.usingColorSpace(.sRGB)
-            }
-            guard let value else { continue }
-            let distance = abs(value.redComponent - target.redComponent)
-                + abs(value.greenComponent - target.greenComponent)
-                + abs(value.blueComponent - target.blueComponent)
-            if distance < (best?.distance ?? .greatestFiniteMagnitude) {
-                best = (index, distance)
-            }
+    private static let presets: [(stored: NSColor, display: NSColor)] = swatches.flatMap { swatch in
+        [swatch.color, swatch.system].compactMap { color in
+            guard let color, let stored = NSColor(cgColor: cgColor(color)) else { return nil }
+            return (stored, swatch.color)
         }
-        guard let best, best.distance < 0.22 else { return nil }
-        return best.index
+    }
+
+    static func displayColor(for color: CGColor) -> NSColor {
+        guard let original = NSColor(cgColor: color) else { return RemindersPalette.blue }
+        guard let rgb = original.usingColorSpace(.sRGB), rgb.alphaComponent == 1 else { return original }
+        // Allow for round-off when EventKit stores 8-bit components. Keep custom colors intact.
+        let tolerance: CGFloat = 2.0 / 255
+        return presets.first { preset in
+            abs(rgb.redComponent - preset.stored.redComponent) <= tolerance &&
+            abs(rgb.greenComponent - preset.stored.greenComponent) <= tolerance &&
+            abs(rgb.blueComponent - preset.stored.blueComponent) <= tolerance
+        }?.display ?? original
     }
 }

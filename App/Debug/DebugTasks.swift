@@ -83,8 +83,8 @@ enum DebugTasks {
 private final class IntegrationCheck {
     private var checks: [[String: Any]] = []
     private var lists: [String] = []
-    /// EventKit objects load fields lazily, so each read-back store must outlive the objects it returns.
-    private var readStores: [EKEventStore] = []
+    /// EventKit loads fields lazily. Keep the reader alive until the next check.
+    private let reader = EKEventStore()
     private let calendar = Calendar.current
 
     func run(report: URL) -> [String: Any] {
@@ -102,7 +102,7 @@ private final class IntegrationCheck {
         undo.groupsByEvent = false
 
         // 1. Lists
-        let listA = store.createList(title: "AER Check \(suffix) A", color: ListPalette.cgColor(.systemBlue))
+        let listA = store.createList(title: "AER Check \(suffix) A", color: ListPalette.cgColor(.systemPurple))
         let listB = store.createList(title: "AER Check \(suffix) B", color: ListPalette.cgColor(.systemOrange))
         lists = [listA, listB].compactMap { $0 }
         record("lists.create", listA != nil && listB != nil, "created \(lists.count) temporary lists")
@@ -237,6 +237,20 @@ private final class IntegrationCheck {
             record("rules.\(name)", actual == expected, "lists \(actual.map(\.rawValue).sorted()), start \(describe(item.schedule.start)), due \(describe(item.schedule.due))")
         }
 
+        // 10. A rename must preserve the raw color even when the UI adapts it.
+        reader.reset()
+        let originalColor = reader.calendar(withIdentifier: listA)?.cgColor
+        let renamedTitle = "AER Check \(suffix) renamed"
+        store.updateList(listA, title: renamedTitle, color: nil)
+        reader.reset()
+        let renamed = reader.calendar(withIdentifier: listA)
+        record(
+            "lists.rename.preservesColor",
+            renamed?.title == renamedTitle && originalColor != nil && renamed?.cgColor == originalColor
+                && store.list(listA)?.color == RemindersPalette.purple,
+            "renamed \(renamed?.title == renamedTitle), color preserved \(renamed?.cgColor == originalColor), purple \(store.list(listA)?.color == RemindersPalette.purple)"
+        )
+
         return finish(store)
     }
 
@@ -259,16 +273,11 @@ private final class IntegrationCheck {
         lhs.flatMap { ReminderRules.date(from: $0, calendar: calendar) } == rhs.flatMap { ReminderRules.date(from: $0, calendar: calendar) }
     }
 
-    private func readStore() -> EKEventStore {
-        let store = EKEventStore()
-        readStores.append(store)
-        return store
-    }
-
-    /// Reads a reminder back through a new store, so the result reflects what the system saved.
+    /// Clear the independent reader's cache before checking the last committed change.
     private func fresh(_ id: String?) -> EKReminder? {
         guard let id else { return nil }
-        return readStore().calendarItem(withIdentifier: id) as? EKReminder
+        reader.reset()
+        return reader.calendarItem(withIdentifier: id) as? EKReminder
     }
 
     private func record(_ id: String, _ passed: Bool, _ detail: String) {

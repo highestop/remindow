@@ -4,18 +4,18 @@ A Mac app that works like the system Reminders app, with a start and an end time
 
 ## Smart lists
 
-| List | Shows incomplete reminders that |
+| List | Shows reminders that |
 | --- | --- |
 | 📅 Today | start and end today |
 | 🕒 In Progress | have started and not yet ended |
 | 🗓️ Not Started | start later |
 | ❗ Overdue | have ended |
-| ✅ Completed | are completed |
+| ✅ Completed | are completed, most recent first |
+| 📥 All | are incomplete, including those without dates |
 
-- In Progress, Not Started, and Overdue never overlap. Today is a separate view of today's items.
+- Only Completed shows finished reminders. In Progress, Not Started, and Overdue never overlap. Today can include items from any of those three lists.
 - A reminder with only an end date starts at the beginning of that day. A date without a time lasts the whole day.
-- Lists sort by the earliest end, except Not Started (earliest start) and Completed (most recent first).
-- Reminders without dates appear only in their list.
+- Active smart lists sort by end date, start date, end time, then start time. Undated reminders appear last in All.
 
 See [the specification](docs/spec.md) for the exact rules.
 
@@ -25,7 +25,8 @@ See [the specification](docs/spec.md) for the exact rules.
 - Press `⌘N`, click `+`, or click below the last reminder to add one. Press Return to add the next one.
 - Click a title to rename it. Click ⓘ, double-click, or press `⌘I` to set notes, a URL, start and end dates and times, priority, and the list.
 - Right-click a reminder to move it to another list or delete it.
-- Add lists with the button next to the sidebar button. Right-click a list to rename, recolor, or delete it.
+- Use the buttons at the top right of the sidebar to add a list or toggle the sidebar. You can also press `⌥⌘S` to hide or show it.
+- Double-click a list to rename it or choose a color. Right-click it to access these options or delete it.
 - Press `⌘F` to search all lists. Press `⇧⌘H` to show or hide completed reminders in a list.
 
 ## Your data

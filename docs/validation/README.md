@@ -1,5 +1,18 @@
 # Validation records
 
+## 1.0.0 (29)
+
+Revision `R6` on macOS 27.2.1, based on `8ce59f9`.
+
+| Check | Result |
+| --- | --- |
+| Rules | All 119 assertions passed, including the sidebar order. |
+| Sidebar components | `Tests/SidebarTests.swift` passed for counts of 0, 2, and 123, hit testing, accessibility labels, preset and custom colors, and purple in light and dark appearances. |
+| Sidebar width | The Debug probe hid and showed the sidebar twice at window widths of 680 and 1000 points. At both widths, requests for 200, 1000, and 240 points all yielded 220 points. Only the leading flexible space disappeared during collapse. The buttons remained visible. |
+| Interaction | Checked dragging in both directions, the toolbar toggle, `⌥⌘S`, tile clicks, list double-click, the context menu, neutral row selection, and the list-colored ⓘ button. Checked light and dark appearances and inactive windows. |
+| EventKit | All 16 checks passed in two consecutive runs with an independent reader reset before each read. This resolved missing readbacks in earlier runs. Renaming preserved the stored color. All temporary lists were removed. |
+| Release | Installed and launched `1.0.0 (29)` from `~/Applications`. The signed universal app matched the build. File size totals changed from 1,887,107 to 1,887,443 bytes, and the executable from 1,464,672 to 1,465,008 bytes. Process CPU time stayed at 1.77 seconds over a five-second idle sample with no child processes at the end. |
+
 ## 1.0.0 (28)
 
 Revision `R5`: adds the `All` smart list, date-first then time-first smart-list sorting (`endDay → startDay → end → start`), unified SF Pro Rounded typography across the main window, and native right-pane selection & inline Title/Notes editing (`RemindersUICore` neutral row selection, hairline inset separators, modifier multi-select, and keyboard navigation). Same environment as 1.0.0 (23). Screenshots use the Debug design fixture, which was removed afterward (`cleaned`).

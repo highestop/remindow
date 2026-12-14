@@ -17,8 +17,7 @@ final class SmartListTileView: NSView, NSAccessibilityButton {
     private var isPressed = false
 
     private let backgroundLayer = CAGradientLayer()
-    private let innerRimLayer = CAShapeLayer()
-    private let selectionRingLayer = CAShapeLayer()
+    private let selectionRingLayer = CALayer()
 
     private let symbolView = NSImageView()
     private let calendarGlyph = CalendarDayGlyphView()
@@ -46,20 +45,17 @@ final class SmartListTileView: NSView, NSAccessibilityButton {
     }
 
     private func setUpLayers() {
-        selectionRingLayer.fillColor = nil
-        selectionRingLayer.lineWidth = 2.5
+        selectionRingLayer.borderWidth = 3
+        selectionRingLayer.cornerRadius = Self.cornerRadius + selectionRingLayer.borderWidth
+        selectionRingLayer.cornerCurve = .continuous
         selectionRingLayer.isHidden = true
         layer?.addSublayer(selectionRingLayer)
 
-        backgroundLayer.startPoint = CGPoint(x: 0.5, y: 1.0)
-        backgroundLayer.endPoint = CGPoint(x: 0.5, y: 0.0)
+        backgroundLayer.startPoint = CGPoint(x: 0.2, y: 1)
+        backgroundLayer.endPoint = CGPoint(x: 0.8, y: 0)
         backgroundLayer.cornerRadius = Self.cornerRadius
         backgroundLayer.cornerCurve = .continuous
         layer?.addSublayer(backgroundLayer)
-
-        innerRimLayer.fillColor = nil
-        innerRimLayer.lineWidth = 1.0
-        layer?.addSublayer(innerRimLayer)
     }
 
     private func setUpSubviews() {
@@ -101,7 +97,6 @@ final class SmartListTileView: NSView, NSAccessibilityButton {
         countField.textColor = .white
         countField.alignment = .right
         countField.maximumNumberOfLines = 1
-        countField.isHidden = !smartList.showsCount
         countField.setContentHuggingPriority(.required, for: .horizontal)
         countField.setContentCompressionResistancePriority(.required, for: .horizontal)
         countField.translatesAutoresizingMaskIntoConstraints = false
@@ -128,9 +123,7 @@ final class SmartListTileView: NSView, NSAccessibilityButton {
         self.count = count
         self.isSelectedTile = isSelected
         self.day = day
-        if smartList.showsCount {
-            countField.stringValue = String(count)
-        }
+        countField.stringValue = String(count)
         if smartList == .today {
             calendarGlyph.day = day
         }
@@ -145,23 +138,8 @@ final class SmartListTileView: NSView, NSAccessibilityButton {
         CATransaction.setDisableActions(true)
         backgroundLayer.frame = bounds
 
-        let innerRect = bounds.insetBy(dx: 0.5, dy: 0.5)
-        innerRimLayer.frame = bounds
-        innerRimLayer.path = CGPath(
-            roundedRect: innerRect,
-            cornerWidth: Self.cornerRadius - 0.5,
-            cornerHeight: Self.cornerRadius - 0.5,
-            transform: nil
-        )
-
-        let ringRect = bounds.insetBy(dx: -3, dy: -3)
-        selectionRingLayer.frame = bounds
-        selectionRingLayer.path = CGPath(
-            roundedRect: ringRect,
-            cornerWidth: Self.cornerRadius + 3,
-            cornerHeight: Self.cornerRadius + 3,
-            transform: nil
-        )
+        let outset = selectionRingLayer.borderWidth
+        selectionRingLayer.frame = bounds.insetBy(dx: -outset, dy: -outset)
         CATransaction.commit()
     }
 
@@ -198,10 +176,9 @@ final class SmartListTileView: NSView, NSAccessibilityButton {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             backgroundLayer.colors = [top.cgColor, bottom.cgColor]
-            innerRimLayer.strokeColor = NSColor.white.withAlphaComponent(isDark ? 0.07 : 0.22).cgColor
             selectionRingLayer.isHidden = !isSelectedTile
-            selectionRingLayer.strokeColor = (isDark
-                ? NSColor.white.withAlphaComponent(isActive ? 0.28 : 0.18)
+            selectionRingLayer.borderColor = (isDark
+                ? NSColor.white.withAlphaComponent(isActive ? 0.10 : 0.07)
                 : NSColor.black.withAlphaComponent(isActive ? 0.15 : 0.10)
             ).cgColor
             CATransaction.commit()
@@ -209,6 +186,11 @@ final class SmartListTileView: NSView, NSAccessibilityButton {
     }
 
     // MARK: Mouse interaction
+
+    // Route clicks on the glyph and both labels to the tile itself.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        super.hitTest(point) == nil ? nil : self
+    }
 
     override func mouseDown(with event: NSEvent) {
         isPressed = true
@@ -240,9 +222,7 @@ final class SmartListTileView: NSView, NSAccessibilityButton {
     override func accessibilityRole() -> NSAccessibility.Role? { .button }
 
     override func accessibilityLabel() -> String? {
-        smartList.showsCount
-            ? String(localized: "\(smartList.titleText), \(count) reminders")
-            : smartList.titleText
+        String(localized: "\(smartList.titleText), \(count) reminders")
     }
 
     override func accessibilityValue() -> Any? {

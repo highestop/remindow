@@ -6,12 +6,12 @@ import SwiftUI
 struct ReminderList: Identifiable, Equatable {
     let id: String
     var title: String
-    var color: CGColor
+    var color: NSColor
     var sourceID: String
     var sourceTitle: String
     var isWritable: Bool
 
-    var swiftUIColor: Color { Color(cgColor: color) }
+    var swiftUIColor: Color { Color(nsColor: color) }
 }
 
 /// Field changes for one reminder. `nil` leaves a field untouched.
@@ -154,7 +154,7 @@ final class ReminderStore: ObservableObject {
                 ReminderList(
                     id: calendar.calendarIdentifier,
                     title: calendar.title,
-                    color: calendar.cgColor ?? NSColor.systemBlue.cgColor,
+                    color: ListPalette.displayColor(for: calendar.cgColor ?? NSColor.systemBlue.cgColor),
                     sourceID: calendar.source?.sourceIdentifier ?? "",
                     sourceTitle: calendar.source?.title ?? "",
                     isWritable: calendar.allowsContentModifications
@@ -505,12 +505,13 @@ final class ReminderStore: ObservableObject {
         }
     }
 
-    func updateList(_ id: String, title: String, color: CGColor) {
+    func updateList(_ id: String, title: String, color: CGColor?) {
         do {
             guard let list = eventStore.calendar(withIdentifier: id) else { throw ReminderStoreError.listNotFound }
             guard !list.isImmutable else { throw ReminderStoreError.listNotWritable }
+            guard list.title != title || color != nil else { return }
             if list.title != title { list.title = title }
-            if list.cgColor != color { list.cgColor = color }
+            if let color, list.cgColor != color { list.cgColor = color }
             try eventStore.saveCalendar(list, commit: true)
             lists = makeLists()
         } catch {

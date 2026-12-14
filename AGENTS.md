@@ -23,13 +23,17 @@
 
 ## Checks
 
-Rules tests:
+Rules and sidebar tests
 
 ```sh
 mkdir -p .build/Tests .build/ModuleCache
 xcrun swiftc -swift-version 5 -parse-as-library -module-cache-path .build/ModuleCache \
   App/Rules/*.swift Tests/ReminderRulesTests.swift -o .build/Tests/reminder-rules-tests
 .build/Tests/reminder-rules-tests
+xcrun swiftc -swift-version 5 -parse-as-library -module-cache-path .build/ModuleCache \
+  App/Rules/*.swift App/Components/{ListIcon,SmartListStyle,SmartListTile}.swift \
+  Tests/SidebarTests.swift -o .build/Tests/sidebar-tests
+.build/Tests/sidebar-tests
 ```
 
 System checks run in Debug builds only. Quit the running Preview first.
@@ -45,7 +49,7 @@ Other Debug tasks, each followed by an output path:
 
 - `--design-fixture`: creates the lists `Work` and `Personal` with sample reminders for screenshots. Keep the manifest in `.build/`.
 - `--remove-design-fixture`: removes only the recorded lists whose names still match. Confirm `status` is `cleaned`.
-- `--sidebar-probe`: hides and shows the sidebar twice, records every display frame and any toolbar rearrangement, then moves the divider to 200, 1000, and 240 points and records the resulting widths. Add `--probe-window-width <points>` to test a narrow window. For smoothness numbers, build with optimization; Debug builds are unoptimized.
+- `--sidebar-probe`: hides and shows the sidebar twice, records every display frame and any toolbar rearrangement, then requests divider positions of 200, 1000, and 240 points. Each should leave the sidebar at 220 points. Add `--probe-window-width <points>` to test a narrow window. For smoothness numbers, build with optimization; Debug builds are unoptimized.
 - `--survey`: read-only aggregate counts of how existing reminders use start dates, due dates, and alarms. It records no titles or names.
 
 Record each build's results in [`docs/validation/README.md`](docs/validation/README.md).

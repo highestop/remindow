@@ -12,6 +12,8 @@ struct ReminderRulesTests {
     }
 
     static func main() {
+        expect(SmartList.allCases == [.today, .inProgress, .upcoming, .overdue, .completed, .all],
+               "sidebar order ends with Completed and All")
         for zone in ["Asia/Shanghai", "America/Los_Angeles"] {
             run(zone: TimeZone(identifier: zone)!)
         }

@@ -44,7 +44,7 @@ struct ReminderRow: View {
         let isWritable = list?.isWritable ?? false
 
         VStack(spacing: 0) {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: ReminderListView.rowSpacing) {
                 CompletionButton(isCompleted: item.isCompleted, color: listColor, isEnabled: isWritable) {
                     store.setCompleted(!item.isCompleted, ids: [item.id], undoManager: model.undoManager)
                 }
@@ -74,7 +74,7 @@ struct ReminderRow: View {
                 Spacer(minLength: 4)
 
                 // The popover hangs off the ⓘ button, as in the system app.
-                infoButton
+                infoButton(color: listColor)
                     .opacity(showsInfoButton ? 1 : 0)
                     .popover(isPresented: infoBinding, arrowEdge: .trailing) {
                         ReminderInfoView(item: item)
@@ -82,7 +82,7 @@ struct ReminderRow: View {
                             .environmentObject(model)
                     }
             }
-            .padding(.horizontal, ReminderListView.horizontalPadding)
+            .padding(.horizontal, ReminderListView.rowInset)
             .padding(.vertical, 8)
             .background(rowBackground)
             .contentShape(Rectangle())
@@ -95,11 +95,8 @@ struct ReminderRow: View {
                 handleRowTap()
             }
 
-            Rectangle()
-                .fill(Color.primary.opacity(0.08))
-                .frame(height: 1)
-                .padding(.leading, ReminderListView.separatorLeadingInset)
-                .padding(.trailing, ReminderListView.horizontalPadding)
+            ReminderListView.rowDivider
+                .opacity(isSelected || isEditing ? 0 : 1)
         }
         .onHover { isHovering = $0 }
         .onChange(of: isEditing) {
@@ -142,9 +139,10 @@ struct ReminderRow: View {
     @ViewBuilder
     private var rowBackground: some View {
         if isSelected || isEditing {
-            Color(nsColor: model.isWindowKey ? RemindersPalette.focusedRowSelection : RemindersPalette.unfocusedRowSelection)
-        } else {
-            Color.clear
+            let fill = model.isWindowKey ? RemindersPalette.focusedRowSelection : RemindersPalette.unfocusedRowSelection
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Color(nsColor: fill))
+                .padding(.horizontal, 8)
         }
     }
 
@@ -234,15 +232,17 @@ struct ReminderRow: View {
         }
     }
 
-    private var infoButton: some View {
+    private func infoButton(color: Color) -> some View {
         Button {
             model.endEditing()
             model.selectRow(item.id, command: false, shift: false)
             model.infoReminderID = item.id
         } label: {
             Image(systemName: "info.circle")
-                .font(.system(size: 15))
-                .foregroundStyle(Color.accentColor)
+                .font(.system(size: 17))
+                .foregroundStyle(color)
+                .frame(width: 17, height: 17)
+                .padding(.top, 1)
         }
         .buttonStyle(.plain)
         .help("Show Info")
