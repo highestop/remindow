@@ -8,42 +8,17 @@ struct ContentView: View {
     @Environment(\.undoManager) private var undoManager
     @SceneStorage("sidebarSelection") private var storedSelection = SidebarSelection.smart(.today).storageValue
     @FocusState private var searchFocused: Bool
-    /// UI preference kept locally: the sidebar's last width.
-    @AppStorage("sidebarWidth") private var sidebarWidth: SidebarWidth = .wide
-    @ViewState private var columnVisibility: NavigationSplitViewVisibility = .all
 
     init(store: ReminderStore) {
         _model = StateObject(wrappedValue: WindowModel(store: store))
     }
 
     var body: some View {
-        NavigationSplitView(columnVisibility: $columnVisibility) {
-            // Dragging below the compact width hides the sidebar; the snapper keeps it at compact or wide.
-            SidebarView(width: $sidebarWidth)
-                .navigationSplitViewColumnWidth(
-                    min: SidebarWidth.compact.columnWidth,
-                    ideal: sidebarWidth.columnWidth,
-                    max: SidebarWidth.wide.columnWidth
-                )
-                // The compact column has no room for the system toggle, so the detail toolbar carries it.
-                .toolbar(removing: .sidebarToggle)
+        NavigationSplitView {
+            SidebarView()
+                .navigationSplitViewColumnWidth(min: SidebarView.minimumWidth, ideal: 240, max: 360)
         } detail: {
             detail
-                .toolbar {
-                    ToolbarItem(placement: .navigation) {
-                        Button {
-                            withAnimation {
-                                columnVisibility = columnVisibility == .detailOnly ? .all : .detailOnly
-                            }
-                        } label: {
-                            Label(
-                                columnVisibility == .detailOnly ? "Show Sidebar" : "Hide Sidebar",
-                                systemImage: "sidebar.left"
-                            )
-                        }
-                        .help(columnVisibility == .detailOnly ? "Show Sidebar" : "Hide Sidebar")
-                    }
-                }
         }
         .searchable(text: $model.searchText, placement: .toolbar, prompt: Text("Search"))
         .searchFocused($searchFocused)

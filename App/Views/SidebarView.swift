@@ -2,7 +2,9 @@ import SwiftUI
 
 /// Smart-list tiles followed by the user's lists, grouped by account when there is more than one.
 struct SidebarView: View {
-    @Binding var width: SidebarWidth
+    /// Narrowest sidebar that still shows a whole tile (glyph, the longest title, a three-digit count)
+    /// with some room to spare. Narrower drags collapse the sidebar, as in the system app.
+    static let minimumWidth: CGFloat = 220
 
     @EnvironmentObject private var store: ReminderStore
     @EnvironmentObject private var model: WindowModel
@@ -10,45 +12,36 @@ struct SidebarView: View {
     var body: some View {
         List(selection: listSelection) {
             if store.access == .granted {
-                SmartListColumn(width: width)
-                    .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 10, trailing: 0))
+                // Default row insets, as for list rows, so tile edges line up with list icons and counts.
+                SmartListColumn()
+                    .padding(.top, 4)
+                    .padding(.bottom, 8)
                     .listRowSeparator(.hidden)
                     .selectionDisabled()
 
                 ForEach(listGroups, id: \.id) { group in
-                    Section {
+                    Section(group.title) {
                         ForEach(group.lists) { list in
-                            ListRow(list: list, count: store.incompleteCount(inList: list.id), width: width)
+                            ListRow(list: list, count: store.incompleteCount(inList: list.id))
                                 .tag(list.id)
                                 .contextMenu { listMenu(list) }
-                        }
-                    } header: {
-                        // The compact column has no room for account names.
-                        if width == .wide {
-                            Text(group.title)
                         }
                     }
                 }
             }
         }
         .listStyle(.sidebar)
-        .background(SidebarWidthSnapper(width: $width))
-        .safeAreaInset(edge: .bottom) { addListButton }
-    }
-
-    private var addListButton: some View {
-        Button {
-            model.listEditor = .new
-        } label: {
-            Label("Add List", systemImage: "plus.circle")
+        .toolbar {
+            ToolbarItem {
+                Button {
+                    model.listEditor = .new
+                } label: {
+                    Label("Add List", systemImage: "list.bullet.rectangle.portrait")
+                }
+                .help("Add List")
+                .disabled(store.access != .granted)
+            }
         }
-        .labelStyle(AddListLabelStyle(compact: width == .compact))
-        .buttonStyle(.borderless)
-        .help("Add List")
-        .disabled(store.access != .granted)
-        .frame(maxWidth: .infinity, alignment: width == .compact ? .center : .leading)
-        .padding(.horizontal, SidebarWidth.horizontalInset)
-        .padding(.vertical, 10)
     }
 
     private var listSelection: Binding<String?> {
@@ -92,10 +85,8 @@ struct SidebarView: View {
     }
 }
 
-/// One column of smart-list cards with a fixed width for each sidebar width.
+/// The smart-list tiles, one per row.
 struct SmartListColumn: View {
-    let width: SidebarWidth
-
     @EnvironmentObject private var store: ReminderStore
     @EnvironmentObject private var model: WindowModel
 
@@ -106,56 +97,32 @@ struct SmartListColumn: View {
                     smartList: smartList,
                     count: store.count(of: smartList),
                     isSelected: model.selection == .smart(smartList) && model.searchText.isEmpty,
-                    day: store.calendar.component(.day, from: store.now),
-                    width: width
+                    day: store.calendar.component(.day, from: store.now)
                 ) {
                     model.selection = .smart(smartList)
                     model.searchText = ""
                 }
             }
         }
-        .frame(maxWidth: .infinity)
     }
 }
 
-/// Icon only in the compact sidebar, icon and title in the wide one.
-private struct AddListLabelStyle: LabelStyle {
-    let compact: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        if compact {
-            configuration.icon
-                .font(.system(size: 16))
-        } else {
-            HStack(spacing: 6) {
-                configuration.icon
-                configuration.title
-            }
-        }
-    }
-}
-
-/// A list row in the sidebar: icon and count when compact, icon, name, and count when wide.
+/// A list row in the sidebar.
 struct ListRow: View {
     let list: ReminderList
     let count: Int
-    let width: SidebarWidth
 
     var body: some View {
         HStack(spacing: 8) {
             ListIcon(color: list.swiftUIColor)
-            if width == .wide {
-                Text(list.title)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 0)
+            Text(list.title)
+                .lineLimit(1)
+            Spacer(minLength: 4)
             Text(count, format: .number)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
         }
         .padding(.vertical, 3)
-        .help(width == .compact ? list.title : "")
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "\(list.title), \(count) reminders"))
+        .accessibilityElement(children: .combine)
     }
 }

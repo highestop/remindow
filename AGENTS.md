@@ -45,6 +45,7 @@ Other Debug tasks, each followed by an output path:
 
 - `--design-fixture`: creates the lists `Work` and `Personal` with sample reminders for screenshots. Keep the manifest in `.build/`.
 - `--remove-design-fixture`: removes only the recorded lists whose names still match. Confirm `status` is `cleaned`.
+- `--sidebar-probe`: hides and shows the sidebar, records every display frame, then moves the divider to 200, 1000, and 240 points and records the resulting widths. For smooth numbers, build with optimization; Debug builds are unoptimized.
 - `--survey`: read-only aggregate counts of how existing reminders use start dates, due dates, and alarms. It records no titles or names.
 
 Record each build's results in [`docs/validation/README.md`](docs/validation/README.md).

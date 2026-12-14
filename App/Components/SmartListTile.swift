@@ -1,13 +1,12 @@
 import SwiftUI
 
-/// A colored smart-list card in the sidebar column.
+/// A colored smart-list tile, as at the top of the system Reminders sidebar, laid out in one row:
+/// glyph, title, and count. Every tile has the same height.
 struct SmartListTile: View {
     let smartList: SmartList
     let count: Int
     let isSelected: Bool
     let day: Int
-    /// Compact cards show the glyph and count; wide cards add the title. Both have the same height.
-    let width: SidebarWidth
     let action: () -> Void
 
     @Environment(\.appearsActive) private var appearsActive
@@ -17,12 +16,10 @@ struct SmartListTile: View {
             HStack(spacing: 8) {
                 glyph
                     .frame(width: 22, height: 20)
-                if width == .wide {
-                    Text(smartList.title)
-                        .font(.system(size: 13, weight: .semibold))
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 0)
+                Text(smartList.title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(1)
+                Spacer(minLength: 8)
                 if smartList.showsCount {
                     Text(count, format: .number)
                         .font(.system(size: 17, weight: .bold, design: .rounded))
@@ -32,7 +29,7 @@ struct SmartListTile: View {
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 10)
-            .frame(width: width.cardWidth, height: SidebarWidth.cardHeight)
+            .frame(maxWidth: .infinity, minHeight: 40, maxHeight: 40)
             .background {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(smartList.color.gradient)
@@ -48,7 +45,6 @@ struct SmartListTile: View {
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
-        .help(width == .compact ? smartList.titleText : "")
         // Label the button itself so it keeps its press action for VoiceOver and automation.
         .accessibilityLabel(accessibilityText)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)

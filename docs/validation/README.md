@@ -1,19 +1,20 @@
 # Validation records
 
-## 1.0.0 (24)
+## 1.0.0 (25)
 
-Sidebar revision `R2`. Same environment as 1.0.0 (23). Screenshots use the Debug design fixture, which was removed afterward (`cleaned`).
+Sidebar revision `R3`. Same environment as 1.0.0 (23). Screenshots use the Debug design fixture, which was removed afterward (`cleaned`).
 
 | Case | Result |
 | --- | --- |
 | `A-RULES` | 110 of 110 assertions pass in Asia/Shanghai and America/Los_Angeles |
 | `A-EK-*`, `A-EK-RULES` | All integration checks pass, temporary lists cleaned |
-| `A-UI-SIDEBAR` | Compact (96 pt) and wide (232 pt) layouts checked; cards share one height and the selection ring. Hide and Show from the toolbar button return the sidebar at its last width, compact and wide. Dragging the edge was not driven by automation, because it needs real pointer input |
-| Release | Installed at `~/Applications/Apple Event Reminder.app`, version `1.0.0 (24)`, `arm64` and `x86_64`, signature verified, launched |
+| `A-UI-SIDEBAR` | Tiles are one column, one row each, 40 pt high; their edges line up with list icons and counts. Dividing at 200 and 1000 points gives 220 and 360. At 220 the longest title and count fit with room to spare |
+| Hide and show | `--sidebar-probe`, optimized build, 60 Hz display, final batch of 8 runs: about 61 frames per animation, all at 16.7 ms except the first one or two frames (up to about 42 ms, 0 to 2 dropped per animation). Main-thread samples show only AppKit window and toolbar layout, about 9 ms per frame, and none of the app's own code. One earlier batch of 5 runs dropped 5 to 12 frames; its cause was not found and later batches did not reproduce it |
+| Release | Installed at `~/Applications/Apple Event Reminder.app`, version `1.0.0 (25)`, `arm64` and `x86_64`, signature verified, launched |
 
-| Compact | Wide | Hidden |
-| --- | --- | --- |
-| ![Compact sidebar](sidebar-compact.jpg) | ![Wide sidebar](sidebar-wide.jpg) | ![Hidden sidebar](sidebar-hidden.jpg) |
+| Minimum width (220 pt) | Maximum width (360 pt) |
+| --- | --- |
+| ![Sidebar at minimum width](sidebar-min.jpg) | ![Sidebar at maximum width](sidebar-max.jpg) |
 
 ## 1.0.0 (23)
 

@@ -9,6 +9,7 @@ import EventKit
 /// - `--remove-design-fixture <manifest>`: removes only the lists recorded in the manifest.
 /// - `--survey <report>`: read-only, aggregate counts of how existing reminders use dates and alarms.
 /// - `--appearance dark|light`: forces an appearance for screenshots.
+/// - `--sidebar-probe <report>`: measures the sidebar hide and show animation and width limits (`SidebarProbe`).
 enum DebugTasks {
     static func runIfRequested() {
         let arguments = CommandLine.arguments
