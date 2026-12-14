@@ -33,6 +33,7 @@ See [the specification](docs/spec.md) for the exact rules.
 
 - Reminders are read and written through EventKit. The app keeps no copy and no account.
 - The start time is the reminder's start date in the system. The system Reminders app doesn't show it. The end is the reminder's due date, which is what the system app shows.
+- Times with a time zone show the same instant on each device. All-day dates keep their calendar day. If Reminders removes a time zone when clearing a deadline, the app displays the local time supplied by the system.
 - Edits change only the fields you edit. Flags, tags, subtasks, and other data the system doesn't share with apps stay as they are.
 - A timed end gets a notification at that time, as in the system app.
 

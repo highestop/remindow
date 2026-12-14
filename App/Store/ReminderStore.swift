@@ -175,10 +175,8 @@ final class ReminderStore: ObservableObject {
             title: reminder.title ?? "",
             notes: reminder.notes,
             url: reminder.url,
-            schedule: ReminderSchedule(
-                start: ReminderRules.normalizedStart(reminder.startDateComponents, due: reminder.dueDateComponents),
-                due: reminder.dueDateComponents
-            ),
+            schedule: ReminderRules.systemSchedule(start: reminder.startDateComponents,
+                                                   due: reminder.dueDateComponents, calendar: .current),
             priority: reminder.priority,
             isCompleted: reminder.isCompleted,
             completionDate: reminder.completionDate,
@@ -280,7 +278,8 @@ final class ReminderStore: ObservableObject {
     // MARK: Writing reminders
 
     private func reminder(_ id: String) throws -> EKReminder {
-        guard let reminder = eventStore.calendarItem(withIdentifier: id) as? EKReminder else {
+        guard let reminder = eventStore.calendarItem(withIdentifier: id) as? EKReminder,
+              reminder.refresh() else {
             throw ReminderStoreError.reminderNotFound
         }
         return reminder
@@ -308,8 +307,8 @@ final class ReminderStore: ObservableObject {
             if let notes, !notes.isEmpty {
                 reminder.notes = notes
             }
-            reminder.startDateComponents = schedule.start
-            reminder.dueDateComponents = schedule.due
+            reminder.startDateComponents = storedStart(schedule.start, due: schedule.due)
+            reminder.dueDateComponents = ReminderRules.forStorage(schedule.due, calendar: calendar)
             Self.syncDueAlarm(of: reminder, previousDue: nil, calendar: calendar)
             try eventStore.save(reminder, commit: true)
             let id = reminder.calendarItemIdentifier
@@ -323,6 +322,18 @@ final class ReminderStore: ObservableObject {
             report(error)
             return nil
         }
+    }
+
+    // With a timed deadline EventKit stores a day-only start at midnight. Supply
+    // midnight in the same zone so EventKit also retains the deadline's zone.
+    private func storedStart(_ start: DateComponents?, due: DateComponents?) -> DateComponents? {
+        guard var start, start.hour == nil, due?.hour != nil else {
+            return ReminderRules.forStorage(start, calendar: calendar)
+        }
+        start.hour = 0
+        start.minute = 0
+        start.timeZone = due?.timeZone ?? calendar.timeZone
+        return start
     }
 
     /// Writes only the changed fields and keeps every other field of the system record.
@@ -346,14 +357,22 @@ final class ReminderStore: ObservableObject {
                 inverse.url = .some(reminder.url)
                 reminder.url = url
             }
-            if let start = changes.start, !ReminderRules.sameValue(start, reminder.startDateComponents) {
-                inverse.start = .some(reminder.startDateComponents)
-                reminder.startDateComponents = start
-            }
-            if let due = changes.due, !ReminderRules.sameValue(due, previousDue) {
-                inverse.due = .some(previousDue)
-                reminder.dueDateComponents = due
-                Self.syncDueAlarm(of: reminder, previousDue: previousDue, calendar: calendar)
+            if changes.start != nil || changes.due != nil {
+                let previousStart = ReminderRules.normalizedStart(reminder.startDateComponents, due: previousDue)
+                let start = changes.start ?? previousStart
+                let due = changes.due ?? previousDue
+                // A system-generated start must follow the edited deadline.
+                let startChanged = !ReminderRules.sameValue(start, previousStart)
+                let dueChanged = !ReminderRules.sameValue(due, previousDue)
+                if startChanged || (dueChanged && start?.hour == nil) {
+                    inverse.start = .some(previousStart)
+                    reminder.startDateComponents = storedStart(start, due: due)
+                }
+                if dueChanged {
+                    inverse.due = .some(previousDue)
+                    reminder.dueDateComponents = ReminderRules.forStorage(due, calendar: calendar)
+                    Self.syncDueAlarm(of: reminder, previousDue: previousDue, calendar: calendar)
+                }
             }
             if let priority = changes.priority, priority != reminder.priority {
                 inverse.priority = reminder.priority
@@ -544,7 +563,7 @@ final class ReminderStore: ObservableObject {
             self?.tick()
         })
         observers.append(center.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { [weak self] _ in
-            self?.rebuildSpans()
+            self?.reload()
             self?.tick()
         })
         observers.append(NSWorkspace.shared.notificationCenter.addObserver(

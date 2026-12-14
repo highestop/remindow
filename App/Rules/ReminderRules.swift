@@ -320,6 +320,27 @@ enum ReminderRules {
 
     // MARK: Building components
 
+    /// Anchor newly entered times to an instant. Leave calendar days and existing zones alone.
+    static func forStorage(_ value: DateComponents?, calendar: Calendar) -> DateComponents? {
+        guard var value, hasTime(value), value.timeZone == nil else { return value }
+        value.timeZone = calendar.timeZone
+        return value
+    }
+
+    /// Use the same effective range for display, sorting and status on every reader.
+    /// An external edit can move only the deadline. Never repair it by writing on read.
+    static func systemSchedule(start: DateComponents?, due: DateComponents?, calendar: Calendar) -> ReminderSchedule {
+        let schedule = ReminderSchedule(start: normalizedStart(start, due: due), due: due)
+        guard let start = schedule.start, let due,
+              let span = span(for: schedule, calendar: calendar), span.start >= span.end,
+              let deadline = date(from: due, calendar: calendar) else { return schedule }
+        // Match the editor's one-hour lead for timed ranges. Otherwise use the due day.
+        let timed = hasTime(start) && hasTime(due)
+        let adjusted = components(for: timed ? deadline.addingTimeInterval(-3600) : deadline,
+                                  includesTime: timed, timeZone: due.timeZone, calendar: calendar)
+        return ReminderSchedule(start: adjusted, due: due)
+    }
+
     /// Reads the stored start the way it was entered.
     /// - EventKit fills a missing start with the due date, so a start equal to the due date counts as no start.
     /// - EventKit stores a date-only start as midnight, so a midnight start reads as date-only.

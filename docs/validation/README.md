@@ -1,5 +1,17 @@
 # Validation records
 
+## 1.0.0 (31)
+
+Revision `R7` on macOS 27.2.1, based on `bdc6a5e` with the build 30 changes.
+
+| Check | Result |
+| --- | --- |
+| Tests | All 137 rules assertions, sidebar checks and 17 EventKit checks passed. The independent reader confirmed whole minutes, zones, and preservation of a deadline edited by another client during a local note edit. All test lists were removed. |
+| System Reminders | In a temporary local list, changing the deadline time or date kept the 09:00 Shanghai start. Moving the deadline before the start produced a one-hour effective range ending at the new deadline. All-day edits retained calendar dates. |
+| Time zones | A fresh process resolved the same start as 09:00 in Shanghai, 10:00 in Tokyo and 17:00 the previous day in Los Angeles. Two-device iCloud sync remains unverified. |
+| Limit | Removing the deadline or its time in Reminders returned the start as 01:00 with no zone. The app honors that floating value. It adds no marker and performs no migration. |
+| Release | Installed and verified the signed universal app. Existing dates and counts matched build 30. Bundle totals rose from 1,888,707 to 1,905,203 bytes and the executable from 1,466,272 to 1,482,768 bytes. CPU time remained at 1.20 seconds over five idle seconds, with no child processes at either endpoint. |
+
 ## 1.0.0 (30)
 
 Revision `R6` on macOS 27.2.1, based on `6932bdf` with the build 29 sidebar changes.

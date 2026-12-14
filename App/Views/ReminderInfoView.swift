@@ -54,32 +54,30 @@ struct ReminderDraft: Equatable {
         listID = item.listID
     }
 
-    func changes(from item: ReminderItem, calendar: Calendar) -> ReminderChanges {
+    func changes(from original: ReminderDraft, calendar: Calendar) -> ReminderChanges {
         var changes = ReminderChanges()
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmedTitle.isEmpty && trimmedTitle != item.title {
+        if title != original.title && !trimmedTitle.isEmpty && trimmedTitle != original.title {
             changes.title = trimmedTitle
         }
-        if notes != (item.notes ?? "") {
+        if notes != original.notes {
             changes.notes = .some(notes.isEmpty ? nil : notes)
         }
         let trimmedURL = urlText.trimmingCharacters(in: .whitespacesAndNewlines)
         let newURL: URL? = trimmedURL.isEmpty ? nil : URL(string: trimmedURL)
-        if (trimmedURL.isEmpty || newURL != nil) && newURL != item.url {
+        if (trimmedURL.isEmpty || newURL != nil) && trimmedURL != original.urlText {
             changes.url = .some(newURL)
         }
-        let newStart = start.components(calendar: calendar)
-        if !ReminderRules.sameValue(newStart, item.schedule.start) {
-            changes.start = .some(newStart)
+        if start != original.start && (start.isOn || original.start.isOn) {
+            changes.start = .some(start.components(calendar: calendar))
         }
-        let newDue = end.components(calendar: calendar)
-        if !ReminderRules.sameValue(newDue, item.schedule.due) {
-            changes.due = .some(newDue)
+        if end != original.end && (end.isOn || original.end.isOn) {
+            changes.due = .some(end.components(calendar: calendar))
         }
-        if priority != ReminderPriority(storedValue: item.priority) {
+        if priority != original.priority {
             changes.priority = priority.rawValue
         }
-        if listID != item.listID {
+        if listID != original.listID {
             changes.listID = listID
         }
         return changes
@@ -113,11 +111,15 @@ struct ReminderInfoView: View {
 
     @EnvironmentObject private var store: ReminderStore
     @EnvironmentObject private var model: WindowModel
+    // The live item can change while this popover is open. Keep both snapshots in view state.
+    @ViewState private var original: ReminderDraft
     @ViewState private var draft: ReminderDraft
 
     init(item: ReminderItem) {
         self.item = item
-        _draft = ViewState(initialValue: ReminderDraft(item: item, now: Date(), calendar: .autoupdatingCurrent))
+        let initial = ReminderDraft(item: item, now: Date(), calendar: .autoupdatingCurrent)
+        _original = ViewState(initialValue: initial)
+        _draft = ViewState(initialValue: initial)
     }
 
     var body: some View {
@@ -178,9 +180,11 @@ struct ReminderInfoView: View {
     }
 
     private func save() {
-        let changes = draft.changes(from: item, calendar: store.calendar)
+        let changes = draft.changes(from: original, calendar: store.calendar)
         guard !changes.isEmpty else { return }
-        store.apply(changes, to: item.id, undoManager: model.undoManager, actionName: String(localized: "Edit Reminder"))
+        if store.apply(changes, to: item.id, undoManager: model.undoManager, actionName: String(localized: "Edit Reminder")) {
+            original = draft
+        }
     }
 }
 

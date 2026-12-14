@@ -1,7 +1,8 @@
 # Product Specification
 
-The approved revision is `R6` (2026-12-14).
+The approved revision is `R7` (2026-12-14).
 
+- `R7` preserves the instant of timed reminders across time zones and honors a deadline moved by another app.
 - `R6` fixes the sidebar at 220 points, moves the buttons to its trailing edge, shows a count on every tile, and puts All last. List and reminder selections use neutral rounded highlights. Double-clicking a writable list opens its info sheet. Reminder info buttons follow list colors.
 - `R5`: adds the `All` smart list (all incomplete reminders, including undated); unifies active smart-list sorting to date-first then time-first (`endDay → startDay → end → start`, dated before undated); aligns all main-window typography to SF Pro Rounded; upgrades right-pane reminder selection and inline Title + Notes editing with native neutral selection fills, hairline inset dividers, modifier multi-select, and keyboard navigation (`S1`, `S2`, `S6`).
 - `R4`: pure AppKit sidebar (`NSSplitViewController` + `NSTableView(.sourceList)` + `NSToolbar`) keeps sidebar toggle and Add List in system Reminders' toolbar positions with smooth 60 fps hide/show animation; low-saturation smart-list tile palette, SF Pro Rounded typography, and `New List` / `List Info` sheet match system Reminders (`D7`, `S1`, `S10`, `S15`).
@@ -51,7 +52,7 @@ Status uses the exact current time and updates every minute.
 
 - In Progress, Not Started, and Overdue never overlap. Today and All are separate views across incomplete reminders.
 - Active smart lists always compare calendar dates before clock times (`endDay → startDay → endTime → startTime`). On the same day, timed ends come before date-only ends, and date-only starts come before timed starts. Ties sort by title, then creation date.
-- If stored data has the start after the end, the reminder stays Not Started until the start and becomes Overdue once the end has passed.
+- If an external edit moves the deadline before the start, display and classify the reminder using the hour before the deadline when both fields have times. Otherwise use the deadline's calendar day. Reading never writes this adjustment back.
 
 ## Scenarios
 
@@ -69,7 +70,7 @@ Status uses the exact current time and updates every minute.
 | `S9` | The context menu offers Show Info, Mark as Completed, Move To (lists in the same account), and Delete. Delete and `⌫` remove reminders with undo. |
 | `S10` | Add List opens New List. Double-clicking a writable list or choosing Show List Info opens its name and color editor. Renaming preserves the stored color. List icons, headers, completion circles, and ⓘ buttons share the same adaptive preset color or the original custom color. Deletion requires confirmation. |
 | `S11` | `⌘F` searches titles and notes of incomplete reminders across lists, grouped by list. |
-| `S12` | Changes made in other apps or on other devices appear automatically. |
+| `S12` | Changes made elsewhere appear automatically. Timed entries use the system time zone when entered and display the same instant in each device's zone. Calendar days remain local. Edits in the info panel only save fields changed since opening it. |
 | `S13` | Without Reminders access, the window explains how to allow it. |
 | `S14` | Light and dark appearance, an inactive window, and narrow and wide windows all look native. |
 
@@ -77,6 +78,7 @@ Status uses the exact current time and updates every minute.
 
 - EventKit does not expose flags, tags, subtasks, sections, images, location alarms editing, or the manual order of a list. The app leaves those untouched. Lists show reminders in creation order.
 - The system app does not show the start time. A reminder's end appears there as its date.
+- A missing time zone means local wall time. Some accounts drop the zone when removing a deadline or its time. The original instant cannot be inferred from those fields alone.
 
 ## Acceptance cases
 

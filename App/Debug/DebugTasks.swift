@@ -93,10 +93,6 @@ private final class IntegrationCheck {
             return ["passed": false, "failures": ["Reminders access was not granted"]]
         }
         store.refreshAccess()
-        // Lists from an interrupted earlier run carry the same reserved prefix.
-        let leftovers = store.eventStore.calendars(for: .reminder).filter { $0.title.hasPrefix("AER Check ") }
-        for list in leftovers { try? store.eventStore.removeCalendar(list, commit: true) }
-        record("lists.removeLeftovers", true, "removed \(leftovers.count) lists from earlier runs")
         let suffix = String(UUID().uuidString.prefix(8))
         let undo = UndoManager()
         undo.groupsByEvent = false
@@ -108,6 +104,31 @@ private final class IntegrationCheck {
         record("lists.create", listA != nil && listB != nil, "created \(lists.count) temporary lists")
         guard let listA, let listB else { return finish(store) }
 
+        // Read a timed range through an independent EventKit client.
+        var morning = DebugTasks.day(1, hour: 9)
+        var evening = DebugTasks.day(1, hour: 17)
+        morning.timeZone = nil
+        evening.timeZone = nil
+        let rangeID = store.createReminder(title: "Timed", listID: listA,
+            schedule: ReminderSchedule(start: morning, due: evening), undoManager: nil)
+        let range = fresh(rangeID)
+        record("reminder.zonedTimes",
+               range?.startDateComponents?.timeZone != nil && range?.dueDateComponents?.timeZone != nil
+               && sameMoment(range?.startDateComponents, morning) && sameMoment(range?.dueDateComponents, evening),
+               "start \(describe(range?.startDateComponents)), due \(describe(range?.dueDateComponents))")
+        if let range, let rangeID {
+            let original = ReminderDraft(item: ReminderStore.makeItem(range), now: Date(), calendar: calendar)
+            var draft = original
+            draft.notes = "Edited locally"
+            let moved = DebugTasks.day(2, hour: 18)
+            range.dueDateComponents = moved
+            try? reader.save(range, commit: true)
+            store.apply(draft.changes(from: original, calendar: calendar), to: rangeID, undoManager: nil)
+            let result = fresh(rangeID)
+            record("reminder.concurrentEdit", result?.notes == draft.notes && sameMoment(result?.dueDateComponents, moved),
+                   "due after note edit \(describe(result?.dueDateComponents))")
+        }
+
         // 2. Create with an all-day start and a timed due date.
         let start = DebugTasks.day(1)
         let due = DebugTasks.day(2, hour: 10, minute: 30)
@@ -117,6 +138,7 @@ private final class IntegrationCheck {
             "reminder.create",
             readback != nil
                 && sameMoment(readback?.startDateComponents, start)
+                && readback?.dueDateComponents?.timeZone != nil
                 && ReminderRules.sameValue(readback?.dueDateComponents, due),
             "start \(describe(readback?.startDateComponents)), due \(describe(readback?.dueDateComponents))"
         )

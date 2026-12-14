@@ -75,9 +75,17 @@ struct ReminderRulesTests {
         expect(ReminderRules.phase(of: evening, now: at(14, 18, 1)) == .overdue, "\(tag): after the due minute is overdue")
         expect(ReminderRules.phase(of: dueOnly!, now: at(14, 23, 59, 59)) == .inProgress, "\(tag): a date-only due lasts until midnight")
         expect(ReminderRules.phase(of: dueOnly!, now: at(15)) == .overdue, "\(tag): a date-only due is overdue at midnight")
-        let reversed = span(day(20), day(16))!
-        expect(ReminderRules.phase(of: reversed, now: now) == .upcoming, "\(tag): start after due waits for the start")
-        expect(ReminderRules.phase(of: reversed, now: at(18)) == .overdue, "\(tag): start after due is overdue once the due day passes")
+        let moved = ReminderRules.systemSchedule(start: day(20), due: day(16), calendar: calendar)
+        expect(moved.start == day(16) && moved.due == day(16), "\(tag): an earlier deadline keeps its calendar day")
+        let reversed = ReminderRules.systemSchedule(start: day(17, 9), due: day(14, 10), calendar: calendar)
+        let corrected = ReminderRules.span(for: reversed, calendar: calendar)!
+        expect(corrected.start == at(14, 9) && corrected.end == at(14, 10, 1), "\(tag): a moved timed deadline keeps one hour of lead time")
+        expect(lists(item("moved", reversed.start, reversed.due), now: now) == [.all, .today, .inProgress],
+               "\(tag): display, date order and membership use the corrected range")
+        let earlyDeadline = ReminderRules.systemSchedule(start: day(17, 9), due: day(14, 0, 15), calendar: calendar)
+        expect(ReminderRules.span(for: earlyDeadline, calendar: calendar)?.start == at(13, 23, 15), "\(tag): lead can cross midnight")
+        expect(ReminderRules.systemSchedule(start: day(17), due: day(14, 9), calendar: calendar).start == day(14),
+               "\(tag): reversed mixed range uses the due day")
 
         // Today
         expect(ReminderRules.isToday(evening, now: now, calendar: calendar), "\(tag): start and end today is Today")
@@ -136,6 +144,22 @@ struct ReminderRulesTests {
         expect(ReminderRules.sortedForList([doneNew, second, first]).map(\.id) == ["first", "second", "new"], "\(tag): lists keep creation order with completed last")
 
         // Time zones and component handling
+        var shanghai = calendar
+        shanghai.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        var tokyo = calendar
+        tokyo.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        let start = ReminderRules.forStorage(day(14, 9), calendar: shanghai)!
+        let end = ReminderRules.forStorage(day(14, 17), calendar: shanghai)!
+        expect(start.hour == 9 && start.minute == 0 && (start.second ?? 0) == 0, "\(tag): no seconds added")
+        expect(ReminderRules.forStorage(start, calendar: tokyo) == start, "\(tag): preserve explicit zones")
+        expect(ReminderRules.forStorage(day(14), calendar: tokyo) == day(14), "\(tag): all-day dates stay floating")
+        let remote = ReminderRules.systemSchedule(start: start, due: end, calendar: tokyo)
+        let interval = ReminderRules.span(for: remote, calendar: tokyo)!
+        expect(interval.start == shanghai.date(from: day(14, 9)) && tokyo.component(.hour, from: interval.start) == 10,
+               "\(tag): Shanghai 09:00 is Tokyo 10:00")
+        expect(ReminderRules.span(for: remote, calendar: calendar)?.end == interval.end, "\(tag): same end instant")
+        expect(ReminderRules.systemSchedule(start: day(14, 1), due: nil, calendar: calendar).start == day(14, 1),
+               "\(tag): never guess the zone of a floating start")
         var newYork = DateComponents(year: 2026, month: 12, day: 14, hour: 9, minute: 0)
         newYork.timeZone = TimeZone(identifier: "America/New_York")
         let resolved = ReminderRules.date(from: newYork, calendar: calendar)
