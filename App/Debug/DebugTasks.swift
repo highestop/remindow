@@ -110,7 +110,7 @@ private final class IntegrationCheck {
         record(
             "reminder.create",
             readback != nil
-                && ReminderRules.sameValue(readback?.startDateComponents, start)
+                && sameMoment(readback?.startDateComponents, start)
                 && ReminderRules.sameValue(readback?.dueDateComponents, due),
             "start \(describe(readback?.startDateComponents)), due \(describe(readback?.dueDateComponents))"
         )
@@ -138,7 +138,7 @@ private final class IntegrationCheck {
                 && readback?.notes == "Written elsewhere"
                 && readback?.url?.absoluteString == "https://example.com/elsewhere"
                 && readback?.priority == 1
-                && ReminderRules.sameValue(readback?.startDateComponents, start)
+                && sameMoment(readback?.startDateComponents, start)
                 && ReminderRules.sameValue(readback?.dueDateComponents, due)
                 && (readback?.alarms?.count ?? 0) == 2,
             "title \(readback?.title ?? "nil"), priority \(readback?.priority ?? -1), alarms \(alarmSummary(readback))"
@@ -152,7 +152,7 @@ private final class IntegrationCheck {
         let absolute = readback?.alarms?.compactMap(\.absoluteDate) ?? []
         record(
             "reminder.due.movesAlarm",
-            ReminderRules.sameValue(readback?.startDateComponents, start)
+            sameMoment(readback?.startDateComponents, start)
                 && ReminderRules.sameValue(readback?.dueDateComponents, newDue)
                 && absolute == [newDueDate].compactMap { $0 }
                 && (readback?.alarms?.contains { $0.absoluteDate == nil && $0.relativeOffset == -3600 } ?? false),
@@ -186,7 +186,7 @@ private final class IntegrationCheck {
             readback?.calendar?.calendarIdentifier == listB
                 && readback?.title == "Check renamed"
                 && readback?.notes == "Written elsewhere"
-                && ReminderRules.sameValue(readback?.startDateComponents, start),
+                && sameMoment(readback?.startDateComponents, start),
             "list \(readback?.calendar?.title ?? "nil")"
         )
 
@@ -196,14 +196,14 @@ private final class IntegrationCheck {
         undo.endUndoGrouping()
         let deleted = fresh(id) == nil
         undo.undo()
-        let restored = DebugTasks.fetch(readStore(), in: nil).first {
+        let restored = DebugTasks.fetch(store.eventStore, in: nil).first {
             $0.calendar?.calendarIdentifier == listB && $0.title == "Check renamed"
         }
         record(
             "reminder.delete.undo",
             deleted && restored?.notes == "Written elsewhere"
                 && restored?.priority == 1
-                && ReminderRules.sameValue(restored?.startDateComponents, start)
+                && sameMoment(restored?.startDateComponents, start)
                 && ReminderRules.sameValue(restored?.dueDateComponents, allDayDue),
             "deleted \(deleted), restored \(restored != nil)"
         )
@@ -220,7 +220,7 @@ private final class IntegrationCheck {
         for (name, schedule, _) in cases {
             ids[name] = store.createReminder(title: "Status \(name)", listID: listA, schedule: schedule, undoManager: nil)
         }
-        let items = DebugTasks.fetch(readStore(), in: nil).map(ReminderStore.makeItem)
+        let items = DebugTasks.fetch(store.eventStore, in: nil).map(ReminderStore.makeItem)
         let now = Date()
         for (name, _, expected) in cases {
             guard let item = items.first(where: { $0.id == ids[name] }) else {
@@ -228,7 +228,7 @@ private final class IntegrationCheck {
                 continue
             }
             let actual = Set(SmartList.allCases.filter { ReminderRules.matches(item, smartList: $0, now: now, calendar: calendar) })
-            record("rules.\(name)", actual == expected, "lists \(actual.map(\.rawValue).sorted())")
+            record("rules.\(name)", actual == expected, "lists \(actual.map(\.rawValue).sorted()), start \(describe(item.schedule.start)), due \(describe(item.schedule.due))")
         }
 
         return finish(store)
@@ -246,6 +246,11 @@ private final class IntegrationCheck {
             "macOS": ProcessInfo.processInfo.operatingSystemVersionString,
             "timeZone": TimeZone.current.identifier,
         ]
+    }
+
+    /// EventKit stores a date-only start next to a timed due date as midnight, so compare resolved moments.
+    private func sameMoment(_ lhs: DateComponents?, _ rhs: DateComponents?) -> Bool {
+        lhs.flatMap { ReminderRules.date(from: $0, calendar: calendar) } == rhs.flatMap { ReminderRules.date(from: $0, calendar: calendar) }
     }
 
     private func readStore() -> EKEventStore {

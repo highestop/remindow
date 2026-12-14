@@ -27,7 +27,7 @@ struct ScheduleField: Equatable {
         return ReminderRules.components(
             for: date,
             includesTime: hasTime,
-            timeZone: hasTime ? (timeZone ?? calendar.timeZone) : nil,
+            timeZone: hasTime ? timeZone : nil,
             calendar: calendar
         )
     }

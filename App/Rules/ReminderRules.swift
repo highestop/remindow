@@ -318,9 +318,10 @@ enum ReminderRules {
             guard left.year == right.year, left.month == right.month, left.day == right.day else { return false }
             guard hasTime(left) == hasTime(right) else { return false }
             if !hasTime(left) { return true }
-            return left.hour == right.hour
-                && (left.minute ?? 0) == (right.minute ?? 0)
-                && left.timeZone?.identifier == right.timeZone?.identifier
+            // EventKit may drop the zone on save, so a missing zone on either side matches any zone.
+            let sameZone = left.timeZone == nil || right.timeZone == nil
+                || left.timeZone?.identifier == right.timeZone?.identifier
+            return left.hour == right.hour && (left.minute ?? 0) == (right.minute ?? 0) && sameZone
         default:
             return false
         }
