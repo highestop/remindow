@@ -1,5 +1,22 @@
 # Validation records
 
+## 1.0.0 (27)
+
+Revision `R4`: pure AppKit `NSSplitViewController` + `NSTableView(.sourceList)` + `NSToolbar` (native Reminders toolbar order), lightweight idle `Text` rows in the detail list, calibrated low-saturation smart-list tile gradients (`RemindersUICore` palette), SF Pro Rounded / SF Pro typography, and native `New List` / `List Info` sheet. Same environment as 1.0.0 (23). Screenshots use the Debug design fixture, which was removed afterward (`cleaned`).
+
+| Case | Result |
+| --- | --- |
+| `A-RULES` | 110 of 110 assertions pass in Asia/Shanghai and America/Los_Angeles |
+| `A-EK-*`, `A-EK-RULES` | 15 of 15 integration checks pass, temporary lists cleaned |
+| `A-UI-SIDEBAR` | All five smart-list tiles span the exact same pixel columns as a selected list row (`20` to `459` at 2x, `220.0 pt` wide inside a `240.0 pt` sidebar). Dividing at `200`, `1000`, and `240` points gives `220`, `360`, and `240` in a `1000 pt` window (`220`, `340`, `240` at `700 pt`; `220`, `320`, `240` at `680 pt`) |
+| Hide and show | `--sidebar-probe` (continuous frame intervals across toggle boundaries), optimized build, 60 Hz display, 2 hides and 2 shows per run: `700 pt` window (3 runs) dropped `0` frames across all 850 frames (`maxIntervalMs = 16.67`); `1000 pt` window (3 runs) dropped `0` frames in 2 runs and `3` single-vsync ticks (`maxIntervalMs = 33.34`) in 1 run; `680 pt` window dropped `0` frames during motion (`maxIntervalMs = 33.34` on idle collapsed ticks); `0` toolbar rearrangements across all runs |
+| `A-UI-VIEWS`, `A-UI-EDIT` | Verified Light and Dark appearance for Today, Work list, and `New List` sheet against system Reminders |
+| Release | Installed at `~/Applications/Apple Event Reminder.app`, version `1.0.0 (27)`, `arm64` and `x86_64`, signature verified, launched |
+
+| Today (light) | Work list (light) | Work list (dark) | New List sheet |
+| --- | --- | --- | --- |
+| ![Today in light appearance](today-light.jpg) | ![Work list in light appearance](list-light.jpg) | ![Work list in dark appearance](list-dark.jpg) | ![New List sheet](list-editor.jpg) |
+
 ## 1.0.0 (26)
 
 Sidebar revision `R3` with the toolbar change. Same environment as 1.0.0 (23). Screenshots use the Debug design fixture, which was removed afterward (`cleaned`).

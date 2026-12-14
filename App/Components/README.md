@@ -4,12 +4,12 @@ Shared visual pieces. Reuse them wherever the same role appears.
 
 | Component | Role | Used by |
 | --- | --- | --- |
-| `SmartListTile` | Colored one-row smart-list tile with glyph, title, and count. Fades when the window is inactive, gets a ring when selected | Sidebar |
-| `CalendarDayGlyph` | Calendar page with today's day number for the Today tile | `SmartListTile` |
-| `SmartListStyle` | Title, color, glyph, count visibility, and new-reminder dates for each smart list | Tiles, list titles, commands |
-| `ListIcon` | List color circle with the list glyph | Sidebar rows, list editor |
-| `ListPalette` | The twelve list colors and their names | List editor |
-| `CompletionButton` | Gray ring when incomplete, ring and dot in the list color when completed | Reminder rows, new reminder row |
+| `SmartListTile` | AppKit one-row smart-list tile (`NSView` + `CAGradientLayer`) with glyph, SF Pro Rounded title, and tabular count. Adapts to light/dark and active/inactive state, draws a subtle selection ring when selected | Sidebar |
+| `CalendarDayGlyphView` | Crisp 18×17 pt calendar page with today's day number for the Today tile | `SmartListTile` |
+| `SmartListStyle` | `RemindersPalette` (adaptive `RemindersUICore` colors), `RemindersFont` (SF Pro / SF Pro Rounded), low-saturation tile gradients, glyph, count visibility, and new-reminder dates for each smart list | Tiles, list titles, sidebar, commands |
+| `ListIcon` / `ListIconView` | 24 pt list color circle with the list glyph (SwiftUI and AppKit variants) | Sidebar rows |
+| `ListPalette` | The twelve system Reminders list colors and their localized names | List editor |
+| `CompletionButton` | 17 pt gray ring when incomplete, ring and dot in the list color when completed | Reminder rows, new reminder row |
 
-- Colors come from system colors so they adapt to light and dark appearance.
+- Colors follow `RemindersUICore` adaptive light and dark palettes so headers stay vivid while smart-list tiles stay calm and low-saturation over the sidebar material.
 - List colors come from the system list. Actions use the system accent color.

@@ -112,7 +112,7 @@ struct ReminderInfoView: View {
     let item: ReminderItem
 
     @EnvironmentObject private var store: ReminderStore
-    @Environment(\.undoManager) private var undoManager
+    @EnvironmentObject private var model: WindowModel
     @ViewState private var draft: ReminderDraft
 
     init(item: ReminderItem) {
@@ -180,7 +180,7 @@ struct ReminderInfoView: View {
     private func save() {
         let changes = draft.changes(from: item, calendar: store.calendar)
         guard !changes.isEmpty else { return }
-        store.apply(changes, to: item.id, undoManager: undoManager, actionName: String(localized: "Edit Reminder"))
+        store.apply(changes, to: item.id, undoManager: model.undoManager, actionName: String(localized: "Edit Reminder"))
     }
 }
 

@@ -1,8 +1,9 @@
 # Product Specification
 
-Approved revision: `R3` (2026-12-14). It replaces every earlier requirement.
+Approved revision: `R4` (2026-12-14). It replaces every earlier requirement.
 
-- `R3`: smart lists are one column of one-row tiles as wide as the list rows; the sidebar resizes freely above a minimum width; the sidebar buttons sit in the detail toolbar (`D7`, `S1`, `S15`). Replaces `R2`, which had fixed compact and wide widths.
+- `R4`: pure AppKit sidebar (`NSSplitViewController` + `NSTableView(.sourceList)` + `NSToolbar`) keeps sidebar toggle and Add List in system Reminders' toolbar positions with smooth 60 fps hide/show animation; low-saturation smart-list tile palette, SF Pro Rounded / SF Pro typography, and `New List` / `List Info` sheet match system Reminders (`D7`, `S1`, `S10`, `S15`).
+- `R3`: smart lists are one column of one-row tiles as wide as the list rows; the sidebar resizes freely above a minimum width (`D7`, `S1`, `S15`). Replaces `R2`, which had fixed compact and wide widths.
 - `R1`: first approved version.
 
 ## Goal
@@ -21,7 +22,7 @@ Approved revision: `R3` (2026-12-14). It replaces every earlier requirement.
 | `D4` | Platform is macOS only, minimum macOS 26. |
 | `D5` | The first version matches system Reminders as closely as possible. No calendar view, menu bar item, Dock badge, or export. JSON export may come later. |
 | `D6` | The interface language follows the system: English and Simplified Chinese. |
-| `D7` | The sidebar follows system Reminders with two deliberate differences: smart lists are one column of tiles, each a single row with glyph, title, and count, instead of a two-column grid; and the sidebar toggle and Add List sit at the leading edge of the detail toolbar instead of above the sidebar, so showing the sidebar never rearranges the toolbar. |
+| `D7` | The sidebar follows system Reminders in a pure AppKit `NSSplitViewController` + `NSToolbar` layout (Add List and Toggle Sidebar above the sidebar, followed by the sidebar tracking separator, flexible space, New Reminder, and Search) with one deliberate difference: smart lists are one column of one-row tiles (glyph, title, and count; Completed omits count) aligned to the exact width of a selected list row, instead of a two-column grid. |
 
 ## Status rules
 
@@ -63,7 +64,7 @@ Status uses the exact current time and updates every minute.
 | `S7` | Setting a start after the end moves the end, and the reverse moves the start, so the span stays valid. |
 | `S8` | A timed end has a notification at that time, as in the system app. Moving the end moves that notification. Other alarms stay. |
 | `S9` | The context menu offers Show Info, Mark as Completed, Move To (lists in the same account), and Delete. Delete and `⌫` remove reminders with undo. |
-| `S10` | Lists can be created, renamed, recolored, and deleted (with confirmation). |
+| `S10` | Lists can be created, renamed, recolored, and deleted (with confirmation) via a sheet matching system Reminders' `New List` / `List Info` dialog (`Name:` / `Color:` form and single-row circular swatches). |
 | `S11` | `⌘F` searches titles and notes of incomplete reminders across lists, grouped by list. |
 | `S12` | Changes made in other apps or on other devices appear automatically. |
 | `S13` | Without Reminders access, the window explains how to allow it. |

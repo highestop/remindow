@@ -12,15 +12,15 @@ struct CompletionButton: View {
         Button(action: action) {
             ZStack {
                 Circle()
-                    .strokeBorder(isCompleted ? color : Color.secondary.opacity(0.5), lineWidth: 1.5)
+                    .strokeBorder(isCompleted ? color : Color.secondary.opacity(0.45), lineWidth: 1.25)
                 if isCompleted {
                     Circle()
                         .fill(color)
-                        .padding(4)
+                        .padding(3.5)
                         .transition(.scale.combined(with: .opacity))
                 }
             }
-            .frame(width: 18, height: 18)
+            .frame(width: 17, height: 17)
             .contentShape(Circle().inset(by: -4))
             .animation(.snappy(duration: 0.2), value: isCompleted)
         }

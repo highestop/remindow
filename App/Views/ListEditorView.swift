@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// The sheet for creating a list or changing its name and color.
+/// Sheet for creating a list or editing its name and color, matching system Reminders'
+/// `New List` / `List Info` dialog layout (`484 pt` wide, aligned `Name:` / `Color:` form,
+/// single-row circular swatches with a centered white dot on the selection).
 struct ListEditorView: View {
     let target: ListEditorTarget
 
@@ -14,35 +16,63 @@ struct ListEditorView: View {
     @FocusState private var nameFocused: Bool
 
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(target == .new ? "New List" : "List Info")
-                .font(.headline)
+                .font(.system(size: 13, weight: .bold))
+                .padding(.bottom, 16)
 
-            ListIcon(color: previewColor, size: 64)
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 10, verticalSpacing: 14) {
+                GridRow {
+                    Text("Name:")
+                        .font(.system(size: 13, weight: .regular))
+                        .gridColumnAlignment(.trailing)
+                    TextField("", text: $name)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.system(size: 13, weight: .regular))
+                        .labelsHidden()
+                        .focused($nameFocused)
+                        .onSubmit(save)
+                }
 
-            TextField("List Name", text: $name, prompt: Text("List Name"))
-                .textFieldStyle(.roundedBorder)
-                .multilineTextAlignment(.center)
-                .focused($nameFocused)
-                .onSubmit(save)
-
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(28), spacing: 10), count: 6), spacing: 10) {
-                ForEach(ListPalette.colors.indices, id: \.self) { index in
-                    colorSwatch(index)
+                GridRow(alignment: .center) {
+                    Text("Color:")
+                        .font(.system(size: 13, weight: .regular))
+                        .gridColumnAlignment(.trailing)
+                    HStack(spacing: 8) {
+                        ForEach(ListPalette.colors.indices, id: \.self) { index in
+                            colorSwatch(index)
+                        }
+                    }
+                    .padding(.vertical, 2)
                 }
             }
+            .padding(.bottom, 18)
 
-            HStack {
+            Divider()
+                .padding(.bottom, 16)
+
+            HStack(spacing: 10) {
                 Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                Button("OK", action: save)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(trimmedName.isEmpty)
+                Button(role: .cancel) {
+                    dismiss()
+                } label: {
+                    Text("Cancel")
+                        .frame(minWidth: 52)
+                }
+                .keyboardShortcut(.cancelAction)
+
+                Button(action: save) {
+                    Text("OK")
+                        .frame(minWidth: 52)
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(trimmedName.isEmpty)
             }
         }
-        .padding(20)
-        .frame(width: 340)
+        .padding(.horizontal, 20)
+        .padding(.top, 20)
+        .padding(.bottom, 16)
+        .frame(width: 484)
         .onAppear(perform: load)
     }
 
@@ -50,31 +80,31 @@ struct ListEditorView: View {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var previewColor: Color {
-        if let colorIndex { return Color(nsColor: ListPalette.colors[colorIndex]) }
-        if let originalColor { return Color(cgColor: originalColor) }
-        return .accentColor
-    }
-
     private func colorSwatch(_ index: Int) -> some View {
         let color = Color(nsColor: ListPalette.colors[index])
+        let isSelected = colorIndex == index
         return Button {
             colorIndex = index
         } label: {
-            Circle()
-                .fill(color)
-                .frame(width: 24, height: 24)
-                .overlay {
-                    if colorIndex == index {
+            ZStack {
+                Circle()
+                    .fill(color)
+                    .overlay {
                         Circle()
-                            .strokeBorder(Color.secondary.opacity(0.6), lineWidth: 2)
-                            .padding(-4)
+                            .strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.5)
                     }
+                if isSelected {
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: 6, height: 6)
                 }
+            }
+            .frame(width: 16, height: 16)
+            .contentShape(Circle().inset(by: -3))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(ListPalette.names[index]))
-        .accessibilityAddTraits(colorIndex == index ? .isSelected : [])
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func load() {
@@ -83,13 +113,15 @@ struct ListEditorView: View {
             originalColor = list.color
             colorIndex = ListPalette.index(matching: list.color)
         }
-        nameFocused = true
+        DispatchQueue.main.async {
+            nameFocused = true
+        }
     }
 
     private func save() {
         guard !trimmedName.isEmpty else { return }
         let color = colorIndex.map { ListPalette.cgColor(ListPalette.colors[$0]) } ?? originalColor
-            ?? ListPalette.cgColor(.systemBlue)
+            ?? ListPalette.cgColor(RemindersPalette.blue)
         switch target {
         case .new:
             if let id = store.createList(title: trimmedName, color: color) {

@@ -1,12 +1,11 @@
 import SwiftUI
 
-/// The main pane: a large colored title, the reminders, and inline entry for a new reminder.
+/// The main pane: a large rounded colored title, the reminders, and inline entry for a new reminder.
 struct ReminderListView: View {
     let scope: ReminderScope
 
     @EnvironmentObject private var store: ReminderStore
     @EnvironmentObject private var model: WindowModel
-    @Environment(\.undoManager) private var undoManager
 
     @ViewState private var isAddingReminder = false
     @ViewState private var newTitle = ""
@@ -17,7 +16,7 @@ struct ReminderListView: View {
         List(selection: $model.selectedReminderIDs) {
             header(content)
             if case let .list(listID) = scope, let list = store.list(listID) {
-                completedBar(list)
+                completedBar(list, tint: content.color)
             }
             if content.groups.count == 1 && content.groups[0].title == nil {
                 rows(content.groups[0].items, showsList: content.showsListName)
@@ -27,7 +26,7 @@ struct ReminderListView: View {
                         rows(group.items, showsList: false)
                     } header: {
                         Text(group.title ?? "")
-                            .font(.headline)
+                            .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(group.color ?? .secondary)
                     }
                 }
@@ -41,7 +40,7 @@ struct ReminderListView: View {
         .overlay {
             if content.isEmpty && !isAddingReminder && store.hasLoaded {
                 Text(content.emptyText)
-                    .font(.title2)
+                    .font(.system(size: 20, weight: .regular))
                     .foregroundStyle(.tertiary)
                     .allowsHitTesting(false)
             }
@@ -52,21 +51,6 @@ struct ReminderListView: View {
             if ids.count == 1 { model.infoReminderID = ids.first }
         }
         .onDeleteCommand { model.deleteSelection() }
-        .navigationTitle(content.title)
-        .toolbar(removing: .title)
-        .toolbar {
-            // The system app keeps New Reminder and Search together at the trailing edge.
-            ToolbarSpacer(.flexible)
-            ToolbarItem {
-                Button {
-                    startNewReminder()
-                } label: {
-                    Label("New Reminder", systemImage: "plus")
-                }
-                .help("New Reminder")
-                .disabled(!content.canCreate)
-            }
-        }
         .onChange(of: model.newReminderRequest) { startNewReminder() }
         .onChange(of: scope) {
             isAddingReminder = false
@@ -99,7 +83,7 @@ struct ReminderListView: View {
     }
 
     private func makeContent() -> Content {
-        let defaultColor = store.defaultListID.flatMap(store.list)?.swiftUIColor ?? .accentColor
+        let defaultColor = store.defaultListID.flatMap(store.list)?.swiftUIColor ?? Color(nsColor: RemindersPalette.blue)
         switch scope {
         case let .smart(smartList):
             let items = store.items(in: smartList)
@@ -117,11 +101,11 @@ struct ReminderListView: View {
             let showCompleted = model.listsShowingCompleted.contains(listID)
             return Content(
                 title: list?.title ?? "",
-                color: list?.swiftUIColor ?? .accentColor,
+                color: list?.swiftUIColor ?? Color(nsColor: RemindersPalette.blue),
                 groups: [ReminderGroup(id: listID, items: store.items(inList: listID, includeCompleted: showCompleted))],
                 showsListName: false,
                 canCreate: model.canCreateReminder,
-                newReminderColor: list?.swiftUIColor ?? .accentColor,
+                newReminderColor: list?.swiftUIColor ?? Color(nsColor: RemindersPalette.blue),
                 emptyText: "No Reminders"
             )
         case let .search(query):
@@ -145,17 +129,17 @@ struct ReminderListView: View {
 
     // MARK: Rows
 
-    /// The large colored title. The system app shows no count next to it.
     /// Content inset that matches the system app's margins.
     static let rowInsets = EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20)
 
+    /// Large rounded colored header, matching system Reminders (`34pt Bold Rounded`).
     private func header(_ content: Content) -> some View {
         Text(content.title)
-            .font(.system(size: scopeIsSearch ? 24 : 34, weight: .bold))
+            .font(.system(size: scopeIsSearch ? 26 : 34, weight: .bold, design: .rounded))
             .foregroundStyle(content.color)
             .lineLimit(1)
-            .padding(.top, 6)
-            .padding(.bottom, 4)
+            .padding(.top, 4)
+            .padding(.bottom, 6)
             .listRowInsets(Self.rowInsets)
             .listRowSeparator(.hidden)
             .selectionDisabled()
@@ -167,23 +151,26 @@ struct ReminderListView: View {
         return false
     }
 
-    private func completedBar(_ list: ReminderList) -> some View {
+    private func completedBar(_ list: ReminderList, tint: Color) -> some View {
         let count = store.completedCount(inList: list.id)
         let isShowing = model.listsShowingCompleted.contains(list.id)
-        return HStack(spacing: 6) {
-            Text("\(count) Completed")
-            Text("•")
-            Button("Clear") { model.listPendingClear = list }
-                .buttonStyle(.plain)
-                .foregroundStyle(count > 0 && list.isWritable ? Color.accentColor : Color.secondary)
-                .disabled(count == 0 || !list.isWritable)
-            Spacer()
-            Button(isShowing ? "Hide" : "Show") { model.toggleShowCompleted() }
-                .buttonStyle(.plain)
-                .foregroundStyle(Color.accentColor)
+        return VStack(spacing: 8) {
+            HStack(spacing: 6) {
+                Text("\(count) Completed")
+                Text("•")
+                Button("Clear") { model.listPendingClear = list }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(count > 0 && list.isWritable ? tint : Color.secondary.opacity(0.6))
+                    .disabled(count == 0 || !list.isWritable)
+                Spacer()
+                Button(isShowing ? "Hide" : "Show") { model.toggleShowCompleted() }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(tint)
+            }
+            .font(.system(size: 13, weight: .regular))
+            .foregroundStyle(.secondary)
+            Divider()
         }
-        .font(.callout)
-        .foregroundStyle(.secondary)
         .padding(.bottom, 4)
         .listRowInsets(Self.rowInsets)
         .listRowSeparator(.hidden)
@@ -204,13 +191,14 @@ struct ReminderListView: View {
             CompletionButton(isCompleted: false, color: color, isEnabled: false) {}
                 .padding(.top, 1)
             TextField("", text: $newTitle, axis: .vertical)
+                .font(.system(size: 13, weight: .regular))
                 .textFieldStyle(.plain)
                 .focused($newTitleFocused)
                 .onSubmit { commitNewReminder(continueEditing: true) }
                 .onExitCommand { cancelNewReminder() }
                 .accessibilityLabel("New Reminder")
         }
-        .padding(.vertical, 7)
+        .padding(.vertical, 6)
         .listRowInsets(Self.rowInsets)
         .listRowSeparator(.hidden)
         .selectionDisabled()
@@ -252,7 +240,7 @@ struct ReminderListView: View {
                 title: title,
                 listID: newReminderListID,
                 schedule: newReminderSchedule,
-                undoManager: undoManager
+                undoManager: model.undoManager
             )
         }
         if continueEditing && !title.isEmpty {
@@ -286,7 +274,6 @@ struct ReminderContextMenu: View {
 
     @EnvironmentObject private var store: ReminderStore
     @EnvironmentObject private var model: WindowModel
-    @Environment(\.undoManager) private var undoManager
 
     var body: some View {
         let items = store.items.filter { ids.contains($0.id) }
@@ -296,12 +283,12 @@ struct ReminderContextMenu: View {
                 Button("Show Info") { model.infoReminderID = items[0].id }
             }
             Button(allCompleted ? "Mark as Incomplete" : "Mark as Completed") {
-                store.setCompleted(!allCompleted, ids: items.map(\.id), undoManager: undoManager)
+                store.setCompleted(!allCompleted, ids: items.map(\.id), undoManager: model.undoManager)
             }
             moveMenu(items)
             Divider()
             Button("Delete", role: .destructive) {
-                store.deleteReminders(items.map(\.id), undoManager: undoManager)
+                store.deleteReminders(items.map(\.id), undoManager: model.undoManager)
                 model.selectedReminderIDs.subtract(ids)
             }
         }
@@ -317,11 +304,11 @@ struct ReminderContextMenu: View {
                 ForEach(targets) { list in
                     Button(list.title) {
                         let name = String(localized: "Move To \(list.title)")
-                        undoManager?.beginUndoGrouping()
+                        model.undoManager?.beginUndoGrouping()
                         for item in items where item.listID != list.id {
-                            store.apply(ReminderChanges(listID: list.id), to: item.id, undoManager: undoManager, actionName: name)
+                            store.apply(ReminderChanges(listID: list.id), to: item.id, undoManager: model.undoManager, actionName: name)
                         }
-                        undoManager?.endUndoGrouping()
+                        model.undoManager?.endUndoGrouping()
                     }
                     .disabled(items.allSatisfy { $0.listID == list.id })
                 }
