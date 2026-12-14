@@ -1,6 +1,8 @@
+import AppKit
 import SwiftUI
 
-/// The main pane: a large rounded colored title, the reminders, and inline entry for a new reminder.
+/// The main pane: a large rounded colored title, native-matched neutral selection & hairline separators,
+/// inline title/notes editing, and inline entry for new reminders.
 struct ReminderListView: View {
     let scope: ReminderScope
 
@@ -9,55 +11,99 @@ struct ReminderListView: View {
 
     @ViewState private var isAddingReminder = false
     @ViewState private var newTitle = ""
-    @FocusState private var newTitleFocused: Bool
+    @ViewState private var newNotes = ""
+    @FocusState private var newFieldFocus: NewReminderField?
+
+    private enum NewReminderField: Hashable {
+        case title
+        case notes
+    }
 
     var body: some View {
         let content = makeContent()
-        List(selection: $model.selectedReminderIDs) {
-            header(content)
-            if case let .list(listID) = scope, let list = store.list(listID) {
-                completedBar(list, tint: content.color)
-            }
-            if content.groups.count == 1 && content.groups[0].title == nil {
-                rows(content.groups[0].items, showsList: content.showsListName)
-            } else {
-                ForEach(content.groups, id: \.id) { group in
-                    Section {
-                        rows(group.items, showsList: false)
-                    } header: {
-                        Text(group.title ?? "")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(group.color ?? .secondary)
+        let orderedIDs = content.groups.flatMap { $0.items.map(\.id) }
+
+        GeometryReader { proxy in
+            ScrollViewReader { scrollProxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        header(content)
+
+                        if case let .list(listID) = scope, let list = store.list(listID) {
+                            completedBar(list, tint: content.color)
+                        }
+
+                        if content.groups.count == 1 && content.groups[0].title == nil {
+                            rows(content.groups[0].items, showsList: content.showsListName)
+                        } else {
+                            ForEach(content.groups, id: \.id) { group in
+                                groupHeader(group)
+                                rows(group.items, showsList: false)
+                            }
+                        }
+
+                        if isAddingReminder {
+                            newReminderRow(color: content.newReminderColor)
+                        }
+
+                        // Empty area below rows fills the remaining viewport height.
+                        Color.clear
+                            .frame(minHeight: max(120, proxy.size.height - 260))
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                handleBlankAreaTap(canCreate: content.canCreate)
+                            }
+                            .accessibilityHidden(true)
+                    }
+                    .frame(minHeight: proxy.size.height, alignment: .topLeading)
+                }
+                .background(Color(nsColor: .textBackgroundColor))
+                .onChange(of: model.selectedReminderIDs) {
+                    if model.selectedReminderIDs.count == 1, let id = model.selectedReminderIDs.first {
+                        scrollProxy.scrollTo(id)
                     }
                 }
             }
-            if isAddingReminder {
-                newReminderRow(color: content.newReminderColor)
-            }
-            blankArea(canCreate: content.canCreate)
         }
-        .listStyle(.plain)
         .overlay {
             if content.isEmpty && !isAddingReminder && store.hasLoaded {
                 Text(content.emptyText)
-                    .font(.system(size: 20, weight: .regular))
+                    .font(.system(size: 20, weight: .regular, design: .rounded))
                     .foregroundStyle(.tertiary)
                     .allowsHitTesting(false)
             }
         }
-        .contextMenu(forSelectionType: String.self) { ids in
-            ReminderContextMenu(ids: ids)
-        } primaryAction: { ids in
-            if ids.count == 1 { model.infoReminderID = ids.first }
+        .onAppear {
+            model.visibleReminderIDs = orderedIDs
         }
-        .onDeleteCommand { model.deleteSelection() }
+        .onChange(of: orderedIDs) {
+            model.visibleReminderIDs = orderedIDs
+            let visibleSet = Set(orderedIDs)
+            let pruned = model.selectedReminderIDs.intersection(visibleSet)
+            if pruned != model.selectedReminderIDs {
+                model.selectedReminderIDs = pruned
+            }
+            if let editing = model.editingReminderID, !visibleSet.contains(editing) {
+                model.editingReminderID = nil
+            }
+        }
         .onChange(of: model.newReminderRequest) { startNewReminder() }
         .onChange(of: scope) {
             isAddingReminder = false
             newTitle = ""
+            newNotes = ""
+            newFieldFocus = nil
+            model.endEditing()
         }
-        .onChange(of: newTitleFocused) {
-            if !newTitleFocused && isAddingReminder { commitNewReminder(continueEditing: false) }
+        .onChange(of: newFieldFocus) {
+            if newFieldFocus == nil && isAddingReminder {
+                DispatchQueue.main.async {
+                    if newFieldFocus == nil && isAddingReminder {
+                        commitNewReminder(continueEditing: false)
+                    }
+                }
+            }
         }
     }
 
@@ -127,10 +173,11 @@ struct ReminderListView: View {
         }
     }
 
-    // MARK: Rows
+    // MARK: Parts
 
-    /// Content inset that matches the system app's margins.
-    static let rowInsets = EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20)
+    static let horizontalPadding: CGFloat = 20
+    /// Aligns hairline separators with the start of reminder titles (20 margin + 17 circle + 10 gap).
+    static let separatorLeadingInset: CGFloat = 47
 
     /// Large rounded colored header, matching system Reminders (`34pt Bold Rounded`).
     private func header(_ content: Content) -> some View {
@@ -138,11 +185,9 @@ struct ReminderListView: View {
             .font(.system(size: scopeIsSearch ? 26 : 34, weight: .bold, design: .rounded))
             .foregroundStyle(content.color)
             .lineLimit(1)
-            .padding(.top, 4)
-            .padding(.bottom, 6)
-            .listRowInsets(Self.rowInsets)
-            .listRowSeparator(.hidden)
-            .selectionDisabled()
+            .padding(.horizontal, Self.horizontalPadding)
+            .padding(.top, 10)
+            .padding(.bottom, 8)
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -167,92 +212,132 @@ struct ReminderListView: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(tint)
             }
-            .font(.system(size: 13, weight: .regular))
+            .font(.system(size: 13, weight: .regular, design: .rounded))
             .foregroundStyle(.secondary)
             Divider()
         }
+        .padding(.horizontal, Self.horizontalPadding)
         .padding(.bottom, 4)
-        .listRowInsets(Self.rowInsets)
-        .listRowSeparator(.hidden)
-        .selectionDisabled()
+    }
+
+    private func groupHeader(_ group: ReminderGroup) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(group.title ?? "")
+                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .foregroundStyle(group.color ?? .secondary)
+            Divider()
+        }
+        .padding(.horizontal, Self.horizontalPadding)
+        .padding(.top, 14)
+        .padding(.bottom, 2)
     }
 
     private func rows(_ items: [ReminderItem], showsList: Bool) -> some View {
         ForEach(items) { item in
             ReminderRow(item: item, showsList: showsList, omitsToday: scope == .smart(.today))
-                .tag(item.id)
-                .listRowInsets(Self.rowInsets)
-                .listRowSeparator(.hidden)
+                .id(item.id)
+                .contextMenu {
+                    ReminderContextMenu(ids: contextMenuIDs(for: item.id))
+                }
         }
+    }
+
+    private func contextMenuIDs(for clickedID: String) -> Set<String> {
+        model.selectedReminderIDs.contains(clickedID) ? model.selectedReminderIDs : [clickedID]
     }
 
     private func newReminderRow(color: Color) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            CompletionButton(isCompleted: false, color: color, isEnabled: false) {}
-                .padding(.top, 1)
-            TextField("", text: $newTitle, axis: .vertical)
-                .font(.system(size: 13, weight: .regular))
-                .textFieldStyle(.plain)
-                .focused($newTitleFocused)
-                .onSubmit { commitNewReminder(continueEditing: true) }
-                .onExitCommand { cancelNewReminder() }
-                .accessibilityLabel("New Reminder")
+        VStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 10) {
+                CompletionButton(isCompleted: false, color: color, isEnabled: false) {}
+                    .padding(.top, 1)
+                VStack(alignment: .leading, spacing: 2) {
+                    TextField("", text: $newTitle, axis: .vertical)
+                        .font(.system(size: 13, weight: .regular, design: .rounded))
+                        .textFieldStyle(.plain)
+                        .focused($newFieldFocus, equals: .title)
+                        .onSubmit { commitNewReminder(continueEditing: true) }
+                        .onExitCommand { cancelNewReminder() }
+                        .accessibilityLabel("New Reminder")
+
+                    TextField("", text: $newNotes, prompt: Text("Notes"), axis: .vertical)
+                        .font(.system(size: 12, weight: .regular, design: .rounded))
+                        .foregroundStyle(.secondary)
+                        .textFieldStyle(.plain)
+                        .focused($newFieldFocus, equals: .notes)
+                        .onExitCommand { cancelNewReminder() }
+                }
+            }
+            .padding(.horizontal, Self.horizontalPadding)
+            .padding(.vertical, 8)
+            .background(Color(nsColor: model.isWindowKey ? RemindersPalette.focusedRowSelection : RemindersPalette.unfocusedRowSelection))
+
+            Rectangle()
+                .fill(Color.primary.opacity(0.08))
+                .frame(height: 1)
+                .padding(.leading, Self.separatorLeadingInset)
+                .padding(.trailing, Self.horizontalPadding)
         }
-        .padding(.vertical, 6)
-        .listRowInsets(Self.rowInsets)
-        .listRowSeparator(.hidden)
-        .selectionDisabled()
         .id("new-reminder")
     }
 
-    /// Clicking the empty space below the reminders starts a new one, as in the system app.
-    private func blankArea(canCreate: Bool) -> some View {
-        Color.clear
-            .frame(height: 160)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                if canCreate && !isAddingReminder {
-                    startNewReminder()
-                } else {
-                    model.selectedReminderIDs = []
-                }
-            }
-            .listRowSeparator(.hidden)
-            .selectionDisabled()
-            .accessibilityHidden(true)
+    private func handleBlankAreaTap(canCreate: Bool) {
+        if isAddingReminder {
+            newFieldFocus = nil
+            commitNewReminder(continueEditing: false)
+            return
+        }
+        if model.editingReminderID != nil {
+            model.window?.makeFirstResponder(nil)
+            model.endEditing()
+            return
+        }
+        if canCreate {
+            startNewReminder()
+        } else {
+            model.window?.makeFirstResponder(nil)
+            model.clearSelection()
+        }
     }
 
     // MARK: New reminders
 
     private func startNewReminder() {
         guard model.canCreateReminder else { return }
-        model.selectedReminderIDs = []
+        model.clearSelection()
         isAddingReminder = true
         newTitle = ""
-        DispatchQueue.main.async { newTitleFocused = true }
+        newNotes = ""
+        DispatchQueue.main.async { newFieldFocus = .title }
     }
 
     private func commitNewReminder(continueEditing: Bool) {
         let title = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        let notes = newNotes.trimmingCharacters(in: .whitespacesAndNewlines)
         newTitle = ""
+        newNotes = ""
         if !title.isEmpty {
             store.createReminder(
                 title: title,
+                notes: notes.isEmpty ? nil : notes,
                 listID: newReminderListID,
                 schedule: newReminderSchedule,
                 undoManager: model.undoManager
             )
         }
         if continueEditing && !title.isEmpty {
-            DispatchQueue.main.async { newTitleFocused = true }
+            DispatchQueue.main.async { newFieldFocus = .title }
         } else {
             isAddingReminder = false
+            newFieldFocus = nil
         }
     }
 
     private func cancelNewReminder() {
         newTitle = ""
+        newNotes = ""
         isAddingReminder = false
+        newFieldFocus = nil
     }
 
     private var newReminderListID: String? {
@@ -280,7 +365,10 @@ struct ReminderContextMenu: View {
         if !items.isEmpty {
             let allCompleted = items.allSatisfy(\.isCompleted)
             if items.count == 1 {
-                Button("Show Info") { model.infoReminderID = items[0].id }
+                Button("Show Info") {
+                    model.selectRow(items[0].id, command: false, shift: false)
+                    model.infoReminderID = items[0].id
+                }
             }
             Button(allCompleted ? "Mark as Incomplete" : "Mark as Completed") {
                 store.setCompleted(!allCompleted, ids: items.map(\.id), undoManager: model.undoManager)

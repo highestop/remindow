@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// What the sidebar has selected.
@@ -42,7 +43,12 @@ enum ListEditorTarget: Identifiable, Equatable {
     }
 }
 
-/// Per-window UI state, shared with menu commands through the focused scene.
+enum InlineEditField: Equatable {
+    case title
+    case notes
+}
+
+/// Per-window UI state, shared with menu commands and keyboard navigation.
 final class WindowModel: ObservableObject {
     let store: ReminderStore
     weak var undoManager: UndoManager?
@@ -50,12 +56,19 @@ final class WindowModel: ObservableObject {
     @Published var selection: SidebarSelection = .smart(.today)
     @Published var searchText = ""
     @Published var selectedReminderIDs: Set<String> = []
+    @Published var editingReminderID: String?
+    @Published var editingField: InlineEditField = .title
     @Published var infoReminderID: String?
     @Published var listEditor: ListEditorTarget?
+    @Published var isWindowKey = true
     /// The window showing this model, so window-level actions reach it even when it isn't key.
     weak var window: NSWindow?
     @Published var listPendingDeletion: ReminderList?
     @Published var listPendingClear: ReminderList?
+    /// Ordered IDs currently displayed in the detail pane, used for keyboard and Shift-click selection.
+    var visibleReminderIDs: [String] = []
+    /// Anchor item for Shift-click / Shift-arrow range selection.
+    var selectionAnchorID: String?
     /// Incremented to ask the visible list to start a new reminder.
     @Published private(set) var newReminderRequest = 0
     /// Incremented to move focus to the search field.
@@ -86,6 +99,111 @@ final class WindowModel: ObservableObject {
         return nil
     }
 
+    // MARK: Selection & Inline Editing
+
+    func selectRow(_ id: String, command: Bool, shift: Bool) {
+        if shift, let anchor = selectionAnchorID,
+           let anchorIndex = visibleReminderIDs.firstIndex(of: anchor),
+           let targetIndex = visibleReminderIDs.firstIndex(of: id) {
+            editingReminderID = nil
+            let range = min(anchorIndex, targetIndex)...max(anchorIndex, targetIndex)
+            let rangeIDs = Set(visibleReminderIDs[range])
+            if command {
+                selectedReminderIDs.formUnion(rangeIDs)
+            } else {
+                selectedReminderIDs = rangeIDs
+            }
+            return
+        }
+        if command {
+            editingReminderID = nil
+            if selectedReminderIDs.contains(id) {
+                selectedReminderIDs.remove(id)
+            } else {
+                selectedReminderIDs.insert(id)
+                selectionAnchorID = id
+            }
+            return
+        }
+        if editingReminderID != id {
+            editingReminderID = nil
+        }
+        selectedReminderIDs = [id]
+        selectionAnchorID = id
+    }
+
+    func beginEditing(_ id: String, field: InlineEditField = .title) {
+        guard let item = store.items.first(where: { $0.id == id }),
+              store.list(item.listID)?.isWritable == true else {
+            selectRow(id, command: false, shift: false)
+            return
+        }
+        selectedReminderIDs = [id]
+        selectionAnchorID = id
+        editingField = field
+        editingReminderID = id
+    }
+
+    func endEditing() {
+        editingReminderID = nil
+    }
+
+    func beginEditingSelection() {
+        guard selectedReminderIDs.count == 1, let id = selectedReminderIDs.first else { return }
+        beginEditing(id, field: .title)
+    }
+
+    func moveSelection(delta: Int, extending: Bool) {
+        guard !visibleReminderIDs.isEmpty else { return }
+        editingReminderID = nil
+
+        let currentIndex: Int? = {
+            if let anchor = selectionAnchorID, let idx = visibleReminderIDs.firstIndex(of: anchor),
+               selectedReminderIDs.contains(anchor) {
+                return idx
+            }
+            if delta > 0 {
+                return visibleReminderIDs.lastIndex { selectedReminderIDs.contains($0) }
+            }
+            return visibleReminderIDs.firstIndex { selectedReminderIDs.contains($0) }
+        }()
+
+        let nextIndex: Int
+        if let currentIndex {
+            nextIndex = max(0, min(visibleReminderIDs.count - 1, currentIndex + delta))
+        } else {
+            nextIndex = delta > 0 ? 0 : visibleReminderIDs.count - 1
+        }
+        let targetID = visibleReminderIDs[nextIndex]
+
+        if extending {
+            let anchorID = selectionAnchorID ?? targetID
+            selectionAnchorID = anchorID
+            if let anchorIndex = visibleReminderIDs.firstIndex(of: anchorID) {
+                let range = min(anchorIndex, nextIndex)...max(anchorIndex, nextIndex)
+                selectedReminderIDs = Set(visibleReminderIDs[range])
+            } else {
+                selectedReminderIDs = [targetID]
+            }
+        } else {
+            selectedReminderIDs = [targetID]
+            selectionAnchorID = targetID
+        }
+    }
+
+    func selectAllVisible() {
+        guard !visibleReminderIDs.isEmpty else { return }
+        editingReminderID = nil
+        selectedReminderIDs = Set(visibleReminderIDs)
+        selectionAnchorID = visibleReminderIDs.first
+    }
+
+    func clearSelection() {
+        editingReminderID = nil
+        selectedReminderIDs = []
+        selectionAnchorID = nil
+    }
+
     // MARK: Commands
 
     var canCreateReminder: Bool {
@@ -102,6 +220,7 @@ final class WindowModel: ObservableObject {
 
     func requestNewReminder() {
         guard canCreateReminder else { return }
+        editingReminderID = nil
         newReminderRequest += 1
     }
 
@@ -128,14 +247,17 @@ final class WindowModel: ObservableObject {
 
     func showInfoForSelection() {
         guard selectedReminderIDs.count == 1 else { return }
+        editingReminderID = nil
         infoReminderID = selectedReminderIDs.first
     }
 
     func deleteSelection() {
         let ids = Array(selectedReminderIDs)
         guard !ids.isEmpty else { return }
+        editingReminderID = nil
         store.deleteReminders(ids, undoManager: undoManager)
         selectedReminderIDs = []
+        selectionAnchorID = nil
     }
 
     var isShowingCompletedInList: Bool {

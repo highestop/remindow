@@ -84,25 +84,45 @@ struct ReminderRulesTests {
         expect(!ReminderRules.isToday(span(day(14), day(15))!, now: now, calendar: calendar), "\(tag): ending tomorrow is not Today")
 
         // Smart-list membership
-        expect(lists(item("a", day(14, 9), day(14, 18)), now: now) == [.today, .inProgress], "\(tag): today's running reminder")
-        expect(lists(item("b", day(14, 15), day(14, 18)), now: now) == [.today, .upcoming], "\(tag): later today is Today and not started")
-        expect(lists(item("c", day(14, 8), day(14, 9)), now: now) == [.today, .overdue], "\(tag): earlier today is Today and overdue")
-        expect(lists(item("d", day(10), day(20)), now: now) == [.inProgress], "\(tag): long running reminder")
-        expect(lists(item("e", nil, nil), now: now).isEmpty, "\(tag): undated reminders are in no smart list")
-        expect(lists(item("f", nil, day(12), completed: true), now: now) == [.completed], "\(tag): completed reminders leave time lists")
+        expect(lists(item("a", day(14, 9), day(14, 18)), now: now) == [.today, .inProgress, .all], "\(tag): today's running reminder")
+        expect(lists(item("b", day(14, 15), day(14, 18)), now: now) == [.today, .upcoming, .all], "\(tag): later today is Today and not started")
+        expect(lists(item("c", day(14, 8), day(14, 9)), now: now) == [.today, .overdue, .all], "\(tag): earlier today is Today and overdue")
+        expect(lists(item("d", day(10), day(20)), now: now) == [.inProgress, .all], "\(tag): long running reminder")
+        expect(lists(item("e", nil, nil), now: now) == [.all], "\(tag): undated incomplete reminders appear only in All")
+        expect(lists(item("f", nil, day(12), completed: true), now: now) == [.completed], "\(tag): completed reminders leave active smart lists")
         expect(ReminderRules.matches(item("g", nil, day(14), completed: true), smartList: .today, now: now, calendar: calendar, ignoringCompletion: true),
                "\(tag): a just-completed reminder can stay in place")
+        expect(ReminderRules.matches(item("h", nil, nil, completed: true), smartList: .all, now: now, calendar: calendar, ignoringCompletion: true),
+               "\(tag): a just-completed undated reminder stays in place in All")
 
-        // Sorting
+        // Sorting: dates first (endDay -> startDay), then times (end -> start), dated before undated
         let early = item("early", nil, day(14, 9))
         let late = item("late", nil, day(14, 17))
         let allDay = item("allDay", nil, day(14))
         let sortedToday = ReminderRules.sorted([allDay, late, early], for: .today, calendar: calendar).map(\.id)
         expect(sortedToday == ["early", "late", "allDay"], "\(tag): earliest end first, timed before date-only on the same day")
-        let soon = item("soon", day(15), day(30))
-        let later = item("later", day(16), day(17))
-        expect(ReminderRules.sorted([later, soon], for: .upcoming, calendar: calendar).map(\.id) == ["soon", "later"], "\(tag): upcoming by start")
-        expect(ReminderRules.sorted([later, soon], for: .inProgress, calendar: calendar).map(\.id) == ["later", "soon"], "\(tag): in progress by end")
+        // Earlier end day always wins across all active smart lists, including Not Started.
+        let soonStartLateEnd = item("soonStartLateEnd", day(15), day(30))
+        let laterStartEarlyEnd = item("laterStartEarlyEnd", day(16), day(17))
+        expect(ReminderRules.sorted([soonStartLateEnd, laterStartEarlyEnd], for: .upcoming, calendar: calendar).map(\.id) == ["laterStartEarlyEnd", "soonStartLateEnd"],
+               "\(tag): upcoming prefers earlier end date")
+        expect(ReminderRules.sorted([soonStartLateEnd, laterStartEarlyEnd], for: .inProgress, calendar: calendar).map(\.id) == ["laterStartEarlyEnd", "soonStartLateEnd"],
+               "\(tag): in progress prefers earlier end date")
+        // Same end day: earlier start day wins BEFORE comparing end times (dates first, then times).
+        let startedYesterdayEndsLate = item("startedYesterday", day(13), day(14, 20))
+        let startedTodayEndsEarly = item("startedToday", day(14, 9), day(14, 10))
+        expect(ReminderRules.sorted([startedTodayEndsEarly, startedYesterdayEndsLate], for: .inProgress, calendar: calendar).map(\.id) == ["startedYesterday", "startedToday"],
+               "\(tag): same end day compares start day before end time")
+        // Same end day & same start day & same end time: earlier start time wins.
+        let start9End18 = item("start9", day(14, 9), day(14, 18))
+        let start14End18 = item("start14", day(14, 14), day(14, 18))
+        expect(ReminderRules.sorted([start14End18, start9End18], for: .today, calendar: calendar).map(\.id) == ["start9", "start14"],
+               "\(tag): same end time compares start time")
+        // All smart list: dated items sorted by date-then-time, undated items follow in creation order.
+        let undated1 = item("undated1", nil, nil, created: at(1))
+        let undated2 = item("undated2", nil, nil, created: at(2))
+        expect(ReminderRules.sorted([undated2, late, undated1, early], for: .all, calendar: calendar).map(\.id) == ["early", "late", "undated1", "undated2"],
+               "\(tag): All puts dated items first by end/start, then undated by creation order")
         let tieB = ReminderItem(id: "2", listID: "L", title: "Banana", schedule: ReminderSchedule(due: day(14)))
         let tieA = ReminderItem(id: "1", listID: "L", title: "apple", schedule: ReminderSchedule(due: day(14)))
         expect(ReminderRules.sorted([tieB, tieA], for: .today, calendar: calendar).map(\.id) == ["1", "2"], "\(tag): ties sort by title")

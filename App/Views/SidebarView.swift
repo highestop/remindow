@@ -387,14 +387,14 @@ private final class SmartListContainerCellView: NSTableCellView {
     }
 }
 
-/// Sidebar section header ("My Lists" or account name), matching system Reminders 11 pt semibold.
+/// Sidebar section header ("My Lists" or account name), matching system Reminders 11 pt semibold rounded.
 private final class SidebarSectionHeaderCellView: NSTableCellView {
     private let titleLabel = NSTextField(labelWithString: "")
 
     init(identifier: NSUserInterfaceItemIdentifier) {
         super.init(frame: .zero)
         self.identifier = identifier
-        titleLabel.font = RemindersFont.system(size: 11, weight: .semibold)
+        titleLabel.font = RemindersFont.rounded(size: 11, weight: .semibold)
         titleLabel.textColor = .secondaryLabelColor
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.maximumNumberOfLines = 1
@@ -424,14 +424,14 @@ private final class SidebarListRowCellView: NSTableCellView {
         super.init(frame: .zero)
         self.identifier = identifier
 
-        titleLabel.font = RemindersFont.system(size: 13, weight: .regular)
+        titleLabel.font = RemindersFont.rounded(size: 13, weight: .regular)
         titleLabel.textColor = .labelColor
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.maximumNumberOfLines = 1
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        countLabel.font = RemindersFont.system(size: 13, weight: .regular, monospacedDigits: true)
+        countLabel.font = RemindersFont.rounded(size: 13, weight: .regular, monospacedDigits: true)
         countLabel.textColor = .secondaryLabelColor
         countLabel.alignment = .right
         countLabel.maximumNumberOfLines = 1

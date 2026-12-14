@@ -1,8 +1,9 @@
 # Product Specification
 
-Approved revision: `R4` (2026-12-14). It replaces every earlier requirement.
+Approved revision: `R5` (2026-12-14). It replaces every earlier requirement.
 
-- `R4`: pure AppKit sidebar (`NSSplitViewController` + `NSTableView(.sourceList)` + `NSToolbar`) keeps sidebar toggle and Add List in system Reminders' toolbar positions with smooth 60 fps hide/show animation; low-saturation smart-list tile palette, SF Pro Rounded / SF Pro typography, and `New List` / `List Info` sheet match system Reminders (`D7`, `S1`, `S10`, `S15`).
+- `R5`: adds the `All` smart list (all incomplete reminders, including undated); unifies active smart-list sorting to date-first then time-first (`endDay → startDay → end → start`, dated before undated); aligns all main-window typography to SF Pro Rounded; upgrades right-pane reminder selection and inline Title + Notes editing with native neutral selection fills, hairline inset dividers, modifier multi-select, and keyboard navigation (`S1`, `S2`, `S6`).
+- `R4`: pure AppKit sidebar (`NSSplitViewController` + `NSTableView(.sourceList)` + `NSToolbar`) keeps sidebar toggle and Add List in system Reminders' toolbar positions with smooth 60 fps hide/show animation; low-saturation smart-list tile palette, SF Pro Rounded typography, and `New List` / `List Info` sheet match system Reminders (`D7`, `S1`, `S10`, `S15`).
 - `R3`: smart lists are one column of one-row tiles as wide as the list rows; the sidebar resizes freely above a minimum width (`D7`, `S1`, `S15`). Replaces `R2`, which had fixed compact and wide widths.
 - `R1`: first approved version.
 
@@ -38,29 +39,30 @@ Status uses the exact current time and updates every minute.
 - A date without a time starts at the beginning of that day when it is the start, and lasts until the end of that day when it is the end.
 - A timed end includes its whole minute.
 
-| Smart list | Contains incomplete reminders where | Order |
+| Smart list | Contains reminders where | Order |
 | --- | --- | --- |
-| Today | start and end both fall on the current day | earliest end first |
-| In Progress | start ≤ now ≤ end | earliest end first |
-| Not Started | now < start | earliest start first |
-| Overdue | end < now | earliest end first |
-| Completed | the reminder is completed | most recently completed first |
+| Today | incomplete; start and end both fall on the current day | end date, start date, end time, start time |
+| In Progress | incomplete; start ≤ now ≤ end | end date, start date, end time, start time |
+| Not Started | incomplete; now < start | end date, start date, end time, start time |
+| Overdue | incomplete; end < now | end date, start date, end time, start time |
+| All | all incomplete reminders (including undated) | dated first by end date, start date, end time, start time; undated last by creation order |
+| Completed | completed | most recently completed first |
 
-- In Progress, Not Started, and Overdue never overlap. Today is a separate view across them.
-- Ties sort by title, then creation date. Timed ends come before date-only ends on the same day.
+- In Progress, Not Started, and Overdue never overlap. Today and All are separate views across incomplete reminders.
+- Active smart lists always compare calendar dates before clock times (`endDay → startDay → endTime → startTime`). On the same day, timed ends come before date-only ends, and date-only starts come before timed starts. Ties sort by title, then creation date.
 - If stored data has the start after the end, the reminder stays Not Started until the start and becomes Overdue once the end has passed.
 
 ## Scenarios
 
 | ID | Scenario |
 | --- | --- |
-| `S1` | The sidebar shows five smart-list tiles in one column, then the lists grouped by account. Tiles have one height and one layout: glyph, title, and count (Completed has no count). Tiles are exactly as wide as a selected list row. |
+| `S1` | The sidebar shows six smart-list tiles in one column (`Today`, `In Progress`, `Not Started`, `Overdue`, `All`, `Completed`), then the lists grouped by account. Tiles have one height and one layout: glyph, title, and count (Completed has no count). Tiles are exactly as wide as a selected list row. |
 | `S15` | The sidebar resizes freely between 220 and 360 points. 220 points still shows a whole tile with the longest title and a three-digit count, with room to spare. The toggle button hides and shows it with the system animation, which stays smooth in narrow windows. |
-| `S2` | Selecting a smart list shows its reminders with a large colored title, count, date line, and list name. |
+| `S2` | Selecting a smart list shows its reminders with a large rounded colored title, hairline inset row dividers, date line, and list name. |
 | `S3` | Selecting a list shows its incomplete reminders, a completed count with Clear and Show/Hide, and supports adding reminders. |
 | `S4` | Clicking the completion circle completes or reopens a reminder; a just-completed reminder stays briefly before leaving the view. Undo with `⌘Z`. |
-| `S5` | `⌘N`, the `+` button, or clicking empty space starts a new reminder inline; Return saves it and starts another; Escape cancels. New reminders in Today and In Progress end today, in Not Started end tomorrow, and in a list have no date. Overdue and Completed cannot add reminders. |
-| `S6` | Clicking a title edits it in place. The ⓘ button, double-click, or `⌘I` opens the info popover for title, notes, URL, start, end, priority, and list. Changes save when the popover closes. |
+| `S5` | `⌘N`, the `+` button, or clicking empty space starts a new reminder inline (with optional inline Notes); Return saves it and starts another; Escape cancels. New reminders in Today and In Progress end today, in Not Started end tomorrow, and in All or a list have no date. Overdue and Completed cannot add reminders. |
+| `S6` | Clicking a reminder row selects it with a subtle neutral highlight (supporting `⌘`-click, `⇧`-click, `↑`/`↓`, `⌘A`, `⌫`, and `Return` to edit). Clicking the title or notes edits inline (revealing the inline Notes field while editing); `Tab` moves between title and notes. The ⓘ button, double-click, or `⌘I` opens the info popover for title, notes, URL, start, end, priority, and list. Changes save when editing ends or the popover closes. |
 | `S7` | Setting a start after the end moves the end, and the reverse moves the start, so the span stays valid. |
 | `S8` | A timed end has a notification at that time, as in the system app. Moving the end moves that notification. Other alarms stay. |
 | `S9` | The context menu offers Show Info, Mark as Completed, Move To (lists in the same account), and Delete. Delete and `⌫` remove reminders with undo. |

@@ -21,6 +21,7 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSSearc
     private var newReminderItem: NSToolbarItem?
     private var searchItem: NSSearchToolbarItem?
     private var cancellables: Set<AnyCancellable> = []
+    private var keyMonitor: Any?
     private var isSyncingSearch = false
 
     init(store: ReminderStore) {
@@ -79,10 +80,84 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSSearc
         }
 
         bind()
+        installKeyMonitor()
         updateToolbarValidation()
     }
 
     required init?(coder: NSCoder) { nil }
+
+    deinit {
+        if let keyMonitor {
+            NSEvent.removeMonitor(keyMonitor)
+        }
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        model.isWindowKey = true
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        model.isWindowKey = false
+    }
+
+    private func installKeyMonitor() {
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, let window = self.window, event.window === window else { return event }
+            guard window.attachedSheet == nil else { return event }
+            // Never intercept keys while typing in any text field (title, notes, search, popover).
+            if window.firstResponder is NSTextView {
+                return event
+            }
+            let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+
+            // ⌘A selects all visible reminders when not editing text.
+            if flags == .command, event.charactersIgnoringModifiers?.lowercased() == "a",
+               !self.model.visibleReminderIDs.isEmpty {
+                self.model.selectAllVisible()
+                return nil
+            }
+
+            // Up / Down arrows (with optional Shift to extend selection).
+            if flags.subtracting([.shift, .numericPad, .function]).isEmpty {
+                switch event.keyCode {
+                case 126: // Up arrow
+                    if !self.model.visibleReminderIDs.isEmpty {
+                        self.model.moveSelection(delta: -1, extending: flags.contains(.shift))
+                        return nil
+                    }
+                case 125: // Down arrow
+                    if !self.model.visibleReminderIDs.isEmpty {
+                        self.model.moveSelection(delta: 1, extending: flags.contains(.shift))
+                        return nil
+                    }
+                case 36, 76: // Return / Enter starts inline editing of single selected reminder
+                    if flags.isEmpty, self.model.selectedReminderIDs.count == 1 {
+                        self.model.beginEditingSelection()
+                        return nil
+                    }
+                case 51, 117: // Backspace / Forward Delete removes selected reminders
+                    if flags.isEmpty, !self.model.selectedReminderIDs.isEmpty {
+                        self.model.deleteSelection()
+                        return nil
+                    }
+                case 53: // Escape closes info popover or clears selection
+                    if flags.isEmpty {
+                        if self.model.infoReminderID != nil {
+                            self.model.infoReminderID = nil
+                            return nil
+                        }
+                        if !self.model.selectedReminderIDs.isEmpty {
+                            self.model.clearSelection()
+                            return nil
+                        }
+                    }
+                default:
+                    break
+                }
+            }
+            return event
+        }
+    }
 
     private func bind() {
         model.$selection
@@ -91,7 +166,7 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSSearc
             .sink { [weak self] selection in
                 guard let self else { return }
                 UserDefaults.standard.set(selection.storageValue, forKey: Self.selectionStorageKey)
-                self.model.selectedReminderIDs = []
+                self.model.clearSelection()
                 self.model.infoReminderID = nil
                 if !self.model.searchText.isEmpty {
                     self.model.searchText = ""

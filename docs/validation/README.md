@@ -1,5 +1,21 @@
 # Validation records
 
+## 1.0.0 (28)
+
+Revision `R5`: adds the `All` smart list, date-first then time-first smart-list sorting (`endDay → startDay → end → start`), unified SF Pro Rounded typography across the main window, and native right-pane selection & inline Title/Notes editing (`RemindersUICore` neutral row selection, hairline inset separators, modifier multi-select, and keyboard navigation). Same environment as 1.0.0 (23). Screenshots use the Debug design fixture, which was removed afterward (`cleaned`).
+
+| Case | Result |
+| --- | --- |
+| `A-RULES` | 118 of 118 assertions pass in Asia/Shanghai and America/Los_Angeles (including `.all` membership and date-first then time-first sorting) |
+| `A-EK-*`, `A-EK-RULES` | 15 of 15 integration checks pass, temporary lists cleaned |
+| Hide and show | `--sidebar-probe`, optimized build, 60 Hz display: `0` dropped frames during motion at both `700 pt` and `1000 pt`, `0` toolbar rearrangements, widths clamped to `220–360 pt` |
+| `A-UI-SIDEBAR`, `A-UI-VIEWS` | Verified `All` (light & dark) and `Today` (light) with 6 smart-list tiles, SF Pro Rounded typography, and hairline inset row dividers |
+| Release | Installed at `~/Applications/Apple Event Reminder.app`, version `1.0.0 (28)`, `arm64` and `x86_64`, signature verified, launched |
+
+| All (light) | All (dark) | Today (light) |
+| --- | --- | --- |
+| ![All in light appearance](all-light.jpg) | ![All in dark appearance](all-dark.jpg) | ![Today in light appearance](today-light.jpg) |
+
 ## 1.0.0 (27)
 
 Revision `R4`: pure AppKit `NSSplitViewController` + `NSTableView(.sourceList)` + `NSToolbar` (native Reminders toolbar order), lightweight idle `Text` rows in the detail list, calibrated low-saturation smart-list tile gradients (`RemindersUICore` palette), SF Pro Rounded / SF Pro typography, and native `New List` / `List Info` sheet. Same environment as 1.0.0 (23). Screenshots use the Debug design fixture, which was removed afterward (`cleaned`).

@@ -124,7 +124,7 @@ struct ReminderInfoView: View {
         Form {
             Section {
                 TextField("Title", text: $draft.title, prompt: Text("Title"), axis: .vertical)
-                    .font(.title3.weight(.semibold))
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
                     .labelsHidden()
                 TextField("Notes", text: $draft.notes, prompt: Text("Notes"), axis: .vertical)
                     .lineLimit(1...6)

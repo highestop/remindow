@@ -1,11 +1,12 @@
 import Foundation
 
-/// The five smart lists at the top of the sidebar.
+/// The six smart lists at the top of the sidebar.
 enum SmartList: String, CaseIterable, Identifiable, Hashable {
     case today
     case inProgress
     case upcoming
     case overdue
+    case all
     case completed
 
     var id: String { rawValue }
@@ -224,6 +225,9 @@ enum ReminderRules {
         if item.isCompleted && !ignoringCompletion {
             return false
         }
+        if smartList == .all {
+            return true
+        }
         guard let span else {
             return false
         }
@@ -232,6 +236,7 @@ enum ReminderRules {
         case .inProgress: return phase(of: span, now: now) == .inProgress
         case .upcoming: return phase(of: span, now: now) == .upcoming
         case .overdue: return phase(of: span, now: now) == .overdue
+        case .all: return true
         case .completed: return false
         }
     }
@@ -239,9 +244,11 @@ enum ReminderRules {
     // MARK: Sorting
 
     /// Sorts reminders for a smart list.
-    /// - Upcoming: earliest start first.
     /// - Completed: most recently completed first.
-    /// - Others: earliest end first.
+    /// - All active smart lists (`today`, `inProgress`, `upcoming`, `overdue`, `all`):
+    ///   dated before undated, comparing dates first then times —
+    ///   earliest end date -> earliest start date -> earliest end time -> earliest start time.
+    ///   Undated reminders follow in creation order.
     static func sorted(_ items: [ReminderItem], for smartList: SmartList, calendar: Calendar) -> [ReminderItem] {
         switch smartList {
         case .completed:
@@ -251,26 +258,26 @@ enum ReminderRules {
                 if left != right { return left > right }
                 return tieBreak(lhs, rhs)
             }
-        case .upcoming:
-            return sortedBySpan(items, calendar: calendar, startFirst: true)
-        case .today, .inProgress, .overdue:
-            return sortedBySpan(items, calendar: calendar, startFirst: false)
+        case .today, .inProgress, .upcoming, .overdue, .all:
+            return sortedByDateThenTime(items, calendar: calendar)
         }
     }
 
-    private static func sortedBySpan(_ items: [ReminderItem], calendar: Calendar, startFirst: Bool) -> [ReminderItem] {
+    private static func sortedByDateThenTime(_ items: [ReminderItem], calendar: Calendar) -> [ReminderItem] {
         let keyed = items.map { (item: $0, span: span(for: $0.schedule, calendar: calendar)) }
         return keyed.sorted { lhs, rhs in
             switch (lhs.span, rhs.span) {
             case let (left?, right?):
-                let leftKey = startFirst ? (left.start, left.end) : (left.end, left.start)
-                let rightKey = startFirst ? (right.start, right.end) : (right.end, right.start)
-                if leftKey.0 != rightKey.0 { return leftKey.0 < rightKey.0 }
-                if leftKey.1 != rightKey.1 { return leftKey.1 < rightKey.1 }
+                // 1. Dates first: earlier end day, then earlier start day.
+                if left.endDay != right.endDay { return left.endDay < right.endDay }
+                if left.startDay != right.startDay { return left.startDay < right.startDay }
+                // 2. Then times: earlier end time (timed before all-day), then earlier start time.
+                if left.end != right.end { return left.end < right.end }
+                if left.start != right.start { return left.start < right.start }
                 return tieBreak(lhs.item, rhs.item)
             case (.some, nil): return true
             case (nil, .some): return false
-            case (nil, nil): return tieBreak(lhs.item, rhs.item)
+            case (nil, nil): return creationOrder(lhs.item, rhs.item)
             }
         }.map(\.item)
     }

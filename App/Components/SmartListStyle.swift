@@ -23,6 +23,17 @@ enum RemindersPalette {
     static let brown     = dynamic(light: (0.616, 0.522, 0.388), dark: (0.788, 0.651, 0.459))
     static let gray      = dynamic(light: (0.357, 0.404, 0.439), dark: (0.447, 0.494, 0.529))
     static let rose      = dynamic(light: (0.851, 0.651, 0.624), dark: (0.922, 0.710, 0.682))
+    static let charcoal  = dynamic(light: (0.145, 0.145, 0.155), dark: (0.860, 0.860, 0.880))
+
+    /// Subtle neutral row selection fills from `RemindersUICore` (`focusedRowSelectionColor` / `unfocusedRowSelectionColor`).
+    static let focusedRowSelection = NSColor(name: nil) { appearance in
+        let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        return isDark ? NSColor(white: 1, alpha: 0.15) : NSColor(white: 0, alpha: 0.08)
+    }
+    static let unfocusedRowSelection = NSColor(name: nil) { appearance in
+        let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        return isDark ? NSColor(white: 1, alpha: 0.08) : NSColor(white: 0, alpha: 0.05)
+    }
 }
 
 /// Shared SF Pro / SF Pro Rounded fonts matching system Reminders.
@@ -56,6 +67,7 @@ extension SmartList {
         case .inProgress: return "In Progress"
         case .upcoming: return "Not Started"
         case .overdue: return "Overdue"
+        case .all: return "All"
         case .completed: return "Completed"
         }
     }
@@ -66,6 +78,7 @@ extension SmartList {
         case .inProgress: return String(localized: "In Progress")
         case .upcoming: return String(localized: "Not Started")
         case .overdue: return String(localized: "Overdue")
+        case .all: return String(localized: "All")
         case .completed: return String(localized: "Completed")
         }
     }
@@ -77,6 +90,7 @@ extension SmartList {
         case .inProgress: return RemindersPalette.orange
         case .upcoming: return RemindersPalette.purple
         case .overdue: return RemindersPalette.red
+        case .all: return RemindersPalette.charcoal
         case .completed: return RemindersPalette.gray
         }
     }
@@ -90,6 +104,14 @@ extension SmartList {
         let alphaScale: CGFloat = isActive ? 1.0 : (isDark ? 0.72 : 0.88)
 
         if isDark {
+            if self == .all {
+                // Matches `RemindersUICore` `smartListAllColor` in Dark Aqua (neutral charcoal).
+                let tint = NSColor(srgbRed: 0.39, green: 0.39, blue: 0.40, alpha: 1)
+                return (
+                    tint.withAlphaComponent(0.56 * alphaScale),
+                    tint.withAlphaComponent(0.68 * alphaScale)
+                )
+            }
             // Calm, low-glare translucent fill over dark sidebar material.
             let (topAlpha, bottomAlpha, satFactor, brightBoost): (CGFloat, CGFloat, CGFloat, CGFloat)
             switch self {
@@ -97,6 +119,7 @@ extension SmartList {
             case .inProgress: (topAlpha, bottomAlpha, satFactor, brightBoost) = (0.46, 0.56, 0.76, -0.02)
             case .upcoming:   (topAlpha, bottomAlpha, satFactor, brightBoost) = (0.46, 0.56, 0.78, -0.02)
             case .overdue:    (topAlpha, bottomAlpha, satFactor, brightBoost) = (0.48, 0.58, 0.76, -0.02)
+            case .all:        (topAlpha, bottomAlpha, satFactor, brightBoost) = (0.56, 0.68, 0.00, 0.00)
             case .completed:  (topAlpha, bottomAlpha, satFactor, brightBoost) = (0.52, 0.62, 0.85, 0.04)
             }
             let adjusted = Self.desaturated(base, saturationFactor: satFactor, brightnessDelta: brightBoost)
@@ -106,8 +129,8 @@ extension SmartList {
             )
         } else {
             // Calibrated directly against system Reminders active light tiles
-            // (Today #9FB0E8->#92A6E5, Scheduled #D3978B->#CE8A7D, Completed #959A9E->#868B90)
-            // so all five tiles share the same calm, chalky low-saturation luminance with crisp white text.
+            // (Today #9FB0E8->#92A6E5, Scheduled #D3978B->#CE8A7D, All #6B6B6B->#575757,
+            // Completed #959A9E->#868B90) so all six tiles stay calm with crisp white text.
             let (tint, topAlpha, bottomAlpha): (NSColor, CGFloat, CGFloat)
             switch self {
             case .today:
@@ -122,6 +145,9 @@ extension SmartList {
             case .overdue:
                 tint = NSColor(srgbRed: 0.74, green: 0.24, blue: 0.18, alpha: 1)
                 topAlpha = 0.48; bottomAlpha = 0.56
+            case .all:
+                tint = NSColor(srgbRed: 0.18, green: 0.18, blue: 0.19, alpha: 1)
+                topAlpha = 0.68; bottomAlpha = 0.76
             case .completed:
                 tint = NSColor(srgbRed: 0.36, green: 0.40, blue: 0.44, alpha: 1)
                 topAlpha = 0.60; bottomAlpha = 0.69
@@ -148,6 +174,7 @@ extension SmartList {
         case .inProgress: return "clock"
         case .upcoming: return "calendar"
         case .overdue: return "exclamationmark.circle"
+        case .all: return "tray.fill"
         case .completed: return "checkmark"
         }
     }
@@ -163,6 +190,8 @@ extension SmartList {
         case .upcoming:
             let tomorrow = ReminderRules.nextDay(after: now, calendar: calendar)
             return ReminderSchedule(due: calendar.dateComponents([.year, .month, .day], from: tomorrow))
+        case .all:
+            return ReminderSchedule()
         case .overdue, .completed:
             return nil
         }

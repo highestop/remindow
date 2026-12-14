@@ -216,11 +216,11 @@ private final class IntegrationCheck {
 
         // 9. Smart-list membership of records read back from the system.
         let cases: [(String, ReminderSchedule, Set<SmartList>)] = [
-            ("overdue", ReminderSchedule(due: DebugTasks.day(-1)), [.overdue]),
-            ("inProgress", ReminderSchedule(start: DebugTasks.day(-1), due: DebugTasks.day(1)), [.inProgress]),
-            ("upcoming", ReminderSchedule(due: DebugTasks.day(2)), [.upcoming]),
-            ("today", ReminderSchedule(due: DebugTasks.day(0)), [.today, .inProgress]),
-            ("undated", ReminderSchedule(), []),
+            ("overdue", ReminderSchedule(due: DebugTasks.day(-1)), [.overdue, .all]),
+            ("inProgress", ReminderSchedule(start: DebugTasks.day(-1), due: DebugTasks.day(1)), [.inProgress, .all]),
+            ("upcoming", ReminderSchedule(due: DebugTasks.day(2)), [.upcoming, .all]),
+            ("today", ReminderSchedule(due: DebugTasks.day(0)), [.today, .inProgress, .all]),
+            ("undated", ReminderSchedule(), [.all]),
         ]
         var ids: [String: String] = [:]
         for (name, schedule, _) in cases {

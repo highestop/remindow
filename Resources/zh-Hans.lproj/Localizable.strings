@@ -3,6 +3,7 @@
 "In Progress" = "进行中";
 "Not Started" = "未开始";
 "Overdue" = "已过期";
+"All" = "全部";
 "Completed" = "已完成";
 "%@, %lld reminders" = "%1$@，%2$lld 个提醒事项";
 
@@ -31,6 +32,7 @@
 "Delete" = "删除";
 "Repeats" = "重复";
 "Edit Title" = "编辑标题";
+"Edit Notes" = "编辑备注";
 "Edit Reminder" = "编辑提醒事项";
 
 /* Dates */

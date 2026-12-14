@@ -296,6 +296,7 @@ final class ReminderStore: ObservableObject {
     @discardableResult
     func createReminder(
         title: String,
+        notes: String? = nil,
         listID: String?,
         schedule: ReminderSchedule,
         undoManager: UndoManager?
@@ -304,6 +305,9 @@ final class ReminderStore: ObservableObject {
             let reminder = EKReminder(eventStore: eventStore)
             reminder.calendar = try writableCalendar(listID)
             reminder.title = title
+            if let notes, !notes.isEmpty {
+                reminder.notes = notes
+            }
             reminder.startDateComponents = schedule.start
             reminder.dueDateComponents = schedule.due
             Self.syncDueAlarm(of: reminder, previousDue: nil, calendar: calendar)
