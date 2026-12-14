@@ -177,7 +177,7 @@ final class ReminderStore: ObservableObject {
             title: reminder.title ?? "",
             notes: reminder.notes,
             url: reminder.url,
-            schedule: ReminderSchedule(start: reminder.startDateComponents, due: reminder.dueDateComponents),
+            schedule: ReminderSchedule(start: ReminderRules.normalizedStart(reminder.startDateComponents), due: reminder.dueDateComponents),
             priority: reminder.priority,
             isCompleted: reminder.isCompleted,
             completionDate: reminder.completionDate,

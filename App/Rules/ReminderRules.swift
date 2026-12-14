@@ -309,6 +309,19 @@ enum ReminderRules {
 
     // MARK: Building components
 
+    /// EventKit stores a date-only start, and the implicit start of a reminder with only a due date, as midnight.
+    /// Reading a midnight start as date-only keeps the same moment and shows it the way it was entered.
+    static func normalizedStart(_ components: DateComponents?) -> DateComponents? {
+        guard var components, hasTime(components),
+              components.hour == 0, (components.minute ?? 0) == 0, (components.second ?? 0) == 0
+        else { return components }
+        components.hour = nil
+        components.minute = nil
+        components.second = nil
+        components.timeZone = nil
+        return components
+    }
+
     /// Compares the fields this app reads and writes, ignoring extra components the system may attach.
     static func sameValue(_ lhs: DateComponents?, _ rhs: DateComponents?) -> Bool {
         switch (lhs, rhs) {
@@ -316,7 +329,11 @@ enum ReminderRules {
             return true
         case let (left?, right?):
             guard left.year == right.year, left.month == right.month, left.day == right.day else { return false }
-            guard hasTime(left) == hasTime(right) else { return false }
+            // A midnight time and a date-only value on the same day are the same moment to EventKit.
+            guard hasTime(left) == hasTime(right) else {
+                let timed = hasTime(left) ? left : right
+                return timed.hour == 0 && (timed.minute ?? 0) == 0
+            }
             if !hasTime(left) { return true }
             // EventKit may drop the zone on save, so a missing zone on either side matches any zone.
             let sameZone = left.timeZone == nil || right.timeZone == nil

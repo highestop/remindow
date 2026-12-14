@@ -122,7 +122,10 @@ struct ReminderRulesTests {
         extra.calendar = calendar
         extra.second = 0
         expect(ReminderRules.sameValue(extra, day(14, 9)), "\(tag): comparison ignores extra components")
-        expect(!ReminderRules.sameValue(day(14), day(14, 0)), "\(tag): date-only differs from midnight")
+        expect(ReminderRules.sameValue(day(14), day(14, 0)), "\(tag): date-only matches midnight, as EventKit stores it")
+        expect(!ReminderRules.sameValue(day(14), day(14, 9)), "\(tag): date-only differs from a daytime value")
+        expect(ReminderRules.normalizedStart(day(14, 0)) == day(14), "\(tag): a midnight start reads as date-only")
+        expect(ReminderRules.normalizedStart(day(14, 9)) == day(14, 9), "\(tag): other start times stay")
         let built = ReminderRules.components(for: at(14, 9, 30), includesTime: true, timeZone: zone, calendar: calendar)
         expect(built.hour == 9 && built.minute == 30 && built.timeZone == zone, "\(tag): building timed components")
         let builtDay = ReminderRules.components(for: at(14, 9, 30), includesTime: false, timeZone: nil, calendar: calendar)
