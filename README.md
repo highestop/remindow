@@ -1,44 +1,84 @@
-# Apple Event Reminder
+<p align="center">
+  <img src="Resources/icon-source/AppIcon.svg" width="88" alt="">
+</p>
 
-A read-only menu bar companion to Apple Reminders on macOS 26 or later. See what deserves attention before the deadline, including the next monthly or yearly task.
+<h1 align="center">Apple Event Reminder</h1>
 
-Click the checkmark between two lines in the menu bar. The panel opens on **In Progress**. Expand a reminder to see its focus dates and details. Click its URL to open it in the default app. Click the round checklist button next to the power button to edit or complete items in the system app. The power button quits the companion.
+<p align="center">
+  <strong>See what needs attention before it’s due.</strong><br>
+  A read-only menu bar companion for Apple Reminders on macOS 26 or later.
+</p>
 
-## When a reminder appears
+<p align="center">
+  <a href="#try-the-demo">Try the demo</a> ·
+  <a href="#use-your-own-reminders">Use your own reminders</a>
+</p>
 
-| Deadline | What Reminders provides | In Progress |
+It’s December 15 in the demo. You have 16 days to submit your month-end expenses. Open **In Progress** to see the reminder alongside today’s deadlines, then click it to check which receipts to gather.
+
+<p align="center">
+  <a href="docs/images/in-progress.png"><img src="docs/images/in-progress.png" width="48%" alt="In Progress on December 15, showing reminders due December 31 with different focus periods"></a>
+  <a href="docs/images/reminder-details.png"><img src="docs/images/reminder-details.png" width="48%" alt="Submit month-end expenses expanded to show the December 1–31 focus period, priority, notes and URL"></a>
+</p>
+
+## One deadline, three start dates
+
+The **focus period** tells you when an unfinished reminder appears in **In Progress**. These three reminders all have the same December 31 deadline.
+
+| Reminder | How it’s scheduled | Focus period |
 | --- | --- | --- |
-| Dec 31 | Monthly repeat | Dec 1–31 |
-| Dec 31 | Yearly repeat | Jan 1–Dec 31 |
-| Dec 31 | No repeat, created Dec 15 | Dec 15–31 |
-| Dec 31 | No repeat or creation date | Dec 31 only |
+| Prepare for the holiday dinner | Created December 15, no repeat | Dec 15–31 |
+| Submit month-end expenses | Last day of every month | Dec 1–31 |
+| Review annual goals | Every December 31 | Jan 1–Dec 31 |
 
-The repeat rule takes precedence over creation time. Otherwise, focus starts on the creation day if available. The first line below each title shows the focus period, due time and repeat schedule. The second shows the list and related icons. Expand the row for the full title and creation time when available. A reminder stays current through its entire due day.
+**Repeating reminders** come into focus the day after the previous scheduled date. For the expense report, the previous month ended November 30. Its focus period starts on December 1 even though the reminder was created on December 15.
 
-| Shortcut | View | Contents |
+**One-time reminders** use the creation date. If that date is missing or later than the deadline, the focus period covers just the due day.
+
+## Find a reminder
+
+Click the checkmark between two vertical lines in the menu bar. The panel opens on **In Progress** and remembers your last view until you quit. Use the shortcuts while the panel has focus.
+
+| View | Shortcut | What you’ll see |
 | --- | --- | --- |
-| ⌘1 | Today | Unfinished items due today |
-| ⌘2 | In Progress | Active focus periods, including today’s deadlines |
-| ⌘3 | Overdue | Unfinished items due before today |
-| ⌘4 | Not Started | Focus starts after today |
-| ⌘5 | Completed | Finished items, most recent first |
+| Today | ⌘1 | Unfinished reminders due today |
+| In Progress | ⌘2 | Reminders in their focus period, including everything in Today |
+| Overdue | ⌘3 | Unfinished reminders due before today |
+| Not Started | ⌘4 | Reminders whose focus period starts after today |
+| Completed | ⌘5 | Finished reminders, most recent first |
 
-The shortcuts work while the panel has keyboard focus. Press Escape to dismiss it. Unfinished reminders without deadlines stay in Reminders.
+In the demo, the 8 reminders in **Today** are part of the 21 in **In Progress**. A timed reminder stays in Today until midnight, even after its due time. Unfinished reminders without a deadline stay in Apple Reminders.
 
-## Privacy and system data
+Each row shows the dates and repeat schedule above the list name. Icons mark notes, links, locations and alerts.
 
-- macOS asks for full Reminders access. The companion only reads through EventKit. It keeps no separate database and creates no alerts. Reminders handles syncing.
-- Updating from version 1 leaves all reminder fields intact. The companion ignores the old start field.
-- The panel shows each reminder’s list and priority. System-only details such as list folders, flags, tags, attachments and subtask relationships remain in Reminders.
-- If access is disabled, open System Settings → Privacy & Security → Reminders and allow Apple Event Reminder.
+- Click a row for the full title, dates and notes. Click a URL to open it in your default app.
+- Click the round **checklist** button to open Apple Reminders for editing or completion.
+- Press **Esc** to dismiss the panel. The **power** button quits the app.
 
-## Build
+## Try the demo
 
-Install the Apple Command Line Tools. Quit any running Preview, then run
+The screenshots use 37 built-in examples with the date fixed at December 15, 2026. The demo runs in memory without accessing your reminders.
+
+You’ll need the Xcode Command Line Tools. Quit any running copy of Apple Event Reminder Preview, then run these commands from the repository root.
 
 ```sh
 ./scripts/build.sh Debug
-open ".build/Debug/Apple Event Reminder Preview.app"
+open ".build/Debug/Apple Event Reminder Preview.app" --args --demo --dark -AppleLanguages '(en)' -AppleLocale en_US
 ```
 
-For an in-memory demo, add `--args --demo` to the open command. Build the signed universal app with `./scripts/build.sh Release`. See the [focus rules](docs/spec.md) and [development guide](AGENTS.md).
+Click the menu bar icon and scroll down to **In 16 days**. Click **06 · Submit month-end expenses** to reproduce the expanded view.
+
+## Use your own reminders
+
+Quit the demo, then build and open the app from the repository root.
+
+```sh
+./scripts/build.sh Release
+open ".build/Release/Apple Event Reminder.app"
+```
+
+Click the menu bar icon and choose **Allow Access**. macOS asks for full Reminders access, but this app only reads your reminders. It keeps no separate task database and creates no alerts. Apple Reminders handles edits and syncing.
+
+To change access later, open **System Settings → Privacy & Security → Reminders**.
+
+**Upgrading from version 1?** Your reminders and saved start dates stay intact. The panel calculates focus periods independently of those start dates. Open Apple Reminders to see tags, attachments and subtasks.
