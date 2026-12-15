@@ -71,7 +71,7 @@ struct FocusEntry: Identifiable {
         guard let previous,
               let boundary = source.date(bySettingHour: parts.hour ?? 0, minute: parts.minute ?? 0,
                                          second: parts.second ?? 0, of: previous),
-              let start = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: boundary)) else {
+              let start = calendar.dateInterval(of: .day, for: boundary)?.end else {
             startDay = end
             return
         }

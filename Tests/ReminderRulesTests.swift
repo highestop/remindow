@@ -12,6 +12,7 @@ struct ReminderRulesTests {
         for zone in ["Asia/Shanghai", "America/Los_Angeles"] {
             tests.run(zone)
         }
+        tests.checkMidnightTransition()
         print("\(tests.checks) checks, \(tests.failures) failures")
         if tests.failures > 0 { exit(1) }
     }
@@ -22,6 +23,18 @@ struct ReminderRulesTests {
             failures += 1
             print("FAIL \(line) — \(message)")
         }
+    }
+
+    private mutating func checkMidnightTransition() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Santiago")!
+        // September 6 starts at 01:00, but September 7 starts at midnight.
+        let due = DateComponents(year: 2026, month: 9, day: 13)
+        let item = ReminderItem(id: "weekly", title: "Weekly", due: due, rules: [.init(frequency: .weekly)])
+        let now = calendar.date(from: DateComponents(year: 2026, month: 9, day: 7, hour: 12))!
+        let board = FocusBoard(items: [item], now: now, calendar: calendar)
+        check(board[.inProgress].first?.startDay == board.today && board[.upcoming].isEmpty,
+              "Focus starts on the first local day after a midnight daylight saving transition")
     }
 
     private mutating func run(_ zone: String) {
