@@ -26,7 +26,7 @@ enum PreviewFixtures {
         func at(_ date: DateComponents) -> Date { calendar.date(from: date)! }
         func item(_ id: String, _ chinese: String, _ english: String, _ list: List, _ due: DateComponents? = nil,
                   rule: RepeatRule? = nil, priority: Int = 0, notes: String? = nil, url: String? = nil,
-                  completed: Date? = nil, alarm: Date? = nil) -> ReminderItem {
+                  completed: Date? = nil) -> ReminderItem {
             // The three local batches have distinct creation times.
             let created: DateComponents
             switch id {
@@ -40,7 +40,9 @@ enum PreviewFixtures {
                                 rules: rules, isCompleted: completed != nil, completionDate: completed,
                                 creationDate: at(created), list: list.name, color: list.color, priority: priority,
                                 notes: notes, url: url.flatMap(URL.init(string:)),
-                                alarms: alarm.map { [$0.formatted(date: .abbreviated, time: .shortened)] } ?? [])
+                                alarms: alarmDate(for: id, calendar: calendar).map {
+                                    [$0.formatted(date: .abbreviated, time: .shortened)]
+                                } ?? [])
         }
 
         let monthEnd = day(31)
@@ -90,7 +92,7 @@ enum PreviewFixtures {
             item("20", "二月末复查存档", "Review the archive at the end of February", projects, day(28, month: 2, year: 2027), rule: lastDay),
             item("21", "整理书架", "Organize the bookshelf", home, completed: at(day(14, 16))),
             item("22", "预订上午的会议室", "Book the morning meeting room", work, day(15, 10), priority: 1,
-                 completed: at(day(15, 9, 50)), alarm: at(day(15, 9, 30))),
+                 completed: at(day(15, 9, 50))),
             item("23", "提前完成年度资料备份", "Finish the annual backup early", projects, monthEnd, completed: at(day(15, 11, 30))),
             item("24", "收集周末出游灵感", "Collect weekend trip ideas", home),
             item("25", "整理没有截止日期的会议想法", "Collect meeting ideas without deadlines", work),
@@ -135,6 +137,11 @@ enum PreviewFixtures {
             }
             return sample
         }
+    }
+
+    static func alarmDate(for id: String, calendar: Calendar = Calendar(identifier: .gregorian)) -> Date? {
+        guard id == "22" else { return nil }
+        return calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 9, minute: 30))
     }
 }
 #endif
