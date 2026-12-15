@@ -30,11 +30,12 @@ else
     product_name="Apple Event Reminder"
     bundle_id="com.highestop.apple-event-reminder"
     architectures=(arm64 x86_64)
-    optimization=(-Osize -whole-module-optimization)
+    optimization=(-Osize -whole-module-optimization -g)
 fi
 
 app_path="$output_dir/$product_name.app"
-rm -rf "$app_path"
+dsym_path="$output_dir/$product_name.app.dSYM"
+rm -rf "$app_path" "$dsym_path"
 mkdir -p "$app_path/Contents/MacOS" "$app_path/Contents/Resources" "$module_cache"
 cp "$project_dir/Resources/AppIcon.icns" "$app_path/Contents/Resources/AppIcon.icns"
 cp "$project_dir/Resources/icon-source/LICENSE.txt" "$app_path/Contents/Resources/Icon-LICENSE.txt"
@@ -50,24 +51,33 @@ while IFS= read -r -d '' source; do
     sources+=("$source")
 done < <(find "$project_dir/App" -name '*.swift' -print0 | sort -z)
 binaries=()
+dsym_binaries=()
 
 for architecture in "${architectures[@]}"; do
     architecture_dir="$output_dir/$architecture"
     mkdir -p "$architecture_dir"
     binary_path="$architecture_dir/$executable_name"
-    # Keep SDKROOT available to Clang so the linker records the actual SDK version.
-    xcrun --sdk macosx swiftc \
-        -parse-as-library -swift-version 5 -module-name AppleEventReminder \
-        -sdk "$sdk_path" -target "$architecture-apple-macos$minimum_macos" \
-        -module-cache-path "$module_cache" \
-        -framework AppKit -framework SwiftUI -framework EventKit \
-        "${optimization[@]}" "${sources[@]}" -o "$binary_path"
+    rm -rf "$binary_path" "$binary_path.dSYM"
+    # Keep SDKROOT available to Clang so the linker records the actual SDK version,
+    # and run inside architecture_dir so debug module artifacts stay out of the repo root.
+    (
+        cd "$architecture_dir"
+        xcrun --sdk macosx swiftc \
+            -parse-as-library -swift-version 5 -module-name AppleEventReminder \
+            -sdk "$sdk_path" -target "$architecture-apple-macos$minimum_macos" \
+            -module-cache-path "$module_cache" \
+            -framework AppKit -framework SwiftUI -framework EventKit \
+            "${optimization[@]}" "${sources[@]}" -o "$binary_path"
+    )
     # A deployment-version fallback opts the app into older system appearance.
     xcrun vtool -show-build "$binary_path" | awk -v expected="$sdk_version" '
         $1 == "sdk" { found = 1; if ($2 != expected) failed = 1 }
         END { if (!found || failed) exit 1 }
     '
     binaries+=("$binary_path")
+    if [[ "$configuration" == "Release" ]]; then
+        dsym_binaries+=("$binary_path.dSYM/Contents/Resources/DWARF/$executable_name")
+    fi
 done
 
 if [[ ${#binaries[@]} -gt 1 ]]; then
@@ -77,6 +87,9 @@ else
 fi
 
 if [[ "$configuration" == "Release" ]]; then
+    # Archive universal debug symbols outside the app bundle before stripping.
+    cp -R "${binaries[0]}.dSYM" "$dsym_path"
+    xcrun lipo -create "${dsym_binaries[@]}" -output "$dsym_path/Contents/Resources/DWARF/$executable_name"
     # Keep Swift runtime metadata while removing removable symbol information.
     xcrun strip -S -x "$app_path/Contents/MacOS/$executable_name"
 fi

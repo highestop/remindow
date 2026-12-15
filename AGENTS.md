@@ -16,12 +16,13 @@ Apple Event Reminder is a read-only macOS menu bar companion for Apple Reminders
 | `App/Store/` | Authorization, read-only EventKit projection and system changes |
 | `App/Views/`, `Resources/*.lproj` | Panel, filters, rows and English and Simplified Chinese text |
 | `App/Debug/`, `Tests/` | In-memory examples, read-only diagnostics and automated tests |
-| `scripts/build.sh`, `App/Info.plist` | Version, deployment target, packaging and signing |
+| `scripts/build.sh`, `App/Info.plist` | Version, deployment target, packaging, dSYM extraction and signing |
+| `Site/`, `scripts/release.py` | Product guide, website, public release notes and release staging |
 
 ## Website maintenance
 
-- Maintain [the website and product guide](Site/) here, alongside visible App changes. Reuse the demo images in `docs/images/` and the icon and license in `Resources/icon-source/`. Keep reviews and working material private.
-- Follow [the manual checklist](docs/releases.md) even for site-only changes. Mirror only the final seven files. Skip unchanged snapshots. Keep private references, App history and release artifacts out of the Site Git tree.
+- Maintain [the website, product guide and public release notes](Site/) here, alongside visible App changes. Reuse the demo images in `docs/images/` and the icon and license in `Resources/icon-source/`. Keep reviews and working material in this private repository.
+- Follow [the release checklist](docs/releases.md) even for site-only changes. Use `./scripts/release.py sync-site` to mirror only the seven website files into the Site checkout. Keep private references, App history, `AGENTS.md`, review screenshots and release binaries out of the Site Git tree.
 
 ## Verify the change
 
@@ -47,5 +48,6 @@ open "$preview" --args --demo --dark -AppleLanguages '(en)' -AppleLocale en_US
 ## Release and installation
 
 - Preview uses `com.highestop.apple-event-reminder.preview`. Release uses `com.highestop.apple-event-reminder`.
-- For every release, follow [the manual checklist](docs/releases.md). Bump the build number, tag approved App main, package locally, review, mirror the website if changed, then publish the same ZIP and checksum to Site. Only Site gets a Release. Keep both repositories private and Pages disabled during testing.
+- Follow [the release checklist](docs/releases.md). Always keep this App repository private with Pages disabled.
+- Use `v<version>-build.<number>` tags for App-internal builds only (never synced to Site) and `v<version>` tags (with `Site/releases/<tag>.md`) for public Site releases.
 - When installation is requested, quit the matching instance before replacing `~/Applications/Apple Event Reminder.app`. Launch the installed copy and verify the version and main behavior.

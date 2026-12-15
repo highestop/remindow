@@ -25,12 +25,12 @@ Quit Preview before rebuilding or switching modes. **Without `--demo`, Preview c
 | Permissions, read-only snapshots and refresh | [Store](App/Store) | [Preview states and read checks](AGENTS.md#preview-safely) |
 | Menu bar, filters and rows | [App entry point](App/AppleEventReminderApp.swift) and [views](App/Views) | Both languages and appearances, long text, links and keyboard controls |
 | Demo data | [Fixtures](App/Debug/PreviewFixtures.swift) and [expected groups](Tests/PreviewFixturesTests.swift) | `./scripts/test.sh` |
-| Packaging and delivery | [Build script](scripts/build.sh) and [release script](scripts/release.py) | `./scripts/release.py check` |
+| Packaging and release prep | [Build script](scripts/build.sh) and [release script](scripts/release.py) | `./scripts/release.py check` |
 
 The [local example tool](Tools/LocalExamples/README.md) is separate from the app. Use Preview for routine UI work. Record significant checks in [validation](docs/validation/README.md).
 
 ## Prepare a release
 
-Run `./scripts/build.sh Release` to produce `.build/Release/Apple Event Reminder.app` for Apple silicon and Intel. For an isolated test and packaging pass, run `./scripts/release.py check` with Python 3.9 or later. Both commands stay local.
+Run `./scripts/build.sh Release` to produce `.build/Release/Apple Event Reminder.app` (universal Apple silicon and Intel) alongside `.build/Release/Apple Event Reminder.app.dSYM`. For an isolated test, build, dSYM and packaging check, run `./scripts/release.py check` with Python 3.9 or later.
 
-Follow the [release guide](docs/releases.md) for tagging and private distribution. Maintain the [product guide](Site/README.md) and [website](Site/index.html) alongside App changes here. Mirror the approved pages to the [site repository](https://github.com/highestop/apple-event-reminder-site) only when they change. Publish the reviewed ZIP and checksum as Site Release assets.
+Follow the [release checklist](docs/releases.md) for tagging (`v<version>-build.<number>` for internal App archives, `v<version>` for public Site releases), local staging (`./scripts/release.py prepare`), optional private App archiving (`./scripts/release.py archive-app`), and syncing the website (`./scripts/release.py sync-site`).

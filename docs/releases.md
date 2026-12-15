@@ -1,85 +1,127 @@
-# Manual releases
+# Release checklist
 
-Maintain the app, product guide and website in this private repository. **App tag → local package → review → site snapshot if changed → site Release.** Start each step manually. A push, tag or PR never starts a build. Only the [site repository](https://github.com/highestop/apple-event-reminder-site) receives a GitHub Release.
+Maintain the app, product guide, website and public release notes in this private repository. All build and verification work runs locally on a Mac. There is no automatic cross-repository deployment.
 
-Keep both repositories private with Pages off during testing. This process produces ad hoc builds. It stops if either repository is public or has Pages enabled.
+- **App repository (`highestop/apple-event-reminder`)**: always stays **private** with GitHub Pages **off**. Holds closed-source code, validation evidence, and optional private GitHub Releases for internal archiving (ZIP, checksums, universal `dSYM` and manifest).
+- **Site repository (`highestop/apple-event-reminder-site`)**: holds only the static website (`index.html`, `style.css`, `README.md`, `assets/`), GitHub Pages deployment workflow (`.github/workflows/pages.yml`), `.nojekyll`, `.gitignore`, and user-facing GitHub Releases (`Apple-Event-Reminder.zip`, `SHA256SUMS` and public release notes). Prepared for future public visibility and GitHub Pages.
 
-## 1. Prepare the app and website together
+## Tag conventions
 
-- Update the product guide in [Site/README.md](../Site/README.md), the [page](../Site/index.html) and [styles](../Site/style.css) in the App PR. Keep drafts, review notes and verification evidence here. Use English demo screenshots from [docs/images](images) and the shared [icon and license](../Resources/icon-source).
-- Open `Site/index.html` locally. Check desktop and mobile sizes, keyboard navigation, both screenshot choices and both release links. Use synthetic reminders only.
-- Increment `build_number` in [scripts/build.sh](../scripts/build.sh) for a new binary. Review and merge the App PR first. For a **website-only update**, leave the version alone, sync the approved App `main`, run `./scripts/release.py site`, set `snapshot=".build/site/$(git rev-parse HEAD)"` and do only step 4.
+| Tag format | Channel | Scope |
+| --- | --- | --- |
+| `v<version>-build.<number>` (e.g. `v2.0.0-build.40`) | `internal` | App repository only. Blocked from syncing or publishing to Site. |
+| `v<version>` (e.g. `v2.0.0`) | `public` | App repository archive + manual copy to Site repository and Site Release. |
 
-## 2. Tag the approved App commit
+## 1. Prepare the commit on `main`
 
-From the App root on a Mac, sign in to GitHub CLI with access to both repositories. Start with a clean checkout. Check the version printed by `check` and replace the sample tag below. Stop on any error.
+- Update `marketing_version` and `build_number` in [scripts/build.sh](../scripts/build.sh).
+- **Review website content**: check whether [Site/README.md](../Site/README.md), [Site/index.html](../Site/index.html), [Site/style.css](../Site/style.css), the demo screenshots in [docs/images](images) or the icon/license in [Resources/icon-source](../Resources/icon-source) need updates for this release. If changed, preview `Site/index.html` locally (desktop/mobile layouts, keyboard navigation, both screenshots and release links).
+- **Public releases (`v<version>`) only**: add user-facing English release notes at `Site/releases/<tag>.md` (see [Site/releases/README.md](../Site/releases/README.md)). Keep private repo URLs, internal PR numbers and local paths out of this file.
+- Run local verification and merge the PR to `main`:
+
+```sh
+./scripts/release.py check
+```
+
+## 2. Tag the approved commit on `main`
+
+Start from a clean checkout on `main` and push the tag to the App repository:
 
 ```sh
 git switch main
 git pull --ff-only origin main
 git status --short
-./scripts/release.py check
-```
 
-```sh
-tag=v2.0.0-build.40
+# Internal build (App repo only):
+# tag=v2.0.0-build.40
+# Public release (App repo + Site repo):
+tag=v2.0.0
+
 git tag -a "$tag" -m "Apple Event Reminder $tag" HEAD
 git push origin "refs/tags/$tag"
 ```
 
-## 3. Package and review locally
+## 3. Build and stage locally
+
+Run `prepare` on the tagged commit. It tests the archived tag commit, compiles the universal Release app (`arm64` + `x86_64`), archives the matching universal `.dSYM` outside the bundle before stripping, verifies the signature, checks for private/debug string leakage, verifies the ZIP byte for byte, and writes a clean output folder under `.build/releases/<tag>/`.
 
 ```sh
-./scripts/release.py package
-out=".build/releases/$tag"
-snapshot="$out/site"
-(cd "$out/downloads" && shasum -a 256 -c SHA256SUMS)
-open "$snapshot/index.html"
+./scripts/release.py prepare "$tag"
 ```
 
-Inspect the ZIP and review the exported page and README. The offline package step tests the tagged source, verifies both Mac architectures and the signature, and refuses to overwrite an existing package. Keep the entire ignored folder for verification and retries.
+| Channel | Output directory | Contents |
+| --- | --- | --- |
+| `internal` | `.build/releases/<tag>/internal/` | `Apple-Event-Reminder.zip`, `SHA256SUMS`, `AppleEventReminder.dSYM.zip`, `manifest.json` (no `public/` folder is created) |
+| `public` | `.build/releases/<tag>/internal/` | `AppleEventReminder.dSYM.zip`, `manifest.json` (private archive only) |
+| `public` | `.build/releases/<tag>/public/release/` | `Apple-Event-Reminder.zip`, `SHA256SUMS`, `RELEASE_NOTES.md` |
+| `public` | `.build/releases/<tag>/public/site/` | Seven exported website files |
 
-| Output | Destination |
-| --- | --- |
-| `site/` | Seven reviewed website files in the site Git tree |
-| `downloads/Apple-Event-Reminder.zip` and `downloads/SHA256SUMS` | Site Release attachments only |
-| `source.json` and the unpacked `.app` | Local verification only |
+Inspect the staged outputs before publishing:
 
-## 4. Mirror only the final website
+```sh
+out=".build/releases/$tag"
+# For public tags:
+(cd "$out/public/release" && shasum -a 256 -c SHA256SUMS)
+cat "$out/public/release/RELEASE_NOTES.md"
+open "$out/public/site/index.html"
+```
 
-Use a clean, independent Site checkout. Check its remote and status before copying. Stop if it contains local work. Run these commands from the App root with `snapshot` from step 1 or 3.
+## 4. Archive in the private App repository (recommended)
+
+Upload the prepared ZIP, checksums, universal `dSYM` and `manifest.json` to a private GitHub Release in `highestop/apple-event-reminder` so symbols and exact build bytes remain recoverable across machines:
+
+```sh
+./scripts/release.py archive-app "$tag"
+```
+
+This command only talks to `highestop/apple-event-reminder`, refuses to run if the App repository is public or has Pages enabled, and verifies the uploaded files byte for byte.
+
+For an **internal** tag (`v<version>-build.<number>`), the release process ends here.
+
+## 5. Publish to the Site repository (`public` tags only)
+
+### 5a. Sync website changes (if any)
+
+Ensure your local Site checkout is clean on `main`, then sync the seven validated website files:
 
 ```sh
 site="$HOME/Workspace/apple-event-reminder-site"
-git -C "$site" remote get-url origin
 git -C "$site" switch main
 git -C "$site" pull --ff-only origin main
-git -C "$site" status --short
+./scripts/release.py sync-site "$site" --tag "$tag"
 ```
+
+`sync-site` rejects internal tags and fails if unexpected files exist in the Site checkout.
+- **If it reports no website changes**, skip the Site commit.
+- **If files changed**, review `git -C "$site" diff`, then commit and push/merge to Site `main`. Once Site is public with GitHub Pages enabled (Source: **GitHub Actions**), `.github/workflows/pages.yml` automatically deploys only `index.html`, `style.css`, `.nojekyll` and `assets/`.
+
+For a **website-only update** (no new binary), omit `--tag` from a clean App `main` checkout:
 
 ```sh
-for file in README.md index.html style.css assets/app-icon.svg assets/icon-license.txt \
-            assets/in-progress.png assets/reminder-details.png
-do
-  cp "$snapshot/$file" "$site/$file" || break
-done
-git -C "$site" status --short
-git -C "$site" diff --stat
-git -C "$site" diff --check
+./scripts/release.py sync-site "$HOME/Workspace/apple-event-reminder-site"
 ```
 
-**No difference → skip the site commit.** Otherwise review every changed file, including images, then submit one final snapshot commit through the site PR process. Wait for it to reach Site `main`. Check the author email before committing. Use a GitHub no-reply address for privacy and keep branch names, commit text and PR text public-safe. Never push App history, merge the repositories or copy the whole output folder. Exclude private URLs, commit IDs, maintenance notes and personal data. Website-only work ends here.
+### 5b. Publish the Site GitHub Release
 
-## 5. Publish the reviewed package
+Publish the exact reviewed ZIP, checksums and public release notes to `highestop/apple-event-reminder-site` (never commit binaries to the Site Git tree, and never upload `dSYM` or `manifest.json`):
 
 ```sh
-./scripts/release.py publish
+out=".build/releases/$tag/public/release"
+gh release create "$tag" \
+  "$out/Apple-Event-Reminder.zip" \
+  "$out/SHA256SUMS" \
+  -R highestop/apple-event-reminder-site \
+  --target main \
+  --title "Apple Event Reminder ${tag#v}" \
+  --notes-file "$out/RELEASE_NOTES.md" \
+  --latest
 ```
 
-This command uses the stored ZIP without rebuilding. It checks the App tag against remote `main` and compares the seven website files with Site `main`. It creates a matching Site tag on the site's own commit, uploads the two files to a draft and verifies them before publication and again from [Latest](https://github.com/highestop/apple-event-reminder-site/releases/latest). Multiple versions can share the same site commit.
+Verify the published download link and checksum, then record the tag, App and Site commits, ZIP SHA-256 and any release findings in [validation](validation/README.md). Never replace published bytes or move a released tag.
 
-- Confirm the latest tag, download link and checksum. Record the tag, App and Site commits, ZIP hash and any release-specific findings in the private [validation log](validation/README.md).
-- Retry with the same folder while the tagged App commit and the draft's site commit still match. Inspect partial uploads and mismatches. Never replace published bytes or move a released tag. Use a new build number for changed code.
-- **Optional hosted build** — For a separate manual build, first mirror the approved website. Configure `SITE_RELEASE_TOKEN` in App Actions with **Contents: Read and write** limited to Site. Choose **Actions → Deliver private Mac release → Run workflow**, select `main` and enter the exact tag. The runner packages and publishes its own ZIP in one run. Use the local path above to review a specific ZIP before publishing. Never run both paths for one version. If a hosted run stops after upload, inspect its draft first. A new runner can produce different bytes and cannot replace an existing upload.
+## Before switching Site to public
 
-Before going public, audit the entire Site history, tags, author emails, PRs and test releases. Review signing, Apple notarization, public copy and the private-only guards separately. A new snapshot does not hide earlier history.
+1. Replace local ad hoc signing with Apple Developer ID signing and Apple notarization.
+2. Remove the private test build notices from [Site/index.html](../Site/index.html) and [Site/README.md](../Site/README.md) and sync to Site.
+3. Audit Site commits, tags and earlier private test releases.
+4. Change `highestop/apple-event-reminder-site` visibility to **Public** and enable **Settings → Pages → Build and deployment → Source: GitHub Actions**.
