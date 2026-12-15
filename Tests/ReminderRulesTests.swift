@@ -59,12 +59,20 @@ struct ReminderRulesTests {
         let tomorrow = board(items, on: day(12, 16))
         check(tomorrow[.overdue].map(\.item.id) == ["first", "last", "early", "late", "all day"], "\(zone) midnight")
 
-        // Expected civil dates are independent of the window calculation under test.
+        // Expected civil dates are independent of the focus period calculation under test.
         let cases: [(DateComponents, [RepeatRule], DateComponents)] = [
             (day(12, 31), [], day(12, 31)),
             (day(12, 31), [.init(frequency: .monthly, monthDays: [31])], day(12, 1)),
             (day(12, 31), [.init(frequency: .monthly, monthDays: [15, -1])], day(12, 16)),
             (day(12, 31), [.init(frequency: .yearly, monthDays: [-1], months: [3, 6, 9, 12])], day(10, 1)),
+            (day(12, 31), [.init(frequency: .yearly, monthDays: [1, 15, 31], months: [12])], day(12, 16)),
+            (day(2, 28), [.init(frequency: .yearly, interval: 2, monthDays: [-1], months: [2])], day(3, 1, year: 2024)),
+            (day(12, 31), [.init(frequency: .yearly, monthDays: [-1])], day(12, 1)),
+            (day(12, 25), [.init(frequency: .yearly, weekdays: [.init(day: 6)], months: [12], positions: [-1])],
+             day(12, 27, year: 2025)),
+            (day(12, 31), [.init(frequency: .yearly, weekdays: (2...6).map { .init(day: $0) }, positions: [-1])],
+             day(1, 1)),
+            (day(12, 25), [.init(frequency: .yearly, weekdays: [.init(day: 6, ordinal: -1)])], day(12, 27, year: 2025)),
             (day(12, 16), [.init(frequency: .weekly, interval: 2, weekdays: [.init(day: 2), .init(day: 4)])], day(12, 15)),
             (day(12, 14), [.init(frequency: .weekly, interval: 2, weekdays: [.init(day: 2), .init(day: 4)])], day(12, 3)),
             (day(2, 27), [.init(frequency: .monthly, weekdays: [.init(day: 6, ordinal: -1)])], day(1, 31)),

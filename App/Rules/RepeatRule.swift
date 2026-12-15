@@ -48,6 +48,9 @@ struct RepeatRule {
     private func previousMatch(before day: Date, unit: Calendar.Component, calendar: Calendar) -> Date? {
         typealias Rule = Calendar.RecurrenceRule
         let frequencyUnit: Rule.Frequency
+        var byMonth = months
+        var byWeekday = weekdays
+        var byPosition = positions
         switch frequency {
         case .daily: return nil
         case .weekly:
@@ -57,8 +60,17 @@ struct RepeatRule {
             guard !weekdays.isEmpty || monthDays.count > 1 || (monthDays.first ?? 0) < -1 else { return nil }
             frequencyUnit = .monthly
         case .yearly:
-            guard months.count > 1 || !weekdays.isEmpty || !yearDays.isEmpty || !weeks.isEmpty else { return nil }
+            guard months.count > 1 || !monthDays.isEmpty || !weekdays.isEmpty ||
+                    !yearDays.isEmpty || !weeks.isEmpty else { return nil }
             frequencyUnit = .yearly
+            if months.isEmpty && weeks.isEmpty && yearDays.isEmpty {
+                // With no explicit month, a single ordinal weekday is ranked across the year.
+                if weekdays.count == 1, weekdays[0].ordinal != 0, monthDays.isEmpty, positions.isEmpty {
+                    byPosition = [weekdays[0].ordinal]
+                    byWeekday[0].ordinal = 0
+                }
+                if byWeekday.allSatisfy({ $0.ordinal == 0 }) { byMonth = Array(1...12) }
+            }
         }
 
         var cal = calendar
@@ -66,13 +78,14 @@ struct RepeatRule {
         guard let period = cal.dateInterval(of: unit, for: day),
               let anchor = cal.date(byAdding: unit, value: -interval, to: period.start), anchor < day else { return nil }
         let days: [Locale.Weekday] = [.sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday]
-        let byDay: [Rule.Weekday] = weekdays.flatMap { weekday -> [Rule.Weekday] in
+        let byDay: [Rule.Weekday] = byWeekday.flatMap { weekday -> [Rule.Weekday] in
             guard (1...7).contains(weekday.day) else { return [] }
             let name = days[weekday.day - 1]
             if weekday.ordinal != 0 { return [.nth(weekday.ordinal, name)] }
-            // Explicit ordinals also cover monthly "last workday" on Foundation versions
-            // that expand .every only once per month before applying setPositions.
-            if frequency == .monthly { return (1...5).map { .nth($0, name) } }
+            // Some Foundation versions expand .every only once per month before applying setPositions.
+            if frequency == .monthly || (frequency == .yearly && !byMonth.isEmpty && weeks.isEmpty && yearDays.isEmpty) {
+                return (1...5).map { .nth($0, name) }
+            }
             return [.every(name)]
         }
         var byMonthDay = monthDays
@@ -81,9 +94,9 @@ struct RepeatRule {
             byMonthDay = [cal.component(.day, from: day)]
         }
         let rule = Rule(calendar: cal, frequency: frequencyUnit, interval: interval,
-                        matchingPolicy: .strict, months: months.map { .init($0) },
+                        matchingPolicy: .strict, months: byMonth.map { .init($0) },
                         daysOfTheYear: yearDays, daysOfTheMonth: byMonthDay,
-                        weeks: weeks, weekdays: byDay, setPositions: positions)
+                        weeks: weeks, weekdays: byDay, setPositions: byPosition)
         return rule.recurrences(of: anchor, in: anchor..<day).filter { $0 < day }.max()
     }
 }
