@@ -1,6 +1,14 @@
 # Validation records
 
-## Multiple repeat rules
+## 2.0.0 (38)
+
+Revision `R15` on macOS 27.2.1, Apple silicon. Both [collapsed](../images/in-progress.png) and [expanded](../images/reminder-details.png) screenshots use the English dark demo.
+
+- Example 06 replaces both captions with details and displays its title once. Example 04 shows its full title in the details when the header is truncated. The list dot follows the list name into the details.
+- In the Chinese light demo, opening the final row (35) brought its creation time and list into view. Closing a row restored the summary. Checked filter shortcuts, Escape and selection after reopening.
+- All 287 rule assertions passed. Verified 37 fixtures in both languages across three time zones. Both Release architectures and the signature were checked, including after unpacking the archive.
+
+## Multiple repeat rules (R14)
 
 Run Preview with `--demo --edge-cases`. Example 01 has monthly and weekly rules. Its focus period starts on December 9 because the weekly boundary is later. Expanding the row still lists both schedules.
 

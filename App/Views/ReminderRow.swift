@@ -5,6 +5,7 @@ struct ReminderRow: View {
     let expanded: Bool
     let toggle: () -> Void
     @ViewState private var hovered = false
+    @ViewState private var titleIsTruncated = false
 
     private var item: ReminderItem { entry.item }
     private var title: String { item.title.isEmpty ? String(localized: "Untitled") : item.title }
@@ -22,8 +23,8 @@ struct ReminderRow: View {
     var body: some View {
         VStack(spacing: 0) {
             Button(action: toggle) {
-                HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 10) {
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             if let level = item.priorityLevel {
                                 Text(level.marks)
@@ -33,8 +34,19 @@ struct ReminderRow: View {
                             Text(title)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
+                                .onPreferenceChange(Text.LayoutKey.self) { layouts in
+                                    titleIsTruncated = layouts.first?.layout.isTruncated ?? false
+                                }
                         }
                         .font(.system(.body, design: .rounded).weight(.semibold))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .rotationEffect(.degrees(expanded ? 90 : 0))
+                            .accessibilityHidden(true)
+                    }
+                    if !expanded {
                         VStack(alignment: .leading, spacing: 3) {
                             schedule
                             metadata
@@ -43,12 +55,6 @@ struct ReminderRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .rotationEffect(.degrees(expanded ? 90 : 0))
-                        .accessibilityHidden(true)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 9)
@@ -91,10 +97,15 @@ struct ReminderRow: View {
         .minimumScaleFactor(0.9)
     }
 
+    private var listDot: some View {
+        Circle().fill(listColor).frame(width: 8, height: 8)
+            .overlay(Circle().stroke(.primary.opacity(0.1), lineWidth: 0.5))
+            .accessibilityHidden(true)
+    }
+
     private var metadata: some View {
         HStack(spacing: 5) {
-            Circle().fill(listColor).frame(width: 8, height: 8)
-                .overlay(Circle().stroke(.primary.opacity(0.1), lineWidth: 0.5))
+            listDot
             Text(item.list).truncationMode(.middle)
             if !(item.notes ?? "").isEmpty { Image(systemName: "note.text").accessibilityLabel("Notes") }
             if item.url != nil { Image(systemName: "link").accessibilityLabel("URL") }
@@ -105,7 +116,7 @@ struct ReminderRow: View {
 
     private var details: some View {
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 7) {
-            field("Title", title)
+            if titleIsTruncated { field("Title", title) }
             field("Focus period", focusPeriod)
             if let due = entry.due {
                 field("Due", due.formatted(date: .abbreviated, time: entry.timed ? .shortened : .omitted))
@@ -119,7 +130,16 @@ struct ReminderRow: View {
             if let completed = item.completionDate {
                 field("Completed", completed.formatted(date: .abbreviated, time: .shortened))
             }
-            field("List", [item.account, item.list].filter { !$0.isEmpty }.joined(separator: " › "))
+            let listName = [item.account, item.list].filter { !$0.isEmpty }.joined(separator: " › ")
+            if !listName.isEmpty {
+                GridRow {
+                    Text("List").foregroundStyle(.secondary).fixedSize()
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        listDot
+                        Text(listName).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
             if let level = item.priorityLevel { field("Priority", level.label) }
             field("Repeat", item.rules.map(\.detail).joined(separator: "\n"))
             field("Alert", item.alarms.joined(separator: "\n"))
@@ -148,7 +168,9 @@ struct ReminderRow: View {
         if let text, !text.isEmpty {
             GridRow {
                 Text(name).foregroundStyle(.secondary).fixedSize()
-                Text(text).fixedSize(horizontal: false, vertical: true)
+                Text(text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

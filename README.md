@@ -18,7 +18,7 @@ It’s December 15 in the demo. You have 16 days to submit your month-end expens
 
 <p align="center">
   <a href="docs/images/in-progress.png"><img src="docs/images/in-progress.png" width="48%" alt="In Progress on December 15, showing reminders due December 31 with different focus periods"></a>
-  <a href="docs/images/reminder-details.png"><img src="docs/images/reminder-details.png" width="48%" alt="Submit month-end expenses expanded to show the December 1–31 focus period, priority, notes and URL"></a>
+  <a href="docs/images/reminder-details.png"><img src="docs/images/reminder-details.png" width="48%" alt="Submit month-end expenses expanded to show the December 1–31 focus period, the Work list and notes about travel and hotel costs"></a>
 </p>
 
 ## One deadline, three start dates
@@ -49,9 +49,11 @@ Click the checkmark between two vertical lines in the menu bar. The panel opens 
 
 In the screenshots, the 8 reminders in **Today** are part of the 21 in **In Progress**. A timed reminder stays in Today until midnight, even after its due time. Unfinished reminders without a deadline stay in Apple Reminders.
 
-Each row shows the dates and repeat schedule above the list name. Icons mark notes, links, locations and alerts.
+Below each title, the first line shows dates and the repeat schedule. The second shows the list name and icons for notes, links, locations and alerts.
 
-- Click a row for the full title, dates and notes. Click a URL to open it in your default app.
+- Click a row to replace the two-line summary with details. If the title ends in an ellipsis, the full title appears here. The colored dot stays beside the list name.
+- Click the title or the arrow beside it to collapse the reminder.
+- Click a URL to open it in your default app.
 - Click the round **checklist** button to open Apple Reminders for editing or completion.
 - Press **Esc** to dismiss the panel. The **power** button quits the app.
 

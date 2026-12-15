@@ -21,12 +21,11 @@ struct FocusList: View {
                                 let opening = expandedID != entry.id
                                 withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
                                     expandedID = opening ? entry.id : nil
-                                }
-                                if opening {
-                                    DispatchQueue.main.async {
-                                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
-                                            proxy.scrollTo(entry.id, anchor: .top)
-                                        }
+                                } completion: {
+                                    // Wait for the expanded height to extend the scroll range at the end of the list.
+                                    guard opening, expandedID == entry.id else { return }
+                                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
+                                        proxy.scrollTo(entry.id, anchor: .top)
                                     }
                                 }
                             }
