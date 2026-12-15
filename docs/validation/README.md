@@ -1,5 +1,16 @@
 # Validation records
 
+## 2.0.0 (39)
+
+Revision `R16` on macOS 27.2.1, Apple silicon. In the standard demo, expand 02 and move the pointer from the date header to 03. Wait for scrolling to stop before comparing the two states.
+
+| [Build 38](row-hover-before.png) | [Build 39](row-hover-after.png) |
+| --- | --- |
+| Hovering over 03 shaded both rows. | Only 02 kept its rounded background. |
+
+- The panel stayed pixel-identical before and during hover in the English dark and Simplified Chinese light demos. Clicking 03 moved the highlight. Clicking it again cleared it. Hover feedback remained on the filters.
+- Checked all five filter shortcuts, long titles, Escape, outside clicks and selection after reopening. All 287 rule checks and 37 fixtures passed. Verified both architectures and the signature of the unpacked Release app.
+
 ## 2.0.0 (38)
 
 Revision `R15` on macOS 27.2.1, Apple silicon. Both [collapsed](../images/in-progress.png) and [expanded](../images/reminder-details.png) screenshots use the English dark demo.

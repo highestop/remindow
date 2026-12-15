@@ -4,7 +4,6 @@ struct ReminderRow: View {
     let entry: FocusEntry
     let expanded: Bool
     let toggle: () -> Void
-    @ViewState private var hovered = false
     @ViewState private var titleIsTruncated = false
 
     private var item: ReminderItem { entry.item }
@@ -63,11 +62,10 @@ struct ReminderRow: View {
             .buttonStyle(.plain)
             .accessibilityValue(expanded ? Text("Expanded") : Text("Collapsed"))
             .accessibilityHint("Show or hide reminder details")
-            .onHover { hovered = $0 }
 
             if expanded { details }
         }
-        .background(.primary.opacity(expanded ? 0.06 : (hovered ? 0.045 : 0)), in: .rect(cornerRadius: 12))
+        .background(.primary.opacity(expanded ? 0.06 : 0), in: .rect(cornerRadius: 12))
     }
 
     private var schedule: some View {
