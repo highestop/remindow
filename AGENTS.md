@@ -1,56 +1,46 @@
-# Agent Instructions
+# Project Instructions
 
-- Read this file at the start of each task. Check the working tree and update from the remote without overwriting existing changes.
-- Use Chinese for conversation and English for documentation, code comments, commits, and pull requests. End replies with `✅` on its own line.
-- [`docs/spec.md`](docs/spec.md) is the approved product specification. Change behavior only after the user approves a new revision, and update the spec with it.
-- System Reminders is the only source of task data. Only read EventKit. Store only UI preferences locally. Do not write, migrate or repair system records.
-- Use standard SwiftUI and AppKit controls. Check the native popover in light and dark appearance, with keyboard focus and after dismissal. Base claims about sync, recurrence and field availability on actual checks.
+Apple Event Reminder is a read-only macOS menu bar companion for Apple Reminders. Use SwiftUI and AppKit. The build script compiles every Swift file in `App/` with the Command Line Tools. There is no Xcode project.
 
-## Code layout
+- Read this file and check the working tree before each task. Update from the remote without overwriting local work.
+- Use English for project documentation, code comments, commits and pull requests.
+- Follow [the product specification](docs/spec.md). Update it alongside user-approved behavior changes. For fixes, add a regression test for the existing contract.
+- Keep the app read-only. Reminders owns all tasks. Never write, migrate or repair system records from the app. Persist only UI preferences.
+
+## Where to work
 
 | Path | Responsibility |
 | --- | --- |
-| `App/AppleEventReminderApp.swift` | Accessory application, template status item, one anchored NSPopover |
-| `App/Rules/` | Foundation-only snapshots, focus boundaries, membership and sorting |
+| `App/AppleEventReminderApp.swift` | Status item and anchored popover |
+| `App/Rules/` | Foundation-only snapshots, recurrence, focus periods, grouping and sorting |
 | `App/Store/` | Authorization, read-only EventKit projection and system changes |
-| `App/Views/` | Filter buttons, day sections, reminder rows, expanded details and repeat text |
-| `App/Debug/` | In-memory sample data and read-only aggregate check |
-| `Resources/*.lproj` | English and Simplified Chinese strings |
-| `scripts/build.sh`, `App/Info.plist` | Build, version, minimum system, signing |
+| `App/Views/`, `Resources/*.lproj` | Panel, filters, rows and English and Simplified Chinese text |
+| `App/Debug/`, `Tests/` | In-memory examples, read-only diagnostics and automated tests |
+| `scripts/build.sh`, `App/Info.plist` | Version, deployment target, packaging and signing |
 
-`scripts/build.sh` compiles every Swift file under `App/` with `swiftc`. There is no Xcode project.
+## Verify the change
 
-## Checks
+- Documentation — check links and examples. Match screenshot language to the document and capture only synthetic data.
+- Logic or examples — run `./scripts/test.sh`. Keep example IDs stable in [PreviewFixtures.swift](App/Debug/PreviewFixtures.swift) and update [the expected groups](Tests/PreviewFixturesTests.swift) alongside them.
+- UI — check both appearances and languages, the five filters, long text, disclosure, keyboard shortcuts, Escape, outside dismissal, repeated clicks and selection after reopening.
+- System integration — base claims about fields, recurrence and sync on observed results. State what remains untested. Record releases and significant validation findings in [validation](docs/validation/README.md). Keep routine build logs local.
 
-```sh
-mkdir -p .build/Tests .build/ModuleCache
-xcrun swiftc -swift-version 5 -parse-as-library -module-cache-path .build/ModuleCache \
-  App/Rules/*.swift Tests/ReminderRulesTests.swift -o .build/Tests/reminder-rules-tests
-.build/Tests/reminder-rules-tests
-xcrun swiftc -swift-version 5 -D DEBUG -parse-as-library -module-cache-path .build/ModuleCache \
-  App/Rules/*.swift App/Debug/PreviewFixtures.swift Tests/PreviewFixturesTests.swift -o .build/Tests/preview-fixtures-tests
-.build/Tests/preview-fixtures-tests
-```
+## Preview safely
 
-Quit Preview before rebuilding or switching modes. Click the menu bar item to open the panel.
+Quit Preview before rebuilding or switching modes. **Without `--demo`, Preview uses real Reminders when authorized.** For English product screenshots, run the following from the repository root and click the menu bar icon.
 
 ```sh
 ./scripts/build.sh Debug
 preview=".build/Debug/Apple Event Reminder Preview.app"
-open "$preview" --args --demo --light -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
+open "$preview" --args --demo --dark -AppleLanguages '(en)' -AppleLocale en_US
 ```
 
-- `--demo` uses the 37 numbered examples in `App/Debug/PreviewFixtures.swift` as of December 15, 2026. The demo never reads or writes Reminders. Keep the IDs stable and update `Tests/PreviewFixturesTests.swift` with the examples.
-- Add `--edge-cases` to simulate missing and historical creation dates, a non-local account, an alert and a location in memory. Use `--demo` with `--permission`, `--denied` or `--empty` to check alternate states. Use `--dark` or `--light` to override Preview appearance.
-- Check all five counts and filters, disclosure, long metadata, keyboard shortcuts, Escape, repeat clicks, outside dismissal and session selection retention. Use only demo content in screenshots.
-- For the read-only system check, run `open -W --stdout "$PWD/.build/read-check.txt" "$preview" --args --read-check` with an existing grant. The check prints only aggregate counts and a PASS or FAIL result, then exits. Keep the report local.
-- Record each build's results in [`docs/validation/README.md`](docs/validation/README.md).
+- Use `--light` for light appearance or `-AppleLanguages '(zh-Hans)' -AppleLocale zh_CN` for Simplified Chinese.
+- Combine `--demo` with `--edge-cases`, `--permission`, `--denied` or `--empty` to cover alternative states.
+- For an authorized live check, quit Preview and run `open -W --stdout "$PWD/.build/read-check.txt" "$preview" --args --read-check`. This checks the entire accessible store and prints aggregate results. It does not compare local examples against the fixtures. Keep the report local.
 
-## App identity and delivery
+## Release and installation
 
-| Purpose | Path | Bundle identifier |
-| --- | --- | --- |
-| Preview | `.build/Debug/Apple Event Reminder Preview.app` | `com.highestop.apple-event-reminder.preview` |
-| Release | `~/Applications/Apple Event Reminder.app` | `com.highestop.apple-event-reminder` |
-
-Quit a running instance with the same bundle identifier before replacing it. Bump `build_number` in `scripts/build.sh` for each release. After verification, build, verify the signature, install, launch, and confirm the version and main behavior.
+- Preview uses `com.highestop.apple-event-reminder.preview`. Release uses `com.highestop.apple-event-reminder`.
+- For a release, increment `build_number` in `scripts/build.sh`, run `./scripts/build.sh Release` and verify both architectures and the signature in `.build/Release/Apple Event Reminder.app`.
+- When installation is requested, quit the matching instance before replacing `~/Applications/Apple Event Reminder.app`. Launch the installed copy and verify the version and main behavior.
