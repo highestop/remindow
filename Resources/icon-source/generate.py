@@ -6,7 +6,6 @@ import io
 import json
 import shutil
 import subprocess
-import zipfile
 import resvg_py
 
 import argparse
@@ -68,17 +67,7 @@ for size in [16,32,128,256,512]:
 render(document(),1024,BUNDLE/'AppIcon-1024.png')
 subprocess.run(['/usr/bin/iconutil','-c','icns',str(ICONSET),'-o',str(BUNDLE/'AppIcon.icns')],check=True)
 
-license_text='''Apple Event Reminder — Original Icon Artwork
-
-Copyright (c) 2026 Apple Event Reminder project contributors.
-
-The artwork was created for Apple Event Reminder. Its geometry consists of two boundaries for a time window and a completion path.
-The artwork does not use an icon library, third-party graphics, or an existing brand mark as its source.
-
-Permission is granted to use, modify, and distribute the artwork and its generated assets with this project.
-This file records the origin of the artwork and does not change the terms that apply to other project code or dependencies.
-'''
-(BUNDLE/'LICENSE.txt').write_text(license_text)
+shutil.copy2(Path(__file__).with_name('LICENSE.txt'), BUNDLE / 'LICENSE.txt')
 readme='''# Apple Event Reminder Original Icon
 
 Two vertical boundaries represent a time window. The end of the completion path meets the right boundary. The left boundary is solid and the right boundary recedes into a softer layer to keep the main path clear. The blue background and soft white geometry form a simple silhouette.
