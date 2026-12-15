@@ -112,6 +112,7 @@ enum PreviewFixtures {
         return items.map { original in
             var sample = original
             switch sample.id {
+            case "01": sample.rules = [.init(frequency: .monthly), .init(frequency: .weekly)]
             case "13", "36", "37": sample.creationDate = nil
             case "28":
                 sample.creationDate = at(day(14, 9))

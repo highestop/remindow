@@ -29,6 +29,9 @@ struct PreviewFixturesTests {
             check(variants.map(\.id) == items.map(\.id), "Metadata variants keep the same sample IDs")
             check(variants.contains { $0.creationDate == nil } && variants.contains { !$0.account.isEmpty } &&
                   variants.contains { $0.location != nil }, "Missing dates, account labels and locations")
+            let multiple = variants.first { $0.id == "01" }
+            check(multiple?.rules.count == 2 && items.first { $0.id == "01" }?.rules.isEmpty == true,
+                  "Multiple rules appear only in the edge-case demo")
             for item in items {
                 let prefix = item.title.prefix(while: { $0.isNumber })
                 check(String(prefix) == item.id, "\(language) title number for \(item.id)")

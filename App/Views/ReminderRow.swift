@@ -74,7 +74,11 @@ struct ReminderRow: View {
             }
             if let rule = item.rules.first {
                 Image(systemName: "repeat").accessibilityLabel("Repeat")
-                Text(rule.summary)
+                if item.rules.count == 1 {
+                    Text(rule.summary)
+                } else {
+                    Text("\(item.rules.count) repeat rules")
+                }
             }
             if let completed = item.completionDate {
                 Image(systemName: "checkmark.circle").accessibilityLabel("Completed")

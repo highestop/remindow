@@ -1,5 +1,15 @@
 # Validation records
 
+## Multiple repeat rules
+
+Run Preview with `--demo --edge-cases`. Example 01 has monthly and weekly rules. Its focus period starts on December 9 because the weekly boundary is later. Expanding the row still lists both schedules.
+
+| [Before](multiple-rules-before.png) | [After](multiple-rules-after.png) |
+| --- | --- |
+| The first rule alone suggested a monthly period. | The count indicates that two rules contribute. |
+
+Verified the English light and Simplified Chinese dark views with the same synthetic data. The standard demo keeps the original 37 examples.
+
 ## 2.0.0 (37)
 
 Revision `R13` on macOS 27.2.1, Apple silicon, December 15, 2026. Source digest using the [build 32 method](#200-32) was `fadfb79c2812cf59b83a84e8442d4d8f158ed80fbd487be7aafab4c5873c581b`.

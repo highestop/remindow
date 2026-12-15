@@ -54,6 +54,7 @@
 "Created" = "创建时间";
 
 /* Repeat rules */
+"%lld repeat rules" = "%lld 条重复规则";
 "Daily" = "每天";
 "Weekly" = "每周";
 "Monthly" = "每月";

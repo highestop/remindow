@@ -54,6 +54,7 @@
 "Created" = "Created";
 
 /* Repeat rules */
+"%lld repeat rules" = "%lld repeat rules";
 "Daily" = "Daily";
 "Weekly" = "Weekly";
 "Monthly" = "Monthly";

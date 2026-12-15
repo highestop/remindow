@@ -1,6 +1,6 @@
 # Focus in the menu bar
 
-Revision R13 · macOS 26 or later · [December 15, 2026 request](https://github.com/highestop/apple-event-reminder/issues/6#issuecomment-7723926153)
+Revision R14 · macOS 26 or later · [December 15, 2026 request](https://github.com/highestop/apple-event-reminder/issues/6#issuecomment-7723926153)
 
 A single menu bar popover shows when to pay attention to a reminder. Reminders owns every record and handles editing, completion and syncing. There is no task database, migration or write path. The companion keeps the app identity and leaves old start fields untouched.
 
@@ -44,7 +44,7 @@ Use calendar units and the rule interval. A monthly deadline at month end aligns
 - A template status item opens a transient native popover. Round checklist and power buttons open system Reminders and quit the companion, respectively. No Dock icon, window, task editor, completion control or list manager.
 - Day headers use the same bold, rounded subheadline font for the relative time on the left and the date on the right. Dates use the secondary text color. Overdue relative times are red. Today's groups and unknown completion dates keep a single heading.
 - Separate reminders with spacing. Each title occupies one line with a trailing ellipsis for overflow. The full title and creation timestamp are available in the expanded details.
-- Below the title, show two left-aligned caption lines. The first shows the focus period, due time, repeat summary and completion time as applicable. Show a single date for a one-day period. The second shows the list color and name with icons for notes, a URL, a location or alerts.
+- Below the title, show two left-aligned caption lines. The first shows the focus period, due time, repeat summary and completion time as applicable. Show a single date for a one-day period. For multiple repeat rules, show the number of rules in the row and list every rule in the details. The second shows the list color and name with icons for notes, a URL, a location or alerts.
 - Click the URL in expanded details to open it with the default macOS app.
 - Expanded details show the list name alone for local lists. For other accounts, the account name precedes the list name. EventKit’s public reminder model in the tested SDK does not expose list group folders, sections, flags, tag relationships, images or a subtask hierarchy. Leave those to Reminders.
 - The full-access prompt is required to read reminders. Request it on user action. On denial, remove loaded data and offer System Settings. Distinguish a failed fetch from an empty result.
