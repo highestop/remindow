@@ -68,11 +68,39 @@ def releases(repo, tag):
     return None
 
 
-def check_tag(repo, tag, commit):
+def check_tag(repo, tag, commit, *, create_site_tag=False):
+    name = "refs/tags/" + tag
     refs = api(repo, "/git/matching-refs/tags/" + tag)
-    for ref in refs:
-        if ref["ref"] == "refs/tags/" + tag:
-            require(api(repo, "/commits/" + tag)["sha"] == commit, f"{repo} already has a conflicting tag.")
+    ref = next((item for item in refs if item["ref"] == name), None)
+    if ref is None and repo == SITE and create_site_tag:
+        ref = api(SITE, "/git/refs", ref=name, sha=commit)
+    require(ref is not None, f"Push {name} to {repo} before publishing.")
+    obj = ref["object"]
+    # Resolve annotated tags without accidentally selecting a same-named branch.
+    while obj["type"] == "tag":
+        obj = api(repo, "/git/tags/" + obj["sha"])["object"]
+    require(obj["type"] == "commit" and obj["sha"] == commit,
+            f"{repo} tag {tag} does not point to the expected commit.")
+
+
+def prepare_release(mode, tag, sha, title):
+    if os.getenv("GITHUB_ACTIONS") == "true":
+        require(mode == "deliver" and os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch"
+                and os.getenv("GITHUB_REF") == "refs/heads/main" and os.getenv("RELEASE_TAG") == tag,
+                f"Run manual delivery from main and enter the exact tag {tag}.")
+        require(SITE_TOKEN, "Set SITE_RELEASE_TOKEN before running hosted delivery.")
+    require(private(APP) == sha, "Check out the latest app main commit before releasing.")
+    check_tag(APP, tag, sha)
+    site_head = private(SITE)
+    release = releases(APP, tag)
+    if not release and mode == "publish":
+        release = api(APP, "/releases", tag_name=tag, target_commitish=sha, name=title,
+                      body="Private test build for macOS. Locally signed and not notarized.",
+                      make_latest="true")
+    require(release and not release["draft"] and not release["prerelease"],
+            "Expected a published, stable App release for this build.")
+    print("Source", release["html_url"], flush=True)
+    return site_head
 
 
 def version(source):
@@ -138,7 +166,7 @@ def deliver(tag, site_head, title, bundle, archive, work):
     require(private(SITE) == site_head, "The site changed during the build. Retry.")
     release = releases(SITE, tag)
     if not release:
-        check_tag(SITE, tag, site_head)
+        check_tag(SITE, tag, site_head, create_site_tag=True)
         release = api(SITE, "/releases", tag_name=tag, target_commitish=site_head, draft=True,
                       name=title, body="Private test build for macOS 26 or later (Apple silicon and Intel). "
                       "Locally signed, not notarized by Apple. macOS may block launch.\n\n"
@@ -181,22 +209,7 @@ def main():
         title = f"Apple Event Reminder {v} ({build})"
         print(f"{title} · {tag} · {sha}", flush=True)
         if args.mode != "check":
-            if os.getenv("GITHUB_ACTIONS") == "true":
-                require(args.mode == "deliver" and SITE_TOKEN and os.getenv("GITHUB_REF") == "refs/tags/" + tag,
-                        "Check the release tag and the site-only credential.")
-            head = private(APP)
-            site_head = private(SITE)
-            require(head == sha, "Check out the latest app main commit before releasing.")
-            check_tag(APP, tag, sha)
-            app_release = releases(APP, tag)
-            if not app_release and args.mode == "publish":
-                app_release = api(APP, "/releases", tag_name=tag, target_commitish=sha, name=title,
-                                  body="Private test build. Local delivery to the download repository.\n"
-                                       "<!-- local-delivery -->", make_latest="true")
-            require(app_release and not app_release["draft"] and not app_release["prerelease"],
-                    "Expected a published, stable App release for this build.")
-            require(api(APP, "/commits/" + tag)["sha"] == sha, "Source tag differs from HEAD.")
-            print("Source", app_release["html_url"], flush=True)
+            site_head = prepare_release(args.mode, tag, sha, title)
         env = {**os.environ, "AER_BUILD_DIR": str(work / "build")}
         env.pop("GH_TOKEN", None)
         env.pop("GITHUB_TOKEN", None)
@@ -210,6 +223,7 @@ def main():
         compare_zip(archive, bundle)
         (work / SUMS).write_bytes(checksum(archive.read_bytes()))
         if args.mode != "check":
+            check_tag(APP, tag, sha)
             deliver(tag, site_head, title, bundle, archive, work / "download")
         else:
             print("Verified locally. No upload.")

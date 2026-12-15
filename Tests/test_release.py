@@ -18,11 +18,47 @@ class ReleaseTests(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     r.private(r.SITE)
 
-    def test_conflicting_tag(self):
-        refs = [{"ref": "refs/tags/v1"}]
-        with patch.object(r, "api", side_effect=[refs, {"sha": "other"}]):
-            with self.assertRaises(SystemExit):
+    @patch.dict(r.os.environ, {"GITHUB_ACTIONS": "false"})
+    def test_missing_or_mismatched_source_tag_cannot_create_release(self):
+        for refs in ([], [{"ref": "refs/tags/v10"}],
+                     [{"ref": "refs/tags/v1", "object": {"type": "commit", "sha": "other"}}]):
+            with self.subTest(refs=refs), patch.object(r, "private", return_value="approved"), \
+                    patch.object(r, "api", return_value=refs) as api:
+                with self.assertRaises(SystemExit):
+                    r.prepare_release("publish", "v1", "approved", "title")
+                api.assert_called_once_with(r.APP, "/git/matching-refs/tags/v1")
+
+    def test_lightweight_and_annotated_tags(self):
+        commit = {"sha": "approved", "type": "commit"}
+        for obj in (commit, {"sha": "annotation", "type": "tag"}):
+            refs = [{"ref": "refs/tags/v1", "object": obj}]
+            with patch.object(r, "api", side_effect=[refs, {"object": commit}]):
                 r.check_tag(r.APP, "v1", "approved")
+
+    def test_site_tag_uses_its_own_commit(self):
+        created = {"object": {"sha": "site-head", "type": "commit"}}
+        with patch.object(r, "api", side_effect=[[], created]) as api:
+            r.check_tag(r.SITE, "v1", "site-head", create_site_tag=True)
+            api.assert_called_with(r.SITE, "/git/refs", ref="refs/tags/v1", sha="site-head")
+
+    def test_only_manual_delivery_of_the_exact_published_tag(self):
+        env = {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "workflow_dispatch",
+               "GITHUB_REF": "refs/heads/main", "RELEASE_TAG": "v1"}
+        with patch.object(r, "SITE_TOKEN", "stub"), patch.object(r, "private", return_value="head") as repo, \
+                patch.object(r, "check_tag"), patch.object(r, "api") as write:
+            for change in (dict(GITHUB_EVENT_NAME="release"), dict(GITHUB_REF="refs/tags/v1"),
+                           dict(RELEASE_TAG="v2")):
+                with patch.dict(r.os.environ, {**env, **change}), self.assertRaises(SystemExit):
+                    r.prepare_release("deliver", "v1", "head", "title")
+            repo.assert_not_called()
+            with patch.dict(r.os.environ, env), patch.object(r, "releases") as lookup:
+                lookup.return_value = None
+                with self.assertRaises(SystemExit):
+                    r.prepare_release("deliver", "v1", "head", "title")
+                lookup.return_value = dict(draft=False, prerelease=False, html_url="source")
+                with patch("builtins.print"):
+                    self.assertEqual(r.prepare_release("deliver", "v1", "head", "title"), "head")
+            write.assert_not_called()
 
     def test_archive_must_match_signed_files(self):
         with tempfile.TemporaryDirectory() as folder:

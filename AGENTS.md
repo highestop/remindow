@@ -42,5 +42,5 @@ open "$preview" --args --demo --dark -AppleLanguages '(en)' -AppleLocale en_US
 ## Release and installation
 
 - Preview uses `com.highestop.apple-event-reminder.preview`. Release uses `com.highestop.apple-event-reminder`.
-- For a new build, increment `build_number` in `scripts/build.sh`. Follow the [private release guide](docs/releases.md). Use `./scripts/release.py check` locally and `./scripts/release.py publish` on the approved main commit. Keep Pages disabled.
+- For a new build, increment `build_number` in `scripts/build.sh`. Follow the [private release guide](docs/releases.md). Run `./scripts/release.py check` locally. Push the matching App tag on the approved main commit before running `./scripts/release.py publish`. Keep Pages disabled.
 - When installation is requested, quit the matching instance before replacing `~/Applications/Apple Event Reminder.app`. Launch the installed copy and verify the version and main behavior.
