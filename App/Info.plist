@@ -31,9 +31,11 @@
     <string>public.app-category.productivity</string>
     <key>LSMinimumSystemVersion</key>
     <string>26.0</string>
+    <key>LSUIElement</key>
+    <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSRemindersFullAccessUsageDescription</key>
-    <string>Shows and edits your reminders by their start and end times. Everything stays in Reminders and syncs through iCloud.</string>
+    <string>Shows deadlines and repeat schedules in the menu bar. This app only reads your reminders.</string>
 </dict>
 </plist>

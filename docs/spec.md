@@ -1,100 +1,51 @@
-# Product Specification
+# Focus in the menu bar
 
-The approved revision is `R7` (2026-12-14).
+Revision R13 · macOS 26 or later · [December 15, 2026 request](https://github.com/highestop/apple-event-reminder/issues/6#issuecomment-7723926153)
 
-- `R7` preserves the instant of timed reminders across time zones and honors a deadline moved by another app.
-- `R6` fixes the sidebar at 220 points, moves the buttons to its trailing edge, shows a count on every tile, and puts All last. List and reminder selections use neutral rounded highlights. Double-clicking a writable list opens its info sheet. Reminder info buttons follow list colors.
-- `R5`: adds the `All` smart list (all incomplete reminders, including undated); unifies active smart-list sorting to date-first then time-first (`endDay → startDay → end → start`, dated before undated); aligns all main-window typography to SF Pro Rounded; upgrades right-pane reminder selection and inline Title + Notes editing with native neutral selection fills, hairline inset dividers, modifier multi-select, and keyboard navigation (`S1`, `S2`, `S6`).
-- `R4`: pure AppKit sidebar (`NSSplitViewController` + `NSTableView(.sourceList)` + `NSToolbar`) keeps sidebar toggle and Add List in system Reminders' toolbar positions with smooth 60 fps hide/show animation; low-saturation smart-list tile palette, SF Pro Rounded typography, and `New List` / `List Info` sheet match system Reminders (`D7`, `S1`, `S10`, `S15`).
-- `R3`: smart lists are one column of one-row tiles as wide as the list rows; the sidebar resizes freely above a minimum width (`D7`, `S1`, `S15`). Replaces `R2`, which had fixed compact and wide widths.
-- `R1`: first approved version.
+A single menu bar popover shows when to pay attention to a reminder. Reminders owns every record and handles editing, completion and syncing. There is no task database, migration or write path. The companion keeps the app identity and leaves old start fields untouched.
 
-## Goal
+## Membership
 
-- 🎯 Give each reminder a start time and an end time, and surface what needs attention by time: overdue, in progress, not started, and today's items.
-- 🍎 Keep the system Reminders data as the only store so iCloud sync and the rest of the Apple ecosystem keep working.
-- 🪞 Look and behave like the system Reminders app on macOS, so switching between the two has no learning gap.
+All comparisons use civil days in the current time zone. The five filters are available directly with counts. Today is leftmost, followed by In Progress. The panel starts on In Progress. Command-1 through Command-5 follow the visible order. Switching filters resets the scroll position. Closing the panel keeps the current filter for this session.
 
-## Decisions
-
-| ID | Decision |
+| Filter | Included |
 | --- | --- |
-| `D1` | Data lives in `EKReminder`. Start is `startDateComponents`, end is `dueDateComponents`, completion is `isCompleted`. Calendar events are not used because they have no completion state. |
-| `D2` | The app stores only UI preferences (selected sidebar item, lists that show completed reminders). |
-| `D3` | Edits write only the fields that changed and leave every other field of the system record untouched. |
-| `D4` | Platform is macOS only, minimum macOS 26. |
-| `D5` | The first version matches system Reminders as closely as possible. No calendar view, menu bar item, Dock badge, or export. JSON export may come later. |
-| `D6` | The interface language follows the system: English and Simplified Chinese. |
-| `D7` | The AppKit sidebar uses a single column of smart-list tiles as wide as the list rows. Add List and Toggle Sidebar align to the right above the sidebar. New Reminder and Search stay at the right of the main toolbar. |
+| Today | Incomplete and due today, including earlier times today |
+| In Progress | Incomplete and focus start ≤ today ≤ due day |
+| Overdue | Incomplete and due before today |
+| Not Started | Incomplete and focus start after today |
+| Completed | All finished reminders, even without a deadline or completion timestamp |
 
-## Status rules
+- Today is a subset of In Progress. The other active groups are disjoint. There is no All view. Incomplete items without a deadline have no focus period and stay in Reminders.
+- Active groups sort by earliest due day, timed deadlines before all-day items, then by time. Completed sorts by most recent completion with missing times last. Ties use title then record identifier.
+- Match repeat patterns in the deadline’s source time zone, then convert the previous and current deadlines to local days. Floating times and all-day dates keep their local meaning. The old start field never participates.
+- Changes to Reminders, permission, local day and time zone refresh the projection. The app checks for missed day changes on wake and before opening. It does not poll.
 
-Status uses the exact current time and updates every minute.
+## Focus period
 
-| Data | Resolved start | Resolved end |
+A one-off reminder enters focus on its local creation day and remains in focus through its due day. When creation is unavailable or later than the deadline, use the due day alone. Expanded details show the creation time when available. Creation never changes the period for a repeating reminder.
+
+For a repeat, the period starts the day after the previous cycle boundary and includes the entire current due day. Compute boundaries from the current deadline and rule, independent of when a previous instance was completed. Only display records actually returned by EventKit.
+
+| Due | Repeat or creation | First day in focus |
 | --- | --- | --- |
-| Start and end | the start | the end |
-| End only | beginning of the end day | the end |
-| Start only | the start | end of the start day |
-| Neither | no span; the incomplete reminder appears in its list and All | |
+| Dec 31 | Created Dec 15, no repeat | Dec 15 |
+| Dec 31 | Neither available | Dec 31 |
+| Dec 31 | Monthly | Dec 1 |
+| Feb 28 in a common year | Monthly | Feb 1 |
+| Dec 15 | Monthly | Nov 16 |
+| Dec 31 | Yearly | Jan 1 |
+| Dec 31 | On the 15th and last day of each month | Dec 16 |
 
-- A date without a time starts at the beginning of that day when it is the start, and lasts until the end of that day when it is the end.
-- A timed end includes its whole minute.
+Use calendar units and the rule interval. A monthly deadline at month end aligns with the preceding month end. For shorter target months, clamp to their last day. Multi-date and ordinal patterns use Foundation to look for the previous matching day within the current and preceding active periods. If that search has no match, use the frequency and interval. For multiple rules use the latest boundary. This is an attention heuristic, not a reconstruction of historical occurrences or exceptions.
 
-| Smart list | Contains reminders where | Order |
-| --- | --- | --- |
-| Today | incomplete; start and end both fall on the current day | end date, start date, end time, start time |
-| In Progress | incomplete; start ≤ now ≤ end | end date, start date, end time, start time |
-| Not Started | incomplete; now < start | end date, start date, end time, start time |
-| Overdue | incomplete; end < now | end date, start date, end time, start time |
-| Completed | completed | most recently completed first |
-| All | all incomplete reminders (including undated) | dated first by end date, start date, end time, start time; undated last by creation order |
+## Interaction and limits
 
-- In Progress, Not Started, and Overdue never overlap. Today and All are separate views across incomplete reminders.
-- Active smart lists always compare calendar dates before clock times (`endDay → startDay → endTime → startTime`). On the same day, timed ends come before date-only ends, and date-only starts come before timed starts. Ties sort by title, then creation date.
-- If an external edit moves the deadline before the start, display and classify the reminder using the hour before the deadline when both fields have times. Otherwise use the deadline's calendar day. Reading never writes this adjustment back.
-
-## Scenarios
-
-| ID | Scenario |
-| --- | --- |
-| `S1` | The sidebar shows `Today`, `In Progress`, `Not Started`, `Overdue`, `Completed`, and `All` in order, then lists grouped by account. Each tile displays its glyph, title, and count, including zero. The selected tile has a subtle outer rim. |
-| `S15` | The sidebar is 220 points wide when visible. Its divider cannot be dragged. Toggle Sidebar and `⌥⌘S` hide or show it with the system animation. |
-| `S2` | Selecting a smart list shows its reminders with a large rounded colored title, hairline inset row dividers, date line, and list name. |
-| `S3` | Selecting a list shows its incomplete reminders, a completed count with Clear and Show/Hide, and supports adding reminders. |
-| `S4` | Clicking the completion circle completes or reopens a reminder; a just-completed reminder stays briefly before leaving the view. Undo with `⌘Z`. |
-| `S5` | `⌘N`, the `+` button, or clicking empty space starts a new reminder inline (with optional inline Notes); Return saves it and starts another; Escape cancels. New reminders in Today and In Progress end today, in Not Started end tomorrow, and in All or a list have no date. Overdue and Completed cannot add reminders. |
-| `S6` | The first click selects a reminder immediately, without waiting for a possible double-click. A neutral rounded highlight sits 8 points inside each side of the row. Selection supports `⌘`-click, `⇧`-click, `↑`/`↓`, `⌘A`, `⌫`, and `Return` to edit. Clicking the title or notes starts inline editing and reveals the Notes field. `Tab` moves between title and notes. The ⓘ button appears on hover or selection in the color of the reminder’s own list. The button, a double-click, or `⌘I` opens the info popover for title, notes, URL, start, end, priority, and list. Changes save when editing ends or the popover closes. |
-| `S7` | Setting a start after the end moves the end, and the reverse moves the start, so the span stays valid. |
-| `S8` | A timed end has a notification at that time, as in the system app. Moving the end moves that notification. Other alarms stay. |
-| `S9` | The context menu offers Show Info, Mark as Completed, Move To (lists in the same account), and Delete. Delete and `⌫` remove reminders with undo. |
-| `S10` | Add List opens New List. Double-clicking a writable list or choosing Show List Info opens its name and color editor. Renaming preserves the stored color. List icons, headers, completion circles, and ⓘ buttons share the same adaptive preset color or the original custom color. Deletion requires confirmation. |
-| `S11` | `⌘F` searches titles and notes of incomplete reminders across lists, grouped by list. |
-| `S12` | Changes made elsewhere appear automatically. Timed entries use the system time zone when entered and display the same instant in each device's zone. Calendar days remain local. Edits in the info panel only save fields changed since opening it. |
-| `S13` | Without Reminders access, the window explains how to allow it. |
-| `S14` | Light and dark appearance, an inactive window, and narrow and wide windows all look native. |
-
-## Known limits
-
-- EventKit does not expose flags, tags, subtasks, sections, images, location alarms editing, or the manual order of a list. The app leaves those untouched. Lists show reminders in creation order.
-- The system app does not show the start time. A reminder's end appears there as its date.
-- A missing time zone means local wall time. Some accounts drop the zone when removing a deadline or its time. The original instant cannot be inferred from those fields alone.
-
-## Acceptance cases
-
-| Case | Priority | Scenario | Method |
-| --- | --- | --- | --- |
-| `A-RULES` | P0 | Status rules, sorting, date text | `Tests/ReminderRulesTests.swift` |
-| `A-EK-CREATE` | P0 | `S5`, `S8` | `--integration-check`: `reminder.create`, `reminder.create.alarm` |
-| `A-EK-PRESERVE` | P0 | `D3`, `S10` | `--integration-check` checks `reminder.edit.preservesFields` and `lists.rename.preservesColor` |
-| `A-EK-ALARM` | P0 | `S8` | `--integration-check`: `reminder.due.movesAlarm`, `reminder.due.allDayDropsAlarm` |
-| `A-EK-COMPLETE` | P0 | `S4` | `--integration-check`: `reminder.complete.undo` |
-| `A-EK-MOVE` | P1 | `S9` | `--integration-check`: `reminder.move.keepsRecord` |
-| `A-EK-DELETE` | P1 | `S9` | `--integration-check`: `reminder.delete.undo` |
-| `A-EK-RULES` | P0 | Status rules on system records | `--integration-check`: `rules.*` |
-| `A-UI-SIDEBAR` | P0 | `S1`, `S10`, `S14`, `S15` | `Tests/SidebarTests.swift`, `--sidebar-probe`, and manual checks of dragging, button placement, and List Info in both appearances |
-| `A-UI-VIEWS` | P0 | `S2`, `S3` | Manual: each smart list and a list with the design fixture |
-| `A-UI-EDIT` | P0 | `S4`–`S7`, `S9`–`S11` | Manual: on fixture lists |
-| `A-SYNC` | P1 | `S12`, `D1` | Manual: change a reminder in system Reminders and on another iCloud device |
-
-Manual cases need a person or desktop automation because they judge visual parity and cross-device behavior. Results for each build go in [`docs/validation/README.md`](validation/README.md).
+- A template status item opens a transient native popover. Round checklist and power buttons open system Reminders and quit the companion, respectively. No Dock icon, window, task editor, completion control or list manager.
+- Day headers use the same bold, rounded subheadline font for the relative time on the left and the date on the right. Dates use the secondary text color. Overdue relative times are red. Today's groups and unknown completion dates keep a single heading.
+- Separate reminders with spacing. Each title occupies one line with a trailing ellipsis for overflow. The full title and creation timestamp are available in the expanded details.
+- Below the title, show two left-aligned caption lines. The first shows the focus period, due time, repeat summary and completion time as applicable. Show a single date for a one-day period. The second shows the list color and name with icons for notes, a URL, a location or alerts.
+- Click the URL in expanded details to open it with the default macOS app.
+- Expanded details show the list name alone for local lists. For other accounts, the account name precedes the list name. EventKit’s public reminder model in the tested SDK does not expose list group folders, sections, flags, tag relationships, images or a subtask hierarchy. Leave those to Reminders.
+- The full-access prompt is required to read reminders. Request it on user action. On denial, remove loaded data and offer System Settings. Distinguish a failed fetch from an empty result.
+- Support English and Simplified Chinese, light and dark appearance, keyboard navigation and reduced motion. See [validation](validation/README.md) for checks and untested cases.

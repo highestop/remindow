@@ -1,1 +1,1 @@
-"NSRemindersFullAccessUsageDescription" = "按开始和结束时间显示与编辑你的提醒事项。所有数据都保存在“提醒事项”中，并通过 iCloud 同步。";
+"NSRemindersFullAccessUsageDescription" = "在菜单栏中按截止日期和重复周期显示提醒事项。此应用只读取数据，不会更改你的提醒事项。";

@@ -1,5 +1,77 @@
 # Validation records
 
+## 2.0.0 (37)
+
+Revision `R13` on macOS 27.2.1, Apple silicon, December 15, 2026. Source digest using the build 32 method was `fadfb79c2812cf59b83a84e8442d4d8f158ed80fbd487be7aafab4c5873c581b`.
+
+| Check | Result |
+| --- | --- |
+| Data | The 37 numbered examples passed ordering and membership tests in both languages. A local comparison matched all 37 entries, including creation times to the minute and normalized recurrence details. The read-only EventKit check and installed filters returned 8, 21, 3, 7 and 4. All 227 rule checks passed. |
+| Rows | English light and Chinese dark previews showed a single title line with a trailing ellipsis for item 04. Expanding revealed its full title, creation time and URL. Item 10 showed its focus dates, deadline time and repeat label above its list. Verified completion times, keyboard shortcuts, Escape and retained selection after reopening. |
+| Delivery | The installed universal app matched the signed build. Bundle files totaled 1,082,110 bytes and the executable 658,096 bytes, down 1,746 and 1,776 bytes from build 36. CPU time held at 0.15 seconds over five idle seconds with no children at either endpoint. Executable SHA-256 was `3729e5af1314426a1225ec3cf7e70fc3fb240186be7881e088882d7606f951e8`. |
+
+These screenshots use synthetic reminders. The two versions use different sample sets.
+
+| Previous sidebar | Menu bar focus periods | Expanded details |
+| --- | --- | --- |
+| ![Version 1 Today list](today-light.jpg) | ![Version 2 focus periods](focus-light.png) | ![Version 2 full title and dates](focus-details-dark.png) |
+
+## 2.0.0 (36)
+
+Revision `R12` on macOS 27.2.1, Apple silicon, December 15, 2026. Source digest using the build 32 method was `be676b68752255b66d0260f4843d83d484fd3b82f983ec37620f400eb886b03d`.
+
+| Check | Result |
+| --- | --- |
+| Headings | The English light and Chinese dark previews kept the 3,652-day offset and the full 2016 date on one line. Both labels used the same rounded bold font. Checked future dates, disclosure, filter shortcuts, Escape and reopening. |
+| Data | All 227 checks passed. The read-only EventKit check matched the installed counts. The all-day example due on December 15, 2016 sorted first in Overdue. |
+| Delivery | The installed universal app matched the signed build. Bundle files totaled 1,083,856 bytes and the executable 659,872 bytes, unchanged from build 35. CPU time held at 0.17 seconds over five idle seconds with no children at either endpoint. Executable SHA-256 was `33e1b2c6f3506934a7d181dc2b8a62f5484526a50b254093b061e130bcde524f`. |
+
+## 2.0.0 (35)
+
+Revision `R11` on macOS 27.2.1, Apple silicon, December 15, 2026. Source digest using the build 32 method was `1538b63b7a10b494de260b83913677c151c61dccf680bee80629387600bf27a6`.
+
+| Check | Result |
+| --- | --- |
+| Day headings | English light and Chinese dark previews showed 3, 16 and 47 days on the left in the original bold rounded style. Dates appeared on the right with the year for January 2027. Yesterday was red in Overdue. Both today headings stayed single. |
+| Interaction and data | Checked all five filters, disclosure, shortcuts, Escape and selection after reopening. All 227 checks passed. The installed counts matched the read-only EventKit check. |
+| Delivery | The installed universal app matched the signed build. Bundle files totaled 1,083,856 bytes and the executable 659,872 bytes, unchanged from build 34. CPU time held at 0.16 seconds over five idle seconds with no children at either endpoint. Executable SHA-256 was `48a88d0948f22174bd2996c8c0ecd52c80a808222460034f6996ed177e207c1a`. |
+
+## 2.0.0 (34)
+
+Revision `R10` on macOS 27.2.1, Apple silicon, December 15, 2026. Source digest using the build 32 method was `7f84899c1fc1abd434e242573585bb3f2d252b8fb96ad659e24ac591c250df92`.
+
+| Check | Result |
+| --- | --- |
+| Layout | Checked English light and Chinese dark previews. Daily, weekly and two-month repeat labels matched the list caption. Creation times stayed on the right. Expanding a truncated list showed its full name. |
+| Interaction | The sample URL opened the default browser, Safari. Checked filter shortcuts, Escape and selection retention after reopening. |
+| Data | All 227 checks passed. The read-only EventKit check passed and the installed app showed matching counts for all five filters. |
+| Delivery | The signed universal app matched the installed files. Bundle files totaled 1,083,856 bytes and the executable 659,872 bytes, each up 1,008 bytes from build 33. CPU time held at 0.15 seconds over five idle seconds with no children at either endpoint. Executable SHA-256 was `9bd1f0c63f99a88625a568ea974feb9759a8304826f5675720ddcb93cd26f336`. |
+
+## 2.0.0 (33)
+
+Revision `R9` on macOS 27.2.1, Apple silicon, December 15, 2026. Source digest using the build 32 method was `a83bbd2bc37b0c858940bb6ef67f4b3b08173f280f0cb603568ff53b2931fe1c`.
+
+| Check | Result |
+| --- | --- |
+| Filters and rows | All 227 assertions passed. Verified Today first, In Progress initially selected, ⌘1 and ⌘2, Escape, caption-sized long list names, spacing without row dividers, the Focus period label and both circular header buttons in the English light Preview. |
+| Data | The read-only EventKit check passed. Local records retained their list names and omitted the account prefix. |
+| Appearance and launch | Checked the Chinese dark layout offscreen with in-memory sample reminders. The workspace resolved the button target to Reminders.app. The session locked before a live handoff or dark popover could be verified. |
+| Delivery | Installed and launched the signed universal app as an accessory. Installed files matched the build. Bundle files totaled 1,082,848 bytes and the executable 658,864 bytes. CPU time stayed at 0.13 seconds over five idle seconds with no children at either endpoint. Executable SHA-256 was `e37000f9257d49b259c22e320e2db36a100f1d1c3a49005116fa013c61cc0ae7`. |
+
+## 2.0.0 (32)
+
+Revision `R8` on macOS 27.2.1, Apple silicon, Swift 6.4.2, SDK 27.2. Built on December 15, 2026 from `7ee6bc4` plus the menu bar changes. The SHA-256 of the concatenated files under `App/`, `Resources/` and `scripts/build.sh`, sorted by relative path, was `9aeb73d764f5fbb6447a5a8adf71641e0000f481a0316c8b519870cd53666880`.
+
+| Check | Result |
+| --- | --- |
+| Focus | All 226 assertions passed across Shanghai and Los Angeles. Cases include creation-day fallback, priority of repeats, short months, leap years, weekly patterns, daylight saving, crossing midnight in another zone, missing dates and completion ordering. |
+| Read-only access | With the existing grant, the aggregate EventKit check passed and the installed app's five counts matched. No reminders, lists or alarms were changed. No personal records were used for screenshots. The release contains the fetch and creation-date selectors and no reminder or calendar mutation selectors. |
+| Menu bar | Fixed an initial offscreen position by supplying the final hosting size before presentation. Checked repeated open/close, outside dismissal, session retention, all five filters, scrolling to details, shortcut switching with keyboard focus and Escape. Verified monthly and one-off December windows and visible creation timestamps. |
+| Interface | Inspected light and dark demo panels, English and Simplified Chinese, permission and denial examples, and an empty Today view in the installed app. Both languages have the same 72 string keys. |
+| Release | Both slices (`arm64`, `x86_64`) report minimum 26.0 and SDK 27.2. Strict signature checks passed. The installed app matched the build and ran from `~/Applications`. The executable SHA-256 is `44cdf53b6fb3abd9ea4ef392b6f076782605e24b70a23952125be414715dcde7`. |
+| Size and idle | Bundle files totaled 1,082,857 bytes, down from 1,905,203. The universal executable was 658,816 bytes, down from 1,482,768. With the panel closed, process CPU time stayed at 0.18 seconds over five seconds, with no child processes at either endpoint. |
+| Limits | Did not run on Intel hardware or macOS 26, change a live reminder, test two-device iCloud propagation or revoke an existing grant. Simulated time and recurrence cases used in-memory data. |
+
 ## 1.0.0 (31)
 
 Revision `R7` on macOS 27.2.1, based on `bdc6a5e` with the build 30 changes.

@@ -7,8 +7,8 @@ if [[ $# -gt 1 || ( "$configuration" != "Debug" && "$configuration" != "Release"
     exit 2
 fi
 
-marketing_version="1.0.0"
-build_number="31"
+marketing_version="2.0.0"
+build_number="37"
 minimum_macos="26.0"
 
 project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -30,7 +30,7 @@ else
     product_name="Apple Event Reminder"
     bundle_id="com.highestop.apple-event-reminder"
     architectures=(arm64 x86_64)
-    optimization=(-O -whole-module-optimization)
+    optimization=(-Osize -whole-module-optimization)
 fi
 
 app_path="$output_dir/$product_name.app"

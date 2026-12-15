@@ -1,321 +1,160 @@
-import AppKit
 import SwiftUI
 
-/// One reminder row matching system Reminders:
-/// - SF Pro Rounded typography (`13 pt` title, `12 pt` notes & metadata)
-/// - Subtle neutral selection highlight (`RemindersUICore` `focusedRowSelectionColor`)
-/// - Hairline inset bottom divider
-/// - Lightweight `Text` when idle (zero TextKit relayout during sidebar resize animations),
-///   swapping to inline Title + Notes `TextField`s only while this row is actively edited.
 struct ReminderRow: View {
-    let item: ReminderItem
-    let showsList: Bool
-    /// In the Today list, dates show only their times.
-    var omitsToday = false
+    let entry: FocusEntry
+    let expanded: Bool
+    let toggle: () -> Void
+    @ViewState private var hovered = false
 
-    @EnvironmentObject private var store: ReminderStore
-    @EnvironmentObject private var model: WindowModel
-
-    @ViewState private var title: String
-    @ViewState private var notes: String
-    @ViewState private var isHovering = false
-    @FocusState private var focusedField: InlineEditField?
-
-    init(item: ReminderItem, showsList: Bool, omitsToday: Bool = false) {
-        self.item = item
-        self.showsList = showsList
-        self.omitsToday = omitsToday
-        _title = ViewState(initialValue: item.title)
-        _notes = ViewState(initialValue: item.notes ?? "")
+    private var item: ReminderItem { entry.item }
+    private var title: String { item.title.isEmpty ? String(localized: "Untitled") : item.title }
+    private var listColor: Color {
+        guard let rgb = item.color else { return .accentColor }
+        return Color(red: rgb.red, green: rgb.green, blue: rgb.blue)
     }
 
-    private var isSelected: Bool {
-        model.selectedReminderIDs.contains(item.id)
-    }
-
-    private var isEditing: Bool {
-        model.editingReminderID == item.id
+    private var focusPeriod: String? {
+        guard let start = entry.startDay, let end = entry.dueDay else { return nil }
+        if start == end { return end.formatted(date: .abbreviated, time: .omitted) }
+        return Date.IntervalFormatStyle(date: .abbreviated, time: .omitted).format(start..<end)
     }
 
     var body: some View {
-        let list = store.list(item.listID)
-        let listColor = list?.swiftUIColor ?? Color(nsColor: RemindersPalette.blue)
-        let priority = ReminderPriority(storedValue: item.priority)
-        let isWritable = list?.isWritable ?? false
-
         VStack(spacing: 0) {
-            HStack(alignment: .top, spacing: ReminderListView.rowSpacing) {
-                CompletionButton(isCompleted: item.isCompleted, color: listColor, isEnabled: isWritable) {
-                    store.setCompleted(!item.isCompleted, ids: [item.id], undoManager: model.undoManager)
-                }
-                .padding(.top, 1)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        if priority != .none {
-                            Text(priority.marks)
-                                .font(.system(size: 13, weight: .semibold, design: .rounded))
-                                .foregroundStyle(item.isCompleted ? Color.secondary : listColor)
+            Button(action: toggle) {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            if !item.priorityMarks.isEmpty {
+                                Text(item.priorityMarks)
+                                    .foregroundStyle(item.priority <= 4 ? Color.red : .secondary)
+                                    .accessibilityLabel(priority)
+                            }
+                            Text(title)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
                         }
-                        titleView(isWritable: isWritable)
-                    }
-
-                    notesView(isWritable: isWritable)
-
-                    if let url = item.url {
-                        Link(url.host() ?? url.absoluteString, destination: url)
-                            .font(.system(size: 12, weight: .regular, design: .rounded))
-                            .lineLimit(1)
-                    }
-
-                    detailLine(list: list)
-                }
-
-                Spacer(minLength: 4)
-
-                // The popover hangs off the ⓘ button, as in the system app.
-                infoButton(color: listColor)
-                    .opacity(showsInfoButton ? 1 : 0)
-                    .popover(isPresented: infoBinding, arrowEdge: .trailing) {
-                        ReminderInfoView(item: item)
-                            .environmentObject(store)
-                            .environmentObject(model)
-                    }
-            }
-            .padding(.horizontal, ReminderListView.rowInset)
-            .padding(.vertical, 8)
-            .background(rowBackground)
-            .contentShape(Rectangle())
-            .gesture(rowTap)
-
-            ReminderListView.rowDivider
-                .opacity(isSelected || isEditing ? 0 : 1)
-        }
-        .onHover { isHovering = $0 }
-        .onChange(of: isEditing) {
-            if isEditing {
-                title = item.title
-                notes = item.notes ?? ""
-                let target = model.editingField
-                DispatchQueue.main.async { focusedField = target }
-            } else {
-                commitInlineEdits()
-                focusedField = nil
-            }
-        }
-        .onChange(of: model.editingField) {
-            if isEditing {
-                let target = model.editingField
-                DispatchQueue.main.async { focusedField = target }
-            }
-        }
-        .onChange(of: focusedField) {
-            if focusedField == nil && isEditing {
-                DispatchQueue.main.async {
-                    if focusedField == nil && isEditing {
-                        commitInlineEdits()
-                        model.endEditing()
-                    }
-                }
-            }
-        }
-        .onChange(of: item.title) {
-            if !isEditing { title = item.title }
-        }
-        .onChange(of: item.notes) {
-            if !isEditing { notes = item.notes ?? "" }
-        }
-    }
-
-    // MARK: Parts
-
-    @ViewBuilder
-    private var rowBackground: some View {
-        if isSelected || isEditing {
-            let fill = model.isWindowKey ? RemindersPalette.focusedRowSelection : RemindersPalette.unfocusedRowSelection
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(Color(nsColor: fill))
-                .padding(.horizontal, 8)
-        }
-    }
-
-    @ViewBuilder
-    private func titleView(isWritable: Bool) -> some View {
-        if isEditing && isWritable {
-            TextField("", text: $title, axis: .vertical)
-                .font(.system(size: 13, weight: .regular, design: .rounded))
-                .textFieldStyle(.plain)
-                .foregroundStyle(item.isCompleted ? .secondary : .primary)
-                .focused($focusedField, equals: .title)
-                .onSubmit {
-                    commitInlineEdits()
-                    focusedField = nil
-                    model.endEditing()
-                }
-                .onExitCommand {
-                    cancelInlineEdits()
-                }
-        } else {
-            Text(item.title)
-                .font(.system(size: 13, weight: .regular, design: .rounded))
-                .foregroundStyle(item.isCompleted ? .secondary : .primary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    handleRowTap(editing: isWritable ? .title : nil)
-                }
-        }
-    }
-
-    @ViewBuilder
-    private func notesView(isWritable: Bool) -> some View {
-        if isEditing && isWritable {
-            TextField("", text: $notes, prompt: Text("Notes"), axis: .vertical)
-                .font(.system(size: 12, weight: .regular, design: .rounded))
-                .foregroundStyle(.secondary)
-                .textFieldStyle(.plain)
-                .focused($focusedField, equals: .notes)
-                .onExitCommand {
-                    cancelInlineEdits()
-                }
-        } else if let trimmed = item.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty {
-            Text(trimmed)
-                .font(.system(size: 12, weight: .regular, design: .rounded))
-                .foregroundStyle(.secondary)
-                .lineLimit(3)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    handleRowTap(editing: isWritable ? .notes : nil)
-                }
-        }
-    }
-
-    @ViewBuilder
-    private func detailLine(list: ReminderList?) -> some View {
-        let dateText = ReminderDateText(calendar: store.calendar, omitToday: omitsToday).describe(item.schedule, now: store.now)
-        let isOverdue = !item.isCompleted && store.phase(of: item) == .overdue
-        let dateColor = isOverdue ? Color(nsColor: RemindersPalette.red) : Color.secondary
-        // Same order as the system app: list name, date, then repeat.
-        if dateText != nil || item.isRecurring || (showsList && list != nil) {
-            HStack(spacing: 6) {
-                if showsList, let list {
-                    Text(list.title)
+                        .font(.system(.body, design: .rounded).weight(.semibold))
+                        VStack(alignment: .leading, spacing: 3) {
+                            schedule
+                            metadata
+                        }
+                        .font(.caption)
                         .foregroundStyle(.secondary)
-                }
-                if let dateText {
-                    Text(dateText)
-                        .foregroundStyle(dateColor)
-                }
-                if item.isRecurring {
-                    HStack(spacing: 3) {
-                        Image(systemName: "repeat")
-                            .imageScale(.small)
-                        if let label = item.repeatLabel {
-                            Text(label)
-                        }
+                        .lineLimit(1)
                     }
-                    .foregroundStyle(dateColor)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel(item.repeatLabel ?? String(localized: "Repeats"))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(expanded ? 90 : 0))
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(expanded ? Text("Expanded") : Text("Collapsed"))
+            .accessibilityHint("Show or hide reminder details")
+            .onHover { hovered = $0 }
+
+            if expanded { details }
+        }
+        .background(.primary.opacity(expanded ? 0.06 : (hovered ? 0.045 : 0)), in: .rect(cornerRadius: 12))
+    }
+
+    private var schedule: some View {
+        HStack(spacing: 5) {
+            if let focusPeriod {
+                Text(focusPeriod).truncationMode(.middle)
+                if entry.timed, let due = entry.due {
+                    Text(due, format: .dateTime.hour().minute()).monospacedDigit()
                 }
             }
-            .font(.system(size: 12, weight: .regular, design: .rounded))
-            .lineLimit(1)
+            if let rule = item.rules.first {
+                Image(systemName: "repeat").accessibilityLabel("Repeat")
+                Text(rule.summary)
+            }
+            if let completed = item.completionDate {
+                Image(systemName: "checkmark.circle").accessibilityLabel("Completed")
+                Text(completed.formatted(date: entry.due == nil ? .abbreviated : .omitted, time: .shortened))
+                    .monospacedDigit()
+            } else if entry.due == nil {
+                Text("Unknown completion date")
+            }
+        }
+        .minimumScaleFactor(0.9)
+    }
+
+    private var metadata: some View {
+        HStack(spacing: 5) {
+            Circle().fill(listColor).frame(width: 8, height: 8)
+                .overlay(Circle().stroke(.primary.opacity(0.1), lineWidth: 0.5))
+            Text(item.list).truncationMode(.middle)
+            if !(item.notes ?? "").isEmpty { Image(systemName: "note.text").accessibilityLabel("Notes") }
+            if item.url != nil { Image(systemName: "link").accessibilityLabel("URL") }
+            if item.location != nil { Image(systemName: "mappin").accessibilityLabel("Location") }
+            if !item.alarms.isEmpty { Image(systemName: "bell").accessibilityLabel("Alert") }
         }
     }
 
-    private func infoButton(color: Color) -> some View {
-        Button {
-            model.endEditing()
-            model.selectRow(item.id, command: false, shift: false)
-            model.infoReminderID = item.id
-        } label: {
-            Image(systemName: "info.circle")
-                .font(.system(size: 17))
-                .foregroundStyle(color)
-                .frame(width: 17, height: 17)
-                .padding(.top, 1)
+    private var priority: String {
+        switch item.priorityMarks {
+        case "!!!": String(localized: "High")
+        case "!!": String(localized: "Medium")
+        case "!": String(localized: "Low")
+        default: String(localized: "None")
         }
-        .buttonStyle(.plain)
-        .help("Show Info")
-        .accessibilityLabel("Show Info")
     }
 
-    private var showsInfoButton: Bool {
-        isHovering || isEditing || isSelected || model.infoReminderID == item.id
-    }
-
-    private var infoBinding: Binding<Bool> {
-        Binding(
-            get: { model.infoReminderID == item.id },
-            set: { isPresented in
-                if !isPresented && model.infoReminderID == item.id {
-                    model.infoReminderID = nil
+    private var details: some View {
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 7) {
+            field("Title", title)
+            field("Focus period", focusPeriod)
+            if let due = entry.due {
+                field("Due", due.formatted(date: .abbreviated, time: entry.timed ? .shortened : .omitted))
+                if entry.timed, let zone = item.due?.timeZone, zone != TimeZone.current {
+                    field("Original time zone", zone.identifier)
                 }
             }
-        )
+            if let created = item.creationDate {
+                field("Created", created.formatted(date: .abbreviated, time: .shortened))
+            }
+            if let completed = item.completionDate {
+                field("Completed", completed.formatted(date: .abbreviated, time: .shortened))
+            }
+            field("List", [item.account, item.list].filter { !$0.isEmpty }.joined(separator: " › "))
+            if !item.priorityMarks.isEmpty { field("Priority", priority) }
+            field("Repeat", item.rules.map(\.detail).joined(separator: "\n"))
+            field("Alert", item.alarms.joined(separator: "\n"))
+            field("Location", item.location)
+            field("Notes", item.notes)
+            if let url = item.url, !url.absoluteString.isEmpty {
+                GridRow {
+                    Text("URL").foregroundStyle(.secondary).fixedSize()
+                    Link(destination: url) {
+                        Text(verbatim: url.absoluteString)
+                            .multilineTextAlignment(.leading)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .font(.callout)
+        .textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 14)
     }
 
-    // MARK: Interaction & Editing
-
-    // Select on the first click without waiting for the double-click interval.
-    private var rowTap: some Gesture {
-        let select = TapGesture().onEnded { handleRowTap() }
-        let info = TapGesture(count: 2).onEnded {
-            guard !isEditing, isSelected, selectionModifiers.isEmpty else { return }
-            model.showInfoForSelection()
+    @ViewBuilder
+    private func field(_ name: LocalizedStringKey, _ text: String?) -> some View {
+        if let text, !text.isEmpty {
+            GridRow {
+                Text(name).foregroundStyle(.secondary).fixedSize()
+                Text(text).fixedSize(horizontal: false, vertical: true)
+            }
         }
-        return select.simultaneously(with: info)
-    }
-
-    private var selectionModifiers: NSEvent.ModifierFlags {
-        let flags = NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags
-        return flags.intersection([.command, .shift])
-    }
-
-    private func handleRowTap(editing field: InlineEditField? = nil) {
-        let flags = selectionModifiers
-        if let field, flags.isEmpty {
-            model.beginEditing(item.id, field: field)
-            return
-        }
-        model.window?.makeFirstResponder(nil)
-        model.selectRow(item.id, command: flags.contains(.command), shift: flags.contains(.shift))
-    }
-
-    /// Saves changed title and/or notes in a single EventKit write. An emptied title reverts cleanly.
-    private func commitInlineEdits() {
-        var changes = ReminderChanges()
-        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmedTitle.isEmpty {
-            title = item.title
-        } else if trimmedTitle != item.title {
-            title = trimmedTitle
-            changes.title = trimmedTitle
-        }
-
-        let normalizedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : notes
-        if normalizedNotes != item.notes {
-            changes.notes = .some(normalizedNotes)
-        }
-
-        guard !changes.isEmpty else { return }
-        let actionName: String
-        if changes.title != nil && changes.notes == nil {
-            actionName = String(localized: "Edit Title")
-        } else if changes.title == nil && changes.notes != nil {
-            actionName = String(localized: "Edit Notes")
-        } else {
-            actionName = String(localized: "Edit Reminder")
-        }
-        store.apply(changes, to: item.id, undoManager: model.undoManager, actionName: actionName)
-    }
-
-    private func cancelInlineEdits() {
-        title = item.title
-        notes = item.notes ?? ""
-        focusedField = nil
-        model.endEditing()
     }
 }
