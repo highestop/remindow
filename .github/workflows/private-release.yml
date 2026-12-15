@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Published App tag on main (v<version>-build.<number>)
+        description: Exact App tag on main (v<version>-build.<number>)
         required: true
         type: string
 
@@ -23,9 +23,9 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Verify the App release and deliver the private archive
+      - name: Verify the App tag and publish to the private site
         env:
           GH_TOKEN: ${{ github.token }}
           SITE_RELEASE_TOKEN: ${{ secrets.SITE_RELEASE_TOKEN }}
           RELEASE_TAG: ${{ inputs.tag }}
-        run: ./scripts/release.py deliver
+        run: ./scripts/release.py publish

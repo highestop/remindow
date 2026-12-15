@@ -59,9 +59,9 @@ def private(repo):
     return api(repo, "/commits/" + info["default_branch"])["sha"]
 
 
-def releases(repo, tag):
+def site_release(tag):
     # Include drafts. A failed API call must never be treated as an absent release.
-    items = api(repo, "/releases?per_page=100")
+    items = api(SITE, "/releases?per_page=100")
     for item in items:
         if item["tag_name"] == tag:
             return item
@@ -83,24 +83,15 @@ def check_tag(repo, tag, commit, *, create_site_tag=False):
             f"{repo} tag {tag} does not point to the expected commit.")
 
 
-def prepare_release(mode, tag, sha, title):
+def prepare_release(tag, sha):
     if os.getenv("GITHUB_ACTIONS") == "true":
-        require(mode == "deliver" and os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch"
+        require(os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch"
                 and os.getenv("GITHUB_REF") == "refs/heads/main" and os.getenv("RELEASE_TAG") == tag,
                 f"Run manual delivery from main and enter the exact tag {tag}.")
         require(SITE_TOKEN, "Set SITE_RELEASE_TOKEN before running hosted delivery.")
     require(private(APP) == sha, "Check out the latest app main commit before releasing.")
     check_tag(APP, tag, sha)
-    site_head = private(SITE)
-    release = releases(APP, tag)
-    if not release and mode == "publish":
-        release = api(APP, "/releases", tag_name=tag, target_commitish=sha, name=title,
-                      body="Private test build for macOS. Locally signed and not notarized.",
-                      make_latest="true")
-    require(release and not release["draft"] and not release["prerelease"],
-            "Expected a published, stable App release for this build.")
-    print("Source", release["html_url"], flush=True)
-    return site_head
+    return private(SITE)
 
 
 def version(source):
@@ -161,10 +152,10 @@ def check_assets(release, bundle, folder):
     compare_zip(folder / ZIP, bundle)
 
 
-def deliver(tag, site_head, title, bundle, archive, work):
+def deliver(tag, sha, site_head, title, bundle, archive, work):
     work.mkdir()
-    require(private(SITE) == site_head, "The site changed during the build. Retry.")
-    release = releases(SITE, tag)
+    require(prepare_release(tag, sha) == site_head, "The site changed during the build. Retry.")
+    release = site_release(tag)
     if not release:
         check_tag(SITE, tag, site_head, create_site_tag=True)
         release = api(SITE, "/releases", tag_name=tag, target_commitish=site_head, draft=True,
@@ -181,7 +172,8 @@ def deliver(tag, site_head, title, bundle, archive, work):
             run("gh", "release", "upload", tag, archive, archive.with_name(SUMS),
                 "-R", SITE, env=credentials(SITE))
         check_assets(api(SITE, remote), bundle, work)
-        require(private(SITE) == site_head, "The site changed. Check the draft before proceeding.")
+        require(prepare_release(tag, sha) == site_head, "The site changed. Check the draft before proceeding.")
+        check_tag(SITE, tag, site_head)
         release = api(SITE, remote, method="PATCH", draft=False, make_latest="true")
     latest = api(SITE, "/releases/latest")
     require(latest["id"] == release["id"], "The site's latest release does not match this build.")
@@ -191,11 +183,11 @@ def deliver(tag, site_head, title, bundle, archive, work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["check", "publish", "deliver"], nargs="?", default="check")
+    parser.add_argument("mode", choices=["check", "publish"], nargs="?", default="check")
     args = parser.parse_args()
     os.chdir(ROOT)
     sha = run("git", "rev-parse", "HEAD", capture=True)
-    if args.mode != "check":
+    if args.mode == "publish":
         require(not run("git", "status", "--porcelain", capture=True), "Start with a clean checkout.")
     with tempfile.TemporaryDirectory(prefix="aer-release-") as tmp:
         work = Path(tmp)
@@ -208,8 +200,8 @@ def main():
         tag = f"v{v}-build.{build}"
         title = f"Apple Event Reminder {v} ({build})"
         print(f"{title} · {tag} · {sha}", flush=True)
-        if args.mode != "check":
-            site_head = prepare_release(args.mode, tag, sha, title)
+        if args.mode == "publish":
+            site_head = prepare_release(tag, sha)
         env = {**os.environ, "AER_BUILD_DIR": str(work / "build")}
         env.pop("GH_TOKEN", None)
         env.pop("GITHUB_TOKEN", None)
@@ -222,9 +214,8 @@ def main():
         run("ditto", "-c", "-k", "--keepParent", "--norsrc", bundle, archive)
         compare_zip(archive, bundle)
         (work / SUMS).write_bytes(checksum(archive.read_bytes()))
-        if args.mode != "check":
-            check_tag(APP, tag, sha)
-            deliver(tag, site_head, title, bundle, archive, work / "download")
+        if args.mode == "publish":
+            deliver(tag, sha, site_head, title, bundle, archive, work / "download")
         else:
             print("Verified locally. No upload.")
 
