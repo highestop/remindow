@@ -18,6 +18,11 @@ Apple Event Reminder is a read-only macOS menu bar companion for Apple Reminders
 | `App/Debug/`, `Tests/` | In-memory examples, read-only diagnostics and automated tests |
 | `scripts/build.sh`, `App/Info.plist` | Version, deployment target, packaging and signing |
 
+## Website maintenance
+
+- Maintain [the website and product guide](Site/) here, alongside visible App changes. Reuse the demo images in `docs/images/` and the icon and license in `Resources/icon-source/`. Keep reviews and working material private.
+- Follow [the manual checklist](docs/releases.md) even for site-only changes. Mirror only the final seven files. Skip unchanged snapshots. Keep private references, App history and release artifacts out of the Site Git tree.
+
 ## Verify the change
 
 - Documentation — check links and examples. Match screenshot language to the document and capture only synthetic data.
@@ -42,5 +47,5 @@ open "$preview" --args --demo --dark -AppleLanguages '(en)' -AppleLocale en_US
 ## Release and installation
 
 - Preview uses `com.highestop.apple-event-reminder.preview`. Release uses `com.highestop.apple-event-reminder`.
-- For a new build, increment `build_number` in `scripts/build.sh`. Run `./scripts/release.py check` locally. Push the matching App tag on the approved main commit. Follow the [private release guide](docs/releases.md) to publish manually from a Mac or GitHub Actions. Only the site gets a Release. Keep Pages disabled.
+- For every release, follow [the manual checklist](docs/releases.md). Bump the build number, tag approved App main, package locally, review, mirror the website if changed, then publish the same ZIP and checksum to Site. Only Site gets a Release. Keep both repositories private and Pages disabled during testing.
 - When installation is requested, quit the matching instance before replacing `~/Applications/Apple Event Reminder.app`. Launch the installed copy and verify the version and main behavior.

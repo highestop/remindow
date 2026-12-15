@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="See what needs attention before it’s due. Apple Event Reminder is a read-only menu bar companion for Apple Reminders on macOS 26 and later.">
+  <title>Apple Event Reminder for Mac</title>
+  <link rel="icon" href="../Resources/icon-source/AppIcon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="../Resources/icon-source/AppIcon.svg" width="50" height="50" alt="">
+      Apple Event Reminder
+    </div>
+    <nav aria-label="Main">
+      <a href="#guide">How it works</a>
+      <a href="https://github.com/highestop/apple-event-reminder-site/releases/latest">Release notes
+        <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3.5 12.5 12 4M4 4h8v8"/></svg>
+      </a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <div class="intro">
+        <h1 id="title">Due later.<br><span>Start today.</span></h1>
+        <p class="lead">See today’s deadlines and what’s worth starting early. A read-only companion for Apple Reminders, right in your Mac’s menu bar.</p>
+        <a class="download" aria-describedby="platform access" href="https://github.com/highestop/apple-event-reminder-site/releases/latest/download/Apple-Event-Reminder.zip">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+          Download for Mac
+        </a>
+        <p id="platform">macOS 26 or later · Apple silicon and Intel</p>
+        <div class="notice" id="access">
+          <svg aria-hidden="true" viewBox="0 0 20 20"><rect x="4" y="8.5" width="12" height="9" rx="2.5"/><path d="M6.5 8.5V6a3.5 3.5 0 1 1 7 0v2.5"/></svg>
+          <p><strong>Private test build</strong> · Sign in to GitHub with an account that has access to this release. This build uses a local ad hoc signature and hasn’t been notarized by Apple. macOS may block it from opening.</p>
+        </div>
+      </div>
+
+      <fieldset class="preview">
+        <legend class="visually-hidden">Choose a screenshot with sample reminders</legend>
+        <input class="visually-hidden" type="radio" name="preview" id="list" checked>
+        <label for="list">In Progress</label>
+        <input class="visually-hidden" type="radio" name="preview" id="details">
+        <label for="details">Details</label>
+        <div class="screen">
+          <img class="list" src="../docs/images/in-progress.png" width="888" height="1052" alt="Sample In Progress view on December 15 with expenses, holiday dinner and annual goals all due in 16 days.">
+          <img class="details" src="../docs/images/reminder-details.png" width="888" height="1052" alt="Sample expense reminder showing a December 1–31 focus period, monthly repeat, notes and a link.">
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">How it works</h2>
+      <div class="questions">
+        <details>
+          <summary>What’s in the menu bar?</summary>
+          <p>Click the checkmark to open In Progress. Today’s tasks appear alongside upcoming reminders whose focus periods have started. Switch between Today, In Progress, Overdue, Not Started and Completed with <kbd>⌘1</kbd> through <kbd>⌘5</kbd>.</p>
+        </details>
+        <details>
+          <summary>When does a reminder come into focus?</summary>
+          <p>A one-time reminder usually comes into focus on the day you create it. A repeating reminder starts the day after its previous deadline. Both stay in focus through the due date.</p>
+          <p>For example, a monthly expense report due December 31 appears in In Progress on December 1. Open it to check your notes and links while you gather receipts.</p>
+        </details>
+        <details>
+          <summary>Why does macOS ask for full access?</summary>
+          <p>macOS requires full Reminders access to read your tasks. Apple Event Reminder only reads them. It keeps no separate task database and creates no alerts. Use Apple Reminders to edit or complete a task.</p>
+          <p>You can change access in System Settings → Privacy &amp; Security → Reminders.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

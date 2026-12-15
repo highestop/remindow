@@ -61,6 +61,25 @@ class ReleaseTests(unittest.TestCase):
             r.check_tag(r.SITE, "v1", "site-head", create_site_tag=True)
             api.assert_called_with(r.SITE, "/git/refs", ref="refs/tags/v1", sha="site-head")
 
+    def test_new_draft_uploads_only_the_prepared_files_to_site(self):
+        draft = dict(id=10, draft=True, prerelease=False, tag_name="tag", target_commitish="main",
+                     name="title", assets=[])
+        published = dict(draft, draft=False, html_url="site")
+        with tempfile.TemporaryDirectory() as folder, patch.object(r, "prepare_release", return_value="head"), \
+                patch.object(r, "check_site") as mirror, patch.object(r, "site_release", return_value=None), \
+                patch.object(r, "check_tag") as tags, patch.object(r, "run") as upload, \
+                patch.object(r, "check_assets") as verify, patch("builtins.print"), \
+                patch.object(r, "api", side_effect=[draft, draft, published, published]) as api:
+            archive = Path(folder) / r.ZIP
+            verify.side_effect = lambda _, __, dest: (dest / r.SUMS).write_text("verified")
+            r.deliver("tag", "app", "head", "title", {}, archive, Path(folder) / "work")
+            mirror.assert_called_once_with({}, "head")
+            self.assertEqual(tags.call_args_list[0], call(r.SITE, "tag", "head", create_site_tag=True))
+            self.assertTrue(all(c.args[0] == r.SITE for c in api.call_args_list))
+            self.assertEqual(upload.call_args.args,
+                             ("gh", "release", "upload", "tag", archive, archive.with_name(r.SUMS), "-R", r.SITE))
+            self.assertEqual(verify.call_count, 2)
+
     def test_hosted_delivery_requires_the_exact_tag_and_site_token(self):
         env = {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "workflow_dispatch",
                "GITHUB_REF": "refs/heads/main", "RELEASE_TAG": "v1"}
@@ -77,6 +96,83 @@ class ReleaseTests(unittest.TestCase):
                 repo.assert_not_called()
                 self.assertEqual(r.prepare_release("v1", "approved"), "site-head")
                 check.assert_called_once_with(r.APP, "v1", "approved")
+
+    def test_site_exports_only_product_files_and_rewrites_shared_paths(self):
+        expected = {"README.md", "index.html", "style.css", "assets/app-icon.svg",
+                    "assets/icon-license.txt", "assets/in-progress.png", "assets/reminder-details.png"}
+        files = r.site_files(r.ROOT)
+        self.assertEqual(set(files), expected)
+        for name in ("README.md", "index.html"):
+            text = files[name].decode()
+            for path in ("assets/app-icon.svg", "assets/in-progress.png", "assets/reminder-details.png",
+                         f"https://github.com/{r.SITE}/releases/latest/download/{r.ZIP}"):
+                self.assertIn(path, text)
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "site"
+            r.export_site(files, out)
+            self.assertEqual({str(p.relative_to(out)) for p in out.rglob("*") if p.is_file()}, expected)
+
+    def test_site_rejects_private_links_and_linked_inputs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in [*r.ASSETS, *("Site/" + page for page in r.PAGES)]:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("product")
+            page = root / "Site/index.html"
+            for invalid in ("../App/file.swift", f"https://github.com/{r.APP}/pull/1"):
+                page.write_text(invalid)
+                with self.assertRaisesRegex(SystemExit, "private paths"):
+                    r.site_files(root)
+            page.write_text("product")
+            svg = root / "Resources/icon-source/AppIcon.svg"
+            svg.write_text(r.APP)
+            with self.assertRaisesRegex(SystemExit, "private paths"):
+                r.site_files(root)
+            svg.write_text("product")
+            page.unlink()
+            page.symlink_to("style.css")
+            with self.assertRaisesRegex(SystemExit, "linked site input"):
+                r.site_files(root)
+
+    def test_site_must_match_the_commit_before_a_release_is_created(self):
+        blob = dict(path="index.html", mode="100644", sha="e69de29bb2d1d6434b8b29ae775ad8c2e48c5391")
+        with patch.object(r, "api", return_value=dict(tree=[blob], truncated=False)) as api:
+            r.check_site({"index.html": b""}, "site-head")
+            with self.assertRaisesRegex(SystemExit, "Site differs"):
+                r.check_site({"index.html": b"new"}, "site-head")
+            api.assert_called_with(r.SITE, "/git/trees/site-head?recursive=1")
+
+    def test_publish_requires_the_original_commit_and_prepared_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(r, "verify"), patch.object(r, "compare_zip"):
+            root = Path(tmp)
+            folder = root / "package"
+            with self.assertRaisesRegex(SystemExit, "No complete package"):
+                r.approved_archive(folder, "app-sha", "1", "2")
+            app = root / r.BUNDLE
+            app.mkdir()
+            archive = root / r.ZIP
+            archive.write_bytes(b"reviewed")
+            r.save_package(folder, "app-sha", {"index.html": b"page"}, app, archive)
+            result = r.approved_archive(folder, "app-sha", "1", "2")
+            self.assertEqual(result.read_bytes(), b"reviewed")
+            self.assertEqual({p.name for p in result.parent.iterdir()}, {r.ZIP, r.SUMS})
+            with self.assertRaisesRegex(SystemExit, "source or checksum"):
+                r.approved_archive(folder, "other", "1", "2")
+            result.write_bytes(b"different")
+            result.with_name(r.SUMS).write_bytes(r.checksum(result.read_bytes()))
+            with self.assertRaisesRegex(SystemExit, "source or checksum"):
+                r.approved_archive(folder, "app-sha", "1", "2")
+
+    def test_matching_remote_checksum_cannot_substitute_a_different_zip(self):
+        assets = [dict(id=i, name=n, state="uploaded") for i, n in enumerate((r.ZIP, r.SUMS))]
+        def download(*args, stdout, **kwargs):
+            stdout.write(b"remote" if args[-1].endswith("/0") else r.checksum(b"remote"))
+        with tempfile.TemporaryDirectory() as tmp, patch.object(r, "run", side_effect=download):
+            archive = Path(tmp) / "local"
+            archive.write_bytes(b"approved")
+            with self.assertRaisesRegex(SystemExit, "approved ZIP"):
+                r.check_assets({"assets": assets}, archive, Path(tmp))
 
     def test_archive_must_match_signed_files(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -109,8 +205,9 @@ class ReleaseTests(unittest.TestCase):
             r.check_assets({"assets": [{"name": r.ZIP}]}, None, None)
 
     @patch.dict(r.os.environ, {"GITHUB_ACTIONS": "false"})
-    def test_main_advancing_during_build_or_upload_blocks_publication(self):
-        draft = dict(id=10, draft=True, prerelease=False, target_commitish="site-head", name="title", assets=[{}, {}])
+    @patch.object(r, "check_site")
+    def test_main_advancing_during_build_or_upload_blocks_publication(self, check_site):
+        draft = dict(id=10, draft=True, prerelease=False, tag_name="tag", target_commitish="main", name="title", assets=[{}, {}])
         for heads in (["newer"], ["approved", "site-head", "newer"]):
             with self.subTest(heads=heads), tempfile.TemporaryDirectory() as folder, \
                     patch.object(r, "private", side_effect=heads), patch.object(r, "check_tag"), \
@@ -120,9 +217,10 @@ class ReleaseTests(unittest.TestCase):
             self.assertFalse(any(c.kwargs for c in api.call_args_list))
 
     @patch.dict(r.os.environ, {"GITHUB_ACTIONS": "false"})
-    def test_resume_draft_and_recheck_latest_without_replacing_assets(self):
+    @patch.object(r, "check_site")
+    def test_resume_draft_and_recheck_latest_without_replacing_assets(self, check_site):
         published = dict(id=10, prerelease=False, draft=False, html_url="site")
-        draft = dict(published, draft=True, target_commitish="site-head", name="title", assets=[{}, {}])
+        draft = dict(published, draft=True, tag_name="tag", target_commitish="main", name="title", assets=[{}, {}])
         with tempfile.TemporaryDirectory() as folder, patch.object(r, "private", side_effect=["approved", "site-head"] * 3), \
                 patch.object(r, "site_release", side_effect=[draft, published]), patch.object(r, "check_tag"), \
                 patch.object(r, "run") as upload, patch.object(r, "check_assets") as verify, \

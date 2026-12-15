@@ -33,4 +33,4 @@ The [local example tool](Tools/LocalExamples/README.md) is separate from the app
 
 Run `./scripts/build.sh Release` to produce `.build/Release/Apple Event Reminder.app` for Apple silicon and Intel. For an isolated test and packaging pass, run `./scripts/release.py check` with Python 3.9 or later. Both commands stay local.
 
-Follow the [release guide](docs/releases.md) for tagging and private distribution. The [site repository](https://github.com/highestop/apple-event-reminder-site) owns the user guide, website and download assets. Update its examples when visible behavior changes.
+Follow the [release guide](docs/releases.md) for tagging and private distribution. Maintain the [product guide](Site/README.md) and [website](Site/index.html) alongside App changes here. Mirror the approved pages to the [site repository](https://github.com/highestop/apple-event-reminder-site) only when they change. Publish the reviewed ZIP and checksum as Site Release assets.

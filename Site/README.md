@@ -1,0 +1,60 @@
+<p align="center">
+  <img src="../Resources/icon-source/AppIcon.svg" width="88" alt="">
+</p>
+
+<h1 align="center">Apple Event Reminder</h1>
+
+<p align="center">
+  <strong>Due later. Start today.</strong><br>
+  See today’s deadlines and what to start early, right in your Mac’s menu bar.
+</p>
+
+<p align="center">
+  <a href="https://github.com/highestop/apple-event-reminder-site/releases/latest/download/Apple-Event-Reminder.zip"><strong>Download for Mac</strong></a> ·
+  <a href="https://github.com/highestop/apple-event-reminder-site/releases/latest">Release notes and checksums</a><br>
+  macOS 26 or later · Apple silicon and Intel · English and Simplified Chinese
+</p>
+
+> [!NOTE]
+> **Private test build.** Sign in to GitHub with an account that has access to this release. The app uses a local ad hoc signature and hasn’t been notarized by Apple. macOS may prevent it from opening.
+
+## A head start on month-end expenses
+
+Imagine it’s December 15. Your expense report is due in 16 days, and you already have receipts to sort. Open **In Progress** and click **Submit month-end expenses** to see what to include. Click the link in the details to open it in your default browser.
+
+<p align="center">
+  <a href="../docs/images/in-progress.png"><img src="../docs/images/in-progress.png" width="48%" alt="Sample reminders due December 31, grouped under In 16 days in the In Progress view"></a>
+  <a href="../docs/images/reminder-details.png"><img src="../docs/images/reminder-details.png" width="48%" alt="Monthly expense reminder expanded to show the December 1–31 focus period, receipt instructions and a link"></a>
+</p>
+
+The **focus period** tells you when an unfinished reminder appears in **In Progress**. These three sample reminders share a December 31 deadline, but each comes into focus on a different day.
+
+| Reminder | Schedule | Focus period |
+| --- | --- | --- |
+| Prepare for the holiday dinner | Created December 15, no repeat | Dec 15–31 |
+| Submit month-end expenses | Last day of every month | Dec 1–31 |
+| Review annual goals | Every December 31 | Jan 1–Dec 31 |
+
+One-time reminders usually start on the day you create them. Repeating reminders start the day after the previous scheduled deadline. Both stay in focus through the due date.
+
+## Get started
+
+1. Unzip `Apple-Event-Reminder.zip`, move **Apple Event Reminder** to **Applications** and open it.
+2. Click the checkmark between two vertical lines in the menu bar and choose **Allow Access**.
+3. Choose a view or use its shortcut. Click a reminder to see its full title, dates, repeat schedule and notes. Click the title again to collapse it. Press **Esc** to close the panel.
+
+| View | Shortcut | What you’ll see |
+| --- | --- | --- |
+| Today | ⌘1 | Unfinished reminders due today, even if the time has passed |
+| In Progress | ⌘2 | Today’s reminders and upcoming ones already in focus |
+| Overdue | ⌘3 | Unfinished reminders due before today |
+| Not Started | ⌘4 | Reminders whose focus period starts later |
+| Completed | ⌘5 | Finished reminders, most recent first |
+
+In the example above, the 8 reminders in **Today** are included in the 21 in **In Progress**. Unfinished reminders without a due date stay in Apple Reminders.
+
+## Why does macOS ask for full access?
+
+**Apple Event Reminder is read-only.** macOS requires full Reminders access to display your tasks. It keeps no separate task database and creates no alerts. Click the checklist button to edit or complete a task in Apple Reminders.
+
+You can change access in **System Settings → Privacy & Security → Reminders**.
