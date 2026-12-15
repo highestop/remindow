@@ -20,7 +20,7 @@ enum PreviewData {
 
     static var samples: ReminderStore.Phase {
         let cal = Calendar(identifier: .gregorian)
-        let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 12))!
+        let now = PreviewFixtures.referenceDate(in: cal)
         let args = CommandLine.arguments
         let items = args.contains("--empty") ? [] : PreviewFixtures.items(
             chinese: Bundle.main.preferredLocalizations.first == "zh-Hans",

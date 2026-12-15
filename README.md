@@ -47,7 +47,7 @@ Click the checkmark between two vertical lines in the menu bar. The panel opens 
 | Not Started | ⌘4 | Reminders whose focus period starts after today |
 | Completed | ⌘5 | Finished reminders, most recent first |
 
-In the demo, the 8 reminders in **Today** are part of the 21 in **In Progress**. A timed reminder stays in Today until midnight, even after its due time. Unfinished reminders without a deadline stay in Apple Reminders.
+In the screenshots, the 8 reminders in **Today** are part of the 21 in **In Progress**. A timed reminder stays in Today until midnight, even after its due time. Unfinished reminders without a deadline stay in Apple Reminders.
 
 Each row shows the dates and repeat schedule above the list name. Icons mark notes, links, locations and alerts.
 
@@ -57,7 +57,7 @@ Each row shows the dates and repeat schedule above the list name. Icons mark not
 
 ## Try the demo
 
-The screenshots use 37 built-in examples with the date fixed at December 15, 2026. The demo runs in memory without accessing your reminders.
+The demo runs in memory with 37 examples and the date fixed at December 15, 2026. It never reads your reminders. The screenshots use Shanghai time (UTC+8). Example 18 repeats at 18:00 UTC, so its group can change with your time zone.
 
 You’ll need the Xcode Command Line Tools. Quit any running copy of Apple Event Reminder Preview, then run these commands from the repository root.
 

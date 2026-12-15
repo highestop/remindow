@@ -3,16 +3,24 @@ import Foundation
 @main
 struct PreviewFixturesTests {
     static func main() {
+        // Reminder 18 is due at 18:00 UTC. Its local date and order relative to 10 vary by zone.
+        verify(zone: "Asia/Shanghai", next: "10", upcoming: "19 18 15 37 16 17 20")
+        verify(zone: "America/Los_Angeles", next: "18 10", upcoming: "19 15 37 16 17 20")
+        verify(zone: "UTC", next: "10 18", upcoming: "19 15 37 16 17 20")
+        print("PASS — 37 fixtures, 2 languages, 3 time zones, 5 ordered filters and 2 hidden reminders")
+    }
+
+    private static func verify(zone: String, next: String, upcoming: String) {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
-        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 12))!
+        calendar.timeZone = TimeZone(identifier: zone)!
+        let now = PreviewFixtures.referenceDate(in: calendar)
         let ids = (1...37).map { String(format: "%02d", $0) }
         let today = "01 28 29 02 03 04 30 31"
         let expected: [(FocusFilter, String)] = [
             (.today, today),
-            (.inProgress, today + " 10 09 32 08 11 05 06 07 26 33 34 12 35"),
+            (.inProgress, "\(today) \(next) 09 32 08 11 05 06 07 26 33 34 12 35"),
             (.overdue, "27 14 13"),
-            (.upcoming, "19 18 15 37 16 17 20"),
+            (.upcoming, upcoming),
             (.completed, "36 23 22 21")
         ]
 
@@ -23,7 +31,8 @@ struct PreviewFixturesTests {
             let actualIDs = items.map(\.id).sorted()
             check(actualIDs == ids, "\(language) expected 01–37 once each, got \(actualIDs)")
             check(Set(items.map(\.list)).count == 4, "Four sample lists")
-            check(items.allSatisfy { $0.creationDate != nil && $0.account.isEmpty }, "Local creation dates and list names")
+            check(items.allSatisfy { ($0.creationDate ?? .distantFuture) < now && $0.account.isEmpty },
+                  "\(language) \(zone) local samples must exist before the demo starts")
             check(items.filter { !$0.isCompleted }.allSatisfy { $0.alarms.isEmpty }, "No active example alarms")
             let variants = PreviewFixtures.items(chinese: chinese, calendar: calendar, edgeCases: true)
             check(variants.map(\.id) == items.map(\.id), "Metadata variants keep the same sample IDs")
@@ -40,14 +49,13 @@ struct PreviewFixturesTests {
             let board = FocusBoard(items: items, now: now, calendar: calendar)
             for (filter, order) in expected {
                 let actual = board[filter].map(\.id).joined(separator: " ")
-                check(actual == order, "\(language) \(filter) expected \(order), got \(actual)")
+                check(actual == order, "\(language) \(zone) \(filter) expected \(order), got \(actual)")
             }
             let visible = Set(FocusFilter.allCases.flatMap { board[$0].map(\.id) })
             let hidden = items.filter { !visible.contains($0.id) }
             check(hidden.map(\.id).sorted() == ["24", "25"] && hidden.allSatisfy { !$0.isCompleted && $0.due == nil },
                   "\(language) only unfinished, undated items 24 and 25 should be hidden")
         }
-        print("PASS — 37 fixtures, 2 languages, 5 ordered filters and 2 hidden reminders")
     }
 
     private static func check(_ passed: Bool, _ message: String) {

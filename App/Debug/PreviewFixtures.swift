@@ -3,6 +3,11 @@ import Foundation
 
 /// Synthetic examples shared by the demo and the fixture tests. IDs are stable across languages.
 enum PreviewFixtures {
+    static func referenceDate(in calendar: Calendar) -> Date {
+        // Keep the demo clock after the last batch of examples, created at 15:07 local time.
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 16))!
+    }
+
     static func items(chinese zh: Bool, calendar: Calendar = Calendar(identifier: .gregorian),
                       edgeCases: Bool = false) -> [ReminderItem] {
         typealias List = (name: String, color: (red: Double, green: Double, blue: Double))

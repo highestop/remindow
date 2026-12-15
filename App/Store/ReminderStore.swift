@@ -10,19 +10,30 @@ final class ReminderStore: ObservableObject {
     }
 
     @Published private(set) var phase: Phase = .loading
-    private let events = EKEventStore()
+    private let events: EKEventStore?
     private var request: Any?
     private var generation = 0
     private var pending: DispatchWorkItem?
     private var observations: [(NotificationCenter, NSObjectProtocol)] = []
 
+    var displayDate: Date {
+        if case .ready(let board) = phase { return board.today }
+        #if DEBUG
+        if events == nil { return PreviewFixtures.referenceDate(in: Calendar(identifier: .gregorian)) }
+        #endif
+        return Date()
+    }
+
     init() {
         #if DEBUG
         if let preview = PreviewData.phase {
+            self.events = nil
             phase = preview
             return
         }
         #endif
+        let events = EKEventStore()
+        self.events = events
         observe(.EKEventStoreChanged, object: events) { $0.scheduleReload() }
         observe(.NSCalendarDayChanged) { $0.checkEnvironment() }
         observe(.NSSystemTimeZoneDidChange) { $0.checkEnvironment() }
@@ -34,7 +45,7 @@ final class ReminderStore: ObservableObject {
 
     deinit {
         pending?.cancel()
-        if let request { events.cancelFetchRequest(request) }
+        if let request { events?.cancelFetchRequest(request) }
         for (center, token) in observations { center.removeObserver(token) }
     }
 
@@ -49,9 +60,12 @@ final class ReminderStore: ObservableObject {
     }
 
     func requestAccess() {
-        #if DEBUG
-        if PreviewData.enabled { phase = PreviewData.samples; return }
-        #endif
+        guard let events else {
+            #if DEBUG
+            phase = PreviewData.samples
+            #endif
+            return
+        }
         phase = .loading
         events.requestFullAccessToReminders { [weak self] _, _ in
             DispatchQueue.main.async { self?.reload() }
@@ -60,9 +74,7 @@ final class ReminderStore: ObservableObject {
 
     /// Opening an unchanged panel doesn't trigger a fetch. Also handles a missed midnight while asleep.
     func checkEnvironment() {
-        #if DEBUG
-        if PreviewData.enabled { return }
-        #endif
+        guard events != nil else { return }
         guard EKEventStore.authorizationStatus(for: .reminder) == .fullAccess else {
             clearAccess()
             return
@@ -81,7 +93,7 @@ final class ReminderStore: ObservableObject {
         pending?.cancel()
         pending = nil
         generation += 1
-        if let request { events.cancelFetchRequest(request) }
+        if let request { events?.cancelFetchRequest(request) }
         request = nil
     }
 
@@ -102,6 +114,7 @@ final class ReminderStore: ObservableObject {
     }
 
     func reload() {
+        guard let events else { return }
         guard EKEventStore.authorizationStatus(for: .reminder) == .fullAccess else {
             clearAccess()
             return

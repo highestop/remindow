@@ -49,11 +49,6 @@ struct FocusPanel: View {
     @ViewState private var selection = FocusFilter.inProgress
     @ViewState private var openError = false
 
-    private var date: Date {
-        if case .ready(let board) = store.phase { return board.today }
-        return Date()
-    }
-
     var body: some View {
         VStack(spacing: 0) {
             header
@@ -101,7 +96,8 @@ struct FocusPanel: View {
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
+        let date = store.displayDate
+        return HStack(spacing: 8) {
             Text(date, format: .dateTime.month(.wide).day())
                 .font(.title2.bold())
                 .lineLimit(1)
