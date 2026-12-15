@@ -16,6 +16,7 @@ struct PreviewFixturesTests {
             (.completed, "36 23 22 21")
         ]
 
+        checkReadMembership(in: calendar)
         for chinese in [false, true] {
             let language = chinese ? "zh-Hans" : "en"
             let items = PreviewFixtures.items(chinese: chinese, calendar: calendar)
@@ -51,5 +52,39 @@ struct PreviewFixturesTests {
             print("FAIL — \(message)")
             exit(1)
         }
+    }
+
+    private static func checkReadMembership(in calendar: Calendar) {
+        func day(_ day: Int) -> DateComponents { DateComponents(year: 2026, month: 12, day: day) }
+        let now = calendar.date(from: day(15))!
+        let items = [
+            ReminderItem(id: "today", title: "", due: day(15)),
+            ReminderItem(id: "active", title: "", due: day(16), creationDate: now),
+            ReminderItem(id: "past", title: "", due: day(14)),
+            ReminderItem(id: "later", title: "", due: day(16)),
+            ReminderItem(id: "done", title: "", isCompleted: true),
+            ReminderItem(id: "partial", title: "", due: DateComponents(hour: 9))
+        ]
+        let board = FocusBoard(items: items, now: now, calendar: calendar)
+        let rows = Dictionary(uniqueKeysWithValues: FocusFilter.allCases.map { ($0, board[$0].map(\.id)) })
+        func accepts(_ result: [FocusFilter: [String]]) -> Bool {
+            FocusMembershipCheck.matches(items, now: now, calendar: calendar) { result[$0] ?? [] }
+        }
+        check(accepts(rows), "Incomplete dates are hidden, completed items need no deadline")
+        for (filter, ids) in rows {
+            var missing = rows
+            missing[filter] = Array(ids.dropFirst())
+            check(!accepts(missing), "Missing row in \(filter)")
+            var duplicate = rows
+            duplicate[filter] = ids + ids.prefix(1)
+            check(!accepts(duplicate), "Duplicate row in \(filter)")
+        }
+        var swapped = rows
+        swapped[.overdue] = rows[.upcoming]
+        swapped[.upcoming] = rows[.overdue]
+        check(!accepts(swapped), "Wrong groups despite identical active IDs and counts")
+        check(!FocusMembershipCheck.matches(items + [items[0]], now: now, calendar: calendar) {
+            rows[$0] ?? []
+        }, "Duplicate source IDs")
     }
 }
