@@ -1,0 +1,30 @@
+name: Deliver private Mac release
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: private-site-release
+  cancel-in-progress: false
+
+jobs:
+  deliver:
+    if: >-
+      vars.AUTOMATE_SITE_RELEASES == 'true' &&
+      github.event.repository.private &&
+      !github.event.release.prerelease &&
+      !contains(github.event.release.body, '<!-- local-delivery -->')
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the release tag, build and deliver the private archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE_RELEASE_TOKEN: ${{ secrets.SITE_RELEASE_TOKEN }}
+        run: ./scripts/release.py deliver
