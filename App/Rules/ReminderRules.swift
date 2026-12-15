@@ -21,12 +21,16 @@ struct ReminderItem: Identifiable {
     var location: String?
     var alarms: [String] = []
 
-    var priorityMarks: String {
+    enum Priority {
+        case high, medium, low
+    }
+
+    var priorityLevel: Priority? {
         switch priority {
-        case 1...4: "!!!"
-        case 5: "!!"
-        case 6...9: "!"
-        default: ""
+        case 1...4: .high
+        case 5: .medium
+        case 6...9: .low
+        default: nil
         }
     }
 }

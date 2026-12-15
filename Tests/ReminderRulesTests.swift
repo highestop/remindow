@@ -7,6 +7,11 @@ struct ReminderRulesTests {
 
     static func main() {
         var tests = Self()
+        let levels: [ReminderItem.Priority?] = [nil, .high, .high, .high, .high, .medium, .low, .low, .low, .low, nil]
+        for (value, expected) in levels.enumerated() {
+            let item = ReminderItem(id: "priority", title: "", priority: value)
+            tests.check(item.priorityLevel == expected, "Priority value \(value)")
+        }
         tests.check(FocusFilter.allCases == [.today, .inProgress, .overdue, .upcoming, .completed],
                     "Filter order and Command-1 through Command-5")
         for zone in ["Asia/Shanghai", "America/Los_Angeles"] {

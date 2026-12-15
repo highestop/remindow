@@ -25,10 +25,10 @@ struct ReminderRow: View {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            if !item.priorityMarks.isEmpty {
-                                Text(item.priorityMarks)
-                                    .foregroundStyle(item.priority <= 4 ? Color.red : .secondary)
-                                    .accessibilityLabel(priority)
+                            if let level = item.priorityLevel {
+                                Text(level.marks)
+                                    .foregroundStyle(level == .high ? Color.red : .secondary)
+                                    .accessibilityLabel(level.label)
                             }
                             Text(title)
                                 .lineLimit(1)
@@ -103,15 +103,6 @@ struct ReminderRow: View {
         }
     }
 
-    private var priority: String {
-        switch item.priorityMarks {
-        case "!!!": String(localized: "High")
-        case "!!": String(localized: "Medium")
-        case "!": String(localized: "Low")
-        default: String(localized: "None")
-        }
-    }
-
     private var details: some View {
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 7) {
             field("Title", title)
@@ -129,7 +120,7 @@ struct ReminderRow: View {
                 field("Completed", completed.formatted(date: .abbreviated, time: .shortened))
             }
             field("List", [item.account, item.list].filter { !$0.isEmpty }.joined(separator: " › "))
-            if !item.priorityMarks.isEmpty { field("Priority", priority) }
+            if let level = item.priorityLevel { field("Priority", level.label) }
             field("Repeat", item.rules.map(\.detail).joined(separator: "\n"))
             field("Alert", item.alarms.joined(separator: "\n"))
             field("Location", item.location)
@@ -159,6 +150,24 @@ struct ReminderRow: View {
                 Text(name).foregroundStyle(.secondary).fixedSize()
                 Text(text).fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+}
+
+private extension ReminderItem.Priority {
+    var marks: String {
+        switch self {
+        case .high: "!!!"
+        case .medium: "!!"
+        case .low: "!"
+        }
+    }
+
+    var label: String {
+        switch self {
+        case .high: String(localized: "High")
+        case .medium: String(localized: "Medium")
+        case .low: String(localized: "Low")
         }
     }
 }
