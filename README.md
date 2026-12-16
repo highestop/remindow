@@ -27,7 +27,7 @@ Quit Preview before rebuilding or switching modes. **Without `--demo`, Preview c
 | Demo data | [Fixtures](App/Debug/PreviewFixtures.swift) and [expected groups](Tests/PreviewFixturesTests.swift) | `./scripts/test.sh` |
 | Packaging and release prep | [Build script](scripts/build.sh) and [release script](scripts/release.py) | `./scripts/release.py check` |
 
-The [local example tool](Tools/LocalExamples/README.md) is separate from the app. Use Preview for routine UI work. Record significant checks in [validation](docs/validation/README.md).
+Use Preview for routine UI work. Record significant checks in [validation](docs/validation/README.md).
 
 ## Prepare a release
 

@@ -43,7 +43,7 @@ open "$preview" --args --demo --dark -AppleLanguages '(en)' -AppleLocale en_US
 
 - Use `--light` for light appearance or `-AppleLanguages '(zh-Hans)' -AppleLocale zh_CN` for Simplified Chinese.
 - Combine `--demo` with `--edge-cases`, `--permission`, `--denied` or `--empty` to cover alternative states.
-- For an authorized live check, quit Preview and run `open -W --stdout "$PWD/.build/read-check.txt" "$preview" --args --read-check`. This checks the entire accessible store and prints aggregate results. It does not compare local examples against the fixtures. Keep the report local.
+- For an authorized live check, quit Preview and run `open -W --stdout "$PWD/.build/read-check.txt" "$preview" --args --read-check`. This checks the entire accessible store and prints aggregate results. Keep the report local.
 
 ## Release and installation
 
