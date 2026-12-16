@@ -1,6 +1,6 @@
 # Apple Event Reminder
 
-This repository contains the native macOS menu bar app. It reads Apple Reminders through EventKit, calculates focus periods and groups reminders by deadline. Editing, completion and sync stay in Apple Reminders.
+This repository contains the native macOS menu bar app. It reads Apple Reminders through EventKit, calculates focus periods, groups reminders by deadline and lets you mark incomplete reminders complete. Editing, recurrence advancement and sync stay in Apple Reminders.
 
 [Product guide and downloads](https://github.com/highestop/apple-event-reminder-site#readme) · [Behavior](docs/spec.md) · [Development guide](AGENTS.md) · [Releases](docs/releases.md)
 
@@ -22,7 +22,7 @@ Quit Preview before rebuilding or switching modes. **Without `--demo`, Preview c
 | Work | Start here | Verify |
 | --- | --- | --- |
 | Dates, recurrence, grouping and sorting | [Rules](App/Rules) | `./scripts/test.sh` |
-| Permissions, read-only snapshots and refresh | [Store](App/Store) | [Preview states and read checks](AGENTS.md#preview-safely) |
+| Permissions, snapshots, completion and refresh | [Store](App/Store) | [Preview states and read checks](AGENTS.md#preview-safely) |
 | Menu bar, filters and rows | [App entry point](App/AppleEventReminderApp.swift) and [views](App/Views) | Both languages and appearances, long text, links and keyboard controls |
 | Demo data | [Fixtures](App/Debug/PreviewFixtures.swift) and [expected groups](Tests/PreviewFixturesTests.swift) | `./scripts/test.sh` |
 | Packaging and release prep | [Build script](scripts/build.sh) and [release script](scripts/release.py) | `./scripts/release.py check` |

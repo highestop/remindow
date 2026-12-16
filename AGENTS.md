@@ -1,11 +1,11 @@
 # Project Instructions
 
-Apple Event Reminder is a read-only macOS menu bar companion for Apple Reminders. Use SwiftUI and AppKit. The build script compiles every Swift file in `App/` with the Command Line Tools. There is no Xcode project.
+Apple Event Reminder is a macOS menu bar companion for Apple Reminders. Use SwiftUI and AppKit. The build script compiles every Swift file in `App/` with the Command Line Tools. There is no Xcode project.
 
 - Read this file and check the working tree before each task. Update from the remote without overwriting local work.
 - Use English for project documentation, code comments, commits and pull requests.
 - Follow [the product specification](docs/spec.md). Update it alongside user-approved behavior changes. For fixes, add a regression test for the existing contract.
-- Keep the app read-only. Reminders owns all tasks. Never write, migrate or repair system records from the app. Persist only UI preferences.
+- Reminders owns all tasks, editing, recurrence advancement and syncing. Only write `isCompleted = true` on user action for incomplete reminders in writable lists; never edit other fields, migrate or repair system records, or keep a separate task database. Persist only UI preferences.
 
 ## Where to work
 
@@ -13,7 +13,7 @@ Apple Event Reminder is a read-only macOS menu bar companion for Apple Reminders
 | --- | --- |
 | `App/AppleEventReminderApp.swift` | Status item and anchored popover |
 | `App/Rules/` | Foundation-only snapshots, recurrence, focus periods, grouping and sorting |
-| `App/Store/` | Authorization, read-only EventKit projection and system changes |
+| `App/Store/` | Authorization, EventKit projection, completion writes and system changes |
 | `App/Views/`, `Resources/*.lproj` | Panel, filters, rows and English and Simplified Chinese text |
 | `App/Debug/`, `Tests/` | In-memory examples, read-only diagnostics and automated tests |
 | `scripts/build.sh`, `App/Info.plist` | Version, deployment target, packaging, dSYM extraction and signing |

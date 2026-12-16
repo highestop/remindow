@@ -22,7 +22,8 @@ enum ReadCheck {
                 return item.id == record.calendarItemIdentifier && item.isCompleted == record.isCompleted &&
                     item.due == record.dueDateComponents && item.creationDate == record.creationDate &&
                     item.list == (record.calendar?.title ?? "") &&
-                    item.account == (source?.sourceType == .local ? "" : (source?.title ?? ""))
+                    item.account == (source?.sourceType == .local ? "" : (source?.title ?? "")) &&
+                    item.canComplete == (record.calendar?.allowsContentModifications ?? false)
             }
             let passed = projected && FocusMembershipCheck.matches(items, now: now, calendar: calendar) {
                 board[$0].map(\.id)

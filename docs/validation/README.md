@@ -1,5 +1,14 @@
 # Validation records
 
+## 2.0.0 (40)
+
+Revision `R17` on macOS 27.2.1, Apple silicon.
+
+- Verified native EventKit completion behavior on a temporary isolated local list (deleted on exit): setting `EKReminder.isCompleted = true` and calling `save(_:commit: true)` synchronously populates `completionDate`, moves one-off items to **Completed**, and for repeating reminders creates the completed history record while advancing the existing `calendarItemIdentifier` to the next cycle (preserving time, time zone, notes, priority and rules, decrementing `occurrenceCount`, and stopping past `endDate`).
+- Verified `ReminderStore.complete(_:)` end-to-end against EventKit: one-off moved to **Completed** in ~31 ms, daily repeat produced a completed copy plus next-day **Not Started** item in ~32 ms, overdue weekly repeat (-5 days) produced a completed copy plus +2-day **In Progress** item in ~32 ms, and synchronous duplicate completion calls advanced the recurring series only once. Post-check `--read-check` matched all 37 local records.
+- Verified English dark and Simplified Chinese light demos: leading completion circles align with titles, hover highlights only the circle, **Completed** omits the circle, and completing examples 01 and 03 updated counts from `8 / 21 / 3 / 7 / 4` to `6 / 19 / 3 / 8 / 6`.
+- All 291 rule checks, 37 fixtures across 2 languages and 3 time zones, local example offline tests, 11 release tests, localization key parity (74 keys), universal Release binary (`arm64` + `x86_64`), strict codesign, dSYM UUIDs and binary privacy checks passed.
+
 ## 2.0.0 (39)
 
 Revision `R16` on macOS 27.2.1, Apple silicon. In the standard demo, expand 02 and move the pointer from the date header to 03. Wait for scrolling to stop before comparing the two states.

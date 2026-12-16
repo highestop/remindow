@@ -3,6 +3,8 @@ import SwiftUI
 struct FocusList: View {
     let board: FocusBoard
     let selection: FocusFilter
+    let completingIDs: Set<String>
+    let complete: (ReminderItem) -> Void
     @ViewState private var expandedID: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -13,22 +15,36 @@ struct FocusList: View {
                 LazyVStack(spacing: 0) {
                     ForEach(entries.enumerated(), id: \.element.id) { index, entry in
                         let day = groupDay(entry)
+                        let canComplete = !entry.item.isCompleted && entry.item.canComplete
                         VStack(spacing: 0) {
                             if index == 0 || day != groupDay(entries[index - 1]) {
                                 dayHeader(day)
                             }
-                            ReminderRow(entry: entry, expanded: expandedID == entry.id) {
-                                let opening = expandedID != entry.id
-                                withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
-                                    expandedID = opening ? entry.id : nil
-                                } completion: {
-                                    // Wait for the expanded height to extend the scroll range at the end of the list.
-                                    guard opening, expandedID == entry.id else { return }
-                                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
-                                        proxy.scrollTo(entry.id, anchor: .top)
+                            ReminderRow(
+                                entry: entry,
+                                expanded: expandedID == entry.id,
+                                isCompleting: completingIDs.contains(entry.id),
+                                toggle: {
+                                    let opening = expandedID != entry.id
+                                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
+                                        expandedID = opening ? entry.id : nil
+                                    } completion: {
+                                        // Wait for the expanded height to extend the scroll range at the end of the list.
+                                        guard opening, expandedID == entry.id else { return }
+                                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
+                                            proxy.scrollTo(entry.id, anchor: .top)
+                                        }
                                     }
-                                }
-                            }
+                                },
+                                complete: canComplete ? {
+                                    if expandedID == entry.id {
+                                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
+                                            expandedID = nil
+                                        }
+                                    }
+                                    complete(entry.item)
+                                } : nil
+                            )
                         }
                         .id(entry.id)
                     }

@@ -3,8 +3,11 @@ import SwiftUI
 struct ReminderRow: View {
     let entry: FocusEntry
     let expanded: Bool
+    let isCompleting: Bool
     let toggle: () -> Void
+    let complete: (() -> Void)?
     @ViewState private var titleIsTruncated = false
+    @ViewState private var hoveringComplete = false
 
     private var item: ReminderItem { entry.item }
     private var title: String { item.title.isEmpty ? String(localized: "Untitled") : item.title }
@@ -21,51 +24,102 @@ struct ReminderRow: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Button(action: toggle) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 10) {
-                        HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            if let level = item.priorityLevel {
-                                Text(level.marks)
-                                    .foregroundStyle(level == .high ? Color.red : .secondary)
-                                    .accessibilityLabel(level.label)
-                            }
-                            Text(title)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                                .onPreferenceChange(Text.LayoutKey.self) { layouts in
-                                    titleIsTruncated = layouts.first?.layout.isTruncated ?? false
-                                }
-                        }
-                        .font(.system(.body, design: .rounded).weight(.semibold))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                            .rotationEffect(.degrees(expanded ? 90 : 0))
-                            .accessibilityHidden(true)
-                    }
-                    if !expanded {
-                        VStack(alignment: .leading, spacing: 3) {
-                            schedule
-                            metadata
-                        }
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                    }
+            HStack(alignment: .top, spacing: 0) {
+                if let complete {
+                    completeButton(action: complete)
+                        .padding(.leading, 10)
+                        .padding(.top, 9)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 9)
-                .contentShape(Rectangle())
+                Button(action: toggle) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 10) {
+                            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                                if let level = item.priorityLevel {
+                                    Text(level.marks)
+                                        .foregroundStyle(level == .high ? Color.red : .secondary)
+                                        .accessibilityLabel(level.label)
+                                }
+                                Text(title)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                                    .onPreferenceChange(Text.LayoutKey.self) { layouts in
+                                        titleIsTruncated = layouts.first?.layout.isTruncated ?? false
+                                    }
+                            }
+                            .font(.system(.body, design: .rounded).weight(.semibold))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                                .rotationEffect(.degrees(expanded ? 90 : 0))
+                                .accessibilityHidden(true)
+                        }
+                        if !expanded {
+                            VStack(alignment: .leading, spacing: 3) {
+                                schedule
+                                metadata
+                            }
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                        }
+                    }
+                    .padding(.leading, complete == nil ? 12 : 8)
+                    .padding(.trailing, 12)
+                    .padding(.vertical, 9)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(expanded ? Text("Expanded") : Text("Collapsed"))
+                .accessibilityHint("Show or hide reminder details")
             }
-            .buttonStyle(.plain)
-            .accessibilityValue(expanded ? Text("Expanded") : Text("Collapsed"))
-            .accessibilityHint("Show or hide reminder details")
 
             if expanded { details }
         }
         .background(.primary.opacity(expanded ? 0.06 : 0), in: .rect(cornerRadius: 12))
+    }
+
+    private func completeButton(action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            ZStack {
+                // Match the title line height so the circle stays centered on the title across font sizes.
+                Text(" ")
+                    .font(.system(.body, design: .rounded).weight(.semibold))
+                    .hidden()
+                    .accessibilityHidden(true)
+                ZStack {
+                    if isCompleting {
+                        Circle().fill(listColor)
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 9.5, weight: .bold))
+                            .foregroundStyle(.white)
+                    } else {
+                        Circle()
+                            .fill(hoveringComplete ? listColor.opacity(0.14) : .clear)
+                            .overlay {
+                                Circle().strokeBorder(
+                                    hoveringComplete ? listColor : .secondary.opacity(0.55),
+                                    lineWidth: 1.5
+                                )
+                            }
+                        if hoveringComplete {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(listColor.opacity(0.85))
+                        }
+                    }
+                }
+                .frame(width: 17, height: 17)
+            }
+            .frame(minWidth: 21, minHeight: 20)
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isCompleting)
+        .onHover { hoveringComplete = $0 }
+        .help("Mark as Completed")
+        .accessibilityLabel("Mark as Completed")
+        .accessibilityValue(title)
     }
 
     private var schedule: some View {
@@ -157,7 +211,8 @@ struct ReminderRow: View {
         .font(.callout)
         .textSelection(.enabled)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 12)
+        .padding(.leading, complete == nil ? 12 : 39)
+        .padding(.trailing, 12)
         .padding(.bottom, 14)
     }
 

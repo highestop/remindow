@@ -18,6 +18,7 @@ struct ReminderRulesTests {
             tests.run(zone)
         }
         tests.checkMidnightTransition()
+        tests.checkCompletionTransitions()
         print("\(tests.checks) checks, \(tests.failures) failures")
         if tests.failures > 0 { exit(1) }
     }
@@ -28,6 +29,50 @@ struct ReminderRulesTests {
             failures += 1
             print("FAIL \(line) — \(message)")
         }
+    }
+
+    private mutating func checkCompletionTransitions() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        func day(_ month: Int, _ day: Int, year: Int = 2026, hour: Int? = nil) -> DateComponents {
+            DateComponents(year: year, month: month, day: day, hour: hour)
+        }
+        let now = calendar.date(from: day(12, 15, hour: 10))!
+
+        let editable = ReminderItem(id: "oneoff", title: "One-off", due: day(12, 15))
+        let readOnly = ReminderItem(id: "readonly", title: "Read-only", due: day(12, 15), canComplete: false)
+        check(editable.canComplete && !readOnly.canComplete, "Writable flag defaults true and preserves read-only")
+
+        // Completing a one-off reminder moves it from Today/In Progress to Completed.
+        var doneOneOff = editable
+        doneOneOff.isCompleted = true
+        doneOneOff.completionDate = now
+        let afterOneOff = FocusBoard(items: [doneOneOff], now: now, calendar: calendar)
+        check(afterOneOff[.today].isEmpty && afterOneOff[.inProgress].isEmpty &&
+              afterOneOff[.completed].map(\.id) == ["oneoff"],
+              "Completed one-off reminder moves exclusively to Completed")
+
+        // Completing a repeating reminder produces a completed copy and advances the active record.
+        let dailyCompleted = ReminderItem(id: "daily-done", title: "Daily", due: day(12, 15),
+                                          isCompleted: true, completionDate: now)
+        let dailyNext = ReminderItem(id: "daily", title: "Daily", due: day(12, 16),
+                                     rules: [.init(frequency: .daily)])
+        let afterDaily = FocusBoard(items: [dailyCompleted, dailyNext], now: now, calendar: calendar)
+        check(afterDaily[.today].isEmpty && afterDaily[.inProgress].isEmpty &&
+              afterDaily[.upcoming].map(\.id) == ["daily"] &&
+              afterDaily[.completed].map(\.id) == ["daily-done"],
+              "Daily repeat moves completed copy to Completed and next cycle to Not Started")
+
+        // Completing an overdue weekly reminder moves the next cycle into In Progress.
+        let overdueDone = ReminderItem(id: "weekly-done", title: "Weekly", due: day(12, 11),
+                                       isCompleted: true, completionDate: now)
+        let overdueNext = ReminderItem(id: "weekly", title: "Weekly", due: day(12, 18),
+                                       rules: [.init(frequency: .weekly)])
+        let afterOverdue = FocusBoard(items: [overdueDone, overdueNext], now: now, calendar: calendar)
+        check(afterOverdue[.overdue].isEmpty &&
+              afterOverdue[.inProgress].map(\.id) == ["weekly"] &&
+              afterOverdue[.completed].map(\.id) == ["weekly-done"],
+              "Overdue weekly repeat moves completed copy to Completed and next cycle to In Progress")
     }
 
     private mutating func checkMidnightTransition() {

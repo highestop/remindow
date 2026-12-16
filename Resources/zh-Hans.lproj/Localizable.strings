@@ -15,7 +15,9 @@
 "Open Reminders" = "打开“提醒事项”";
 "Quit Apple Event Reminder" = "退出 Apple Event Reminder";
 "See what needs attention" = "查看需要关注的事项";
-"Allow Reminders access to see due dates and repeat schedules. This app only reads your reminders." = "请允许访问“提醒事项”，以便根据截止日期和重复周期显示待办。此应用只读取数据，不会修改你的提醒事项。";
+"Allow Reminders access to see due dates, repeat schedules and mark reminders complete." = "请允许访问“提醒事项”，以便根据截止日期和重复周期查看待办，并直接标记完成。";
+"Mark as Completed" = "标记为已完成";
+"Couldn’t complete reminder" = "无法将提醒事项标记为已完成";
 "System Settings → Privacy & Security → Reminders" = "系统设置 → 隐私与安全性 → 提醒事项";
 "Open System Settings" = "打开系统设置";
 "Allow Access" = "允许访问";

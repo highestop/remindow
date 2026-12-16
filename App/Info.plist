@@ -36,6 +36,6 @@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSRemindersFullAccessUsageDescription</key>
-    <string>Shows deadlines and repeat schedules in the menu bar. This app only reads your reminders.</string>
+    <string>Shows deadlines and repeat schedules in the menu bar and lets you mark reminders complete.</string>
 </dict>
 </plist>

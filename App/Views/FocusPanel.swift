@@ -69,8 +69,10 @@ struct FocusPanel: View {
                 if board[selection].isEmpty {
                     message(selection.symbol, selection.empty)
                 } else {
-                    FocusList(board: board, selection: selection)
-                        .id(selection)
+                    FocusList(board: board, selection: selection, completingIDs: store.completingIDs) {
+                        store.complete($0)
+                    }
+                    .id(selection)
                 }
             case .loading:
                 ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -84,7 +86,9 @@ struct FocusPanel: View {
                     Button("Try Again") { store.reload() }
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            if openError {
+            if let completionError = store.completionError {
+                Text(completionError).foregroundStyle(.red).padding(.bottom, 10)
+            } else if openError {
                 Text("Couldn’t open Reminders").foregroundStyle(.red).padding(.bottom, 10)
             }
         }
@@ -158,7 +162,7 @@ struct FocusPanel: View {
     private func accessView(denied: Bool) -> some View {
         VStack(spacing: 12) {
             messageContent("checklist", String(localized: "See what needs attention"))
-            Text("Allow Reminders access to see due dates and repeat schedules. This app only reads your reminders.")
+            Text("Allow Reminders access to see due dates, repeat schedules and mark reminders complete.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

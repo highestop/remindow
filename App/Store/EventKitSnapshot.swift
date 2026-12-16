@@ -13,6 +13,7 @@ extension ReminderItem {
                   creationDate: reminder.creationDate,
                   list: reminder.calendar?.title ?? "",
                   account: source?.sourceType == .local ? "" : (source?.title ?? ""),
+                  canComplete: reminder.calendar?.allowsContentModifications ?? false,
                   priority: reminder.priority,
                   notes: reminder.notes,
                   url: reminder.url,

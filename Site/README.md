@@ -55,6 +55,6 @@ In the example above, the 8 reminders in **Today** are included in the 21 in **I
 
 ## Why does macOS ask for full access?
 
-**Apple Event Reminder is read-only.** macOS requires full Reminders access to display your tasks. It keeps no separate task database and creates no alerts. Click the checklist button to edit or complete a task in Apple Reminders.
+macOS requires full Reminders access to display your tasks and mark them complete. Apple Event Reminder keeps no separate task database and creates no alerts. When you check off a reminder, Apple Reminders records the completion and creates the next cycle for repeating reminders. Click the checklist button to edit details or manage lists in Apple Reminders.
 
 You can change access in **System Settings → Privacy & Security → Reminders**.

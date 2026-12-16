@@ -14,6 +14,7 @@ struct ReminderItem: Identifiable {
     var creationDate: Date?
     var list = ""
     var account = ""
+    var canComplete = true
     var color: (red: Double, green: Double, blue: Double)?
     var priority = 0
     var notes: String?
