@@ -41,7 +41,7 @@ One-time reminders usually start on the day you create them. Repeating reminders
 
 1. Unzip `Apple-Event-Reminder.zip`, move **Apple Event Reminder** to **Applications** and open it.
 2. Click the checkmark between two vertical lines in the menu bar and choose **Allow Access**.
-3. Choose a view or use its shortcut. Click a reminder to see its full title, dates, repeat schedule and notes. Click the title again to collapse it. Press **Esc** to close the panel.
+3. Choose a view or use its shortcut. Click a reminder to see its full title, dates, repeat schedule and notes, or click the circle beside it to mark it complete right away. For repeating reminders, Apple Reminders automatically adds the next cycle. Click the title again to collapse details, or press **Esc** to close the panel.
 
 | View | Shortcut | What you’ll see |
 | --- | --- | --- |
