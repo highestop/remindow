@@ -1,6 +1,6 @@
 # Original icon source files
 
-The icon uses original geometry. An orange start boundary and a red end boundary frame a blue completion circle. The colors follow the system palette of Apple Reminders. The artwork was drawn independently of third-party icon libraries.
+The icon uses original geometry. Two vertical boundaries represent a time window, and the blue completion path meets the right boundary. The colors follow the system palette of Apple Reminders. The artwork was drawn independently of third-party icon libraries.
 
 - `AppIcon.svg` contains the complete static artwork. `symbol.svg` contains the foreground on a transparent background.
 - `generate.py` renders the original geometry. It requires Pillow, resvg-py, and macOS `iconutil`.
