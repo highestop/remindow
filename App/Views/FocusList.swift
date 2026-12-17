@@ -95,7 +95,7 @@ struct FocusList: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.top, 14)
-        .padding(.bottom, 2)
+        .padding(.bottom, 6)
         .accessibilityAddTraits(.isHeader)
     }
 

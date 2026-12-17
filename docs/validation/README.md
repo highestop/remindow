@@ -1,5 +1,12 @@
 # Validation records
 
+## 2.2.2 (56)
+
+Revision `R25` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `27128cfef52b0c072257bf1fd489211f58af943f4825524e07750a4f2df95737`.
+
+- **Header spacing regression test.** In the demo, press ⌘6 and toggle sample 21. Use the accessibility frames of sample 22, “Yesterday” and sample 21. In both states the gap above the heading stayed at 14 pt and the gap below grew from [2 pt](spacing-before.png) to [6 pt](spacing-after.png). Samples 23 and 22 stayed 67 pt apart, measured from the top of each row.
+- Checked English and Simplified Chinese, light and dark appearances, seven shortcuts, long title disclosure, repeated clicks, selection on reopening, Escape and outside dismissal. All 325 rule checks, 37 fixtures and 11 release tests passed.
+
 ## 2.2.1 (54)
 
 Revision `R24` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `32a48721acbbda5cbbe2f20c15d53ab65177b98d799fb276d6b19d60238e83c5`.
