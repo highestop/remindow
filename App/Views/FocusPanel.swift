@@ -58,25 +58,18 @@ struct FocusPanel: View {
             header
             switch store.phase {
             case .ready(let board):
-                HStack(spacing: 3) {
-                    ForEach(Array(FocusFilter.allCases.enumerated()), id: \.element) { index, filter in
-                        FilterButton(filter: filter, count: board[filter].count, selected: selection == filter) {
-                            selection = filter
-                        }
-                        .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
-                    }
-                }
-                .padding(.horizontal, 12)
-                .padding(.bottom, 13)
-
                 Divider()
-                if board[selection].isEmpty {
-                    message(selection.symbol, selection.empty)
-                } else {
-                    FocusList(board: board, selection: selection, completingIDs: store.completingIDs) {
-                        store.complete($0)
+                HStack(spacing: 0) {
+                    sidebar(board)
+                    Divider()
+                    if board[selection].isEmpty {
+                        message(selection.symbol, selection.empty)
+                    } else {
+                        FocusList(board: board, selection: selection, completingIDs: store.completingIDs) {
+                            store.complete($0)
+                        }
+                        .id(selection)
                     }
-                    .id(selection)
                 }
             case .loading:
                 ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -98,9 +91,27 @@ struct FocusPanel: View {
         }
         .fontDesign(.rounded)
         .background {
-            // Keep secondary text readable when a bright window is behind a dark popover.
-            if colorScheme == .dark { Color(nsColor: .windowBackgroundColor).opacity(0.65) }
+            // Keep secondary text readable over contrasting windows.
+            Color(nsColor: .windowBackgroundColor).opacity(colorScheme == .dark ? 0.65 : 0.8)
         }
+    }
+
+    private func sidebar(_ board: FocusBoard) -> some View {
+        ScrollView {
+            VStack(spacing: 4) {
+                ForEach(Array(FocusFilter.allCases.enumerated()), id: \.element) { index, filter in
+                    FilterButton(filter: filter, count: board[filter].count, selected: selection == filter) {
+                        selection = filter
+                    }
+                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
+                }
+            }
+            .padding(10)
+            .frame(minWidth: 184)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .fixedSize(horizontal: true, vertical: false)
+        .background(.primary.opacity(0.035))
     }
 
     private var header: some View {
@@ -197,28 +208,25 @@ private struct FilterButton: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 4) {
-                HStack(spacing: 4) {
-                    Image(systemName: filter.symbol)
-                        .foregroundStyle(filter.tint)
-                        .font(.system(size: 14, weight: .semibold))
-                    Text(count, format: .number)
-                        .font(.system(size: 17, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
+            HStack(spacing: 8) {
+                Image(systemName: filter.symbol)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(filter.tint)
+                    .frame(width: 20)
                 Text(filter.title)
-                    .font(.system(size: 11.5, weight: selected ? .semibold : .medium))
+                    .font(.body.weight(.medium))
+                Spacer(minLength: 0)
+                Text(count, format: .number)
+                    .font(.callout.weight(.semibold))
+                    .monospacedDigit()
                     .foregroundStyle(selected ? .primary : .secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
             }
-            .padding(.horizontal, 3)
-            .frame(maxWidth: .infinity, minHeight: 56)
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 40)
             .contentShape(Rectangle())
             .background {
-                let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+                let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
                 if selected {
                     shape.fill(filter.tint.opacity(0.12))
                         .glassEffect(.regular, in: shape)

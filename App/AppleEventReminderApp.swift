@@ -35,8 +35,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         button.target = self
         button.action = #selector(toggle)
 
-        let height = min(500, ((button.window?.screen ?? NSScreen.main)?.visibleFrame.height ?? 600) - 48)
-        let size = NSSize(width: 464, height: height)
+        let available = (button.window?.screen ?? NSScreen.main)?.visibleFrame.insetBy(dx: 24, dy: 24)
+        let size = NSSize(width: min(600, available?.width ?? 600),
+                          height: min(500, available?.height ?? 500))
         let panel = FocusPanel(store: store).frame(width: size.width, height: size.height)
         let controller = NSHostingController(rootView: panel)
         // Supply the final size before AppKit chooses an anchor, including the first opening.

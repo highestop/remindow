@@ -1,5 +1,13 @@
 # Validation records
 
+## 2.0.0 (43)
+
+Revision `R20` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `2b3910a7476a62dcb35f234562c56064df1db69aa5ddc4b014092b106d72aa1a`.
+
+- Compared the [previous horizontal filters](https://github.com/highestop/apple-event-reminder/blob/c6786853b8ae59e5e047ed09113ea5a4d83994e0/docs/images/in-progress.png) with the [sidebar](../images/in-progress.png) and [expanded details](../images/reminder-details.png) using the same synthetic data. The panel grew from 464 to 600 points wide at the same 500-point height. All six labels use the same text style, including Unscheduled.
+- Checked English and Simplified Chinese, light and dark appearances, all six shortcuts, long titles, scrolling to the final reminder, Escape, outside dismissal, repeated toggling and selection after reopening. Completing both undated examples left the sidebar visible beside the empty state.
+- All 297 rule checks, 37 fixtures in two languages and three time zones, and 11 release tests passed. Live edits and cross-device sync were outside this layout check.
+
 ## 2.0.0 (42)
 
 Revision `R19` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `1826e0c305c3e85b4b8a4b8de93c3ed8d04642674414ba810d36941d429cafd9`.

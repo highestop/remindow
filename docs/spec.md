@@ -1,12 +1,12 @@
 # Focus in the menu bar
 
-Revision R19 · macOS 26 or later · December 17, 2026 · [Original focus period request](https://github.com/highestop/apple-event-reminder/issues/6#issuecomment-7723926153)
+Revision R20 · macOS 26 or later · December 17, 2026 · [Original focus period request](https://github.com/highestop/apple-event-reminder/issues/6#issuecomment-7723926153)
 
 A single menu bar popover shows when to pay attention to a reminder and lets you mark incomplete reminders complete. Reminders owns every record and handles editing, recurrence advancement and syncing. There is no separate task database or migration. The companion keeps the app identity and leaves old start fields untouched.
 
 ## Membership
 
-All comparisons use civil days in the current time zone. The six filters are available directly with counts. Today is leftmost, followed by In Progress. The panel starts on In Progress. Command-1 through Command-6 follow the visible order. Switching filters resets the scroll position. Closing the panel keeps the current filter for this session.
+All comparisons use civil days in the current time zone. The left sidebar shows all six filters in the order below, with uniform label sizes and right-aligned counts. The panel opens on In Progress. Command-1 through Command-6 follow the sidebar from top to bottom. Switching filters scrolls the right pane to the top. The sidebar stays available when a list is empty or a reminder expands. Closing the panel keeps the current filter for this session.
 
 | Filter | Included |
 | --- | --- |
