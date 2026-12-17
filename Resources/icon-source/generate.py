@@ -1,5 +1,4 @@
 from pathlib import Path
-from math import hypot
 from PIL import Image, ImageCms
 import hashlib
 import io
@@ -22,26 +21,19 @@ CATALOG = BUNDLE / 'AppIcon.appiconset'
 CATALOG.mkdir(exist_ok=True)
 ICC = ImageCms.ImageCmsProfile(ImageCms.createProfile('sRGB')).tobytes()
 
-# Original geometry: two time boundaries with a completion path meeting the end boundary.
-def disk(x, y, r):
-    return f'M {x-r} {y} A {r} {r} 0 1 0 {x+r} {y} A {r} {r} 0 1 0 {x-r} {y} Z'
-
-def ribbon(a, b, radius):
-    dx, dy = b[0]-a[0], b[1]-a[1]
-    length = hypot(dx, dy)
-    nx, ny = -dy/length*radius, dx/length*radius
-    points = [(a[0]+nx,a[1]+ny),(b[0]+nx,b[1]+ny),(b[0]-nx,b[1]-ny),(a[0]-nx,a[1]-ny)]
-    return 'M ' + ' L '.join(f'{x:.4f} {y:.4f}' for x,y in points) + ' Z'
-
-A, B, C = (399,508), (496,605), (716,365)
-check = ' '.join([ribbon(A,B,39),ribbon(B,C,39),disk(*A,39),disk(*B,39),disk(*C,39)])
-symbol = f'''<rect x="272" y="330" width="72" height="364" rx="36" fill="#E4ECFF"/>
-<rect x="680" y="330" width="72" height="364" rx="36" fill="#D9E3FF" opacity="0.28"/>
-<path d="{check}" fill="#F8FAFF"/>'''
-background = '''<defs><linearGradient id="surface" x1="0.1" y1="0" x2="0.9" y2="1"><stop stop-color="#597BCC"/><stop offset="1" stop-color="#3A55A4"/></linearGradient></defs>
-<rect x="96" y="96" width="832" height="832" rx="186" fill="url(#surface)"/>'''
+# Original geometry: a start and an end boundary frame a completion circle.
+# Colors follow the system palette used by Reminders: orange, red and blue on a light surface.
+symbol = '''<rect x="232" y="330" width="64" height="364" rx="32" fill="#FF9500"/>
+<rect x="728" y="330" width="64" height="364" rx="32" fill="#FF3B30"/>
+<circle cx="512" cy="512" r="168" fill="url(#done)"/>
+<path d="M 436 516 L 492 572 L 596 460" fill="none" stroke="#FFFFFF" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>'''
+gradients = '''<linearGradient id="done" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2A93FF"/><stop offset="1" stop-color="#0068E0"/></linearGradient>'''
+background = '''<linearGradient id="surface" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#ECECF1"/></linearGradient>'''
+surface = '''<rect x="96" y="96" width="832" height="832" rx="186" fill="url(#surface)"/>
+<rect x="97" y="97" width="830" height="830" rx="185" fill="none" stroke="#000000" stroke-opacity="0.08" stroke-width="2"/>'''
 def document(scale=1, background_on=True):
-    content = (background if background_on else '') + f'<g transform="translate(512 512) scale({scale}) translate(-512 -512)">{symbol}</g>'
+    defs = f'<defs>{gradients}{background if background_on else ""}</defs>'
+    content = defs + (surface if background_on else '') + f'<g transform="translate(512 512) scale({scale}) translate(-512 -512)">{symbol}</g>'
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">\n{content}\n</svg>\n'
 
 (SOURCE/'AppIcon.svg').write_text(document())
@@ -70,7 +62,7 @@ subprocess.run(['/usr/bin/iconutil','-c','icns',str(ICONSET),'-o',str(BUNDLE/'Ap
 shutil.copy2(Path(__file__).with_name('LICENSE.txt'), BUNDLE / 'LICENSE.txt')
 readme='''# Apple Event Reminder Original Icon
 
-Two vertical boundaries represent a time window. The end of the completion path meets the right boundary. The left boundary is solid and the right boundary recedes into a softer layer to keep the main path clear. The blue background and soft white geometry form a simple silhouette.
+An orange start boundary and a red end boundary frame a blue completion circle with a white check. The light surface and system orange, red and blue follow the palette of Apple Reminders without reusing its artwork.
 
 - `AppIcon.icns` contains all ten 1x and 2x representations used by the macOS app.
 - `AppIcon-1024.png` is the sRGB master image with a transparent margin.
@@ -79,11 +71,11 @@ Two vertical boundaries represent a time window. The end of the completion path 
 - `Source/AppIcon.svg` contains the complete static vector artwork. `Source/symbol.svg` contains the original foreground on a transparent background.
 - `LICENSE.txt` records the original asset provenance and terms of use.
 
-The project drew the icon on December 7, 2026, with simple, large shapes that remain recognizable at small sizes. The geometry is original to this project. [Apple app icon guidelines](https://developer.apple.com/design/human-interface-guidelines/app-icons)
+The project drew the icon on December 7, 2026, and redrew it on December 17, 2026, with simple, large shapes that remain recognizable at small sizes. The geometry is original to this project. [Apple app icon guidelines](https://developer.apple.com/design/human-interface-guidelines/app-icons)
 
 Each PNG size renders directly from SVG. The 16- and 32-point versions use minor optical adjustments. macOS `iconutil` packages the ICNS. The build produces static PNG and ICNS assets using Command Line Tools. It does not use Icon Composer or validate native Liquid Glass rendering.
 '''
 (BUNDLE/'README.md').write_text(readme)
-manifest={'name':'Apple Event Reminder — Interval','created':'2026-12-07','artwork_origin':'original project geometry','rendering':'independent SVG rasterization; macOS iconutil packaging','source_sha256':hashlib.sha256((SOURCE/'AppIcon.svg').read_bytes()).hexdigest(),'representations':entries,'native_icon_composer':'not used','xcode_icon_compile':'not run'}
+manifest={'name':'Apple Event Reminder — Interval','created':'2026-12-07','updated':'2026-12-17','artwork_origin':'original project geometry','rendering':'independent SVG rasterization; macOS iconutil packaging','source_sha256':hashlib.sha256((SOURCE/'AppIcon.svg').read_bytes()).hexdigest(),'representations':entries,'native_icon_composer':'not used','xcode_icon_compile':'not run'}
 (BUNDLE/'BUILD.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
 print(BUNDLE)

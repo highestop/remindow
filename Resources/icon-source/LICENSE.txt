@@ -2,7 +2,7 @@ Apple Event Reminder — Original Icon Artwork
 
 Copyright (c) 2026 Apple Event Reminder project contributors.
 
-The artwork was created for Apple Event Reminder. Its geometry consists of two boundaries for a time window and a completion path.
+The artwork was created for Apple Event Reminder. Its geometry consists of two boundaries for a time window and a completion circle.
 The artwork does not use an icon library, third-party graphics, or an existing brand mark as its source.
 
 Permission is granted to use, modify, and distribute the artwork and its generated assets with this project.
