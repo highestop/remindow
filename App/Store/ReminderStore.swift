@@ -95,7 +95,7 @@ final class ReminderStore: ObservableObject {
             guard var items = demoItems else { return }
             let cal = Calendar(identifier: .gregorian)
             let now = PreviewFixtures.referenceDate(in: cal)
-            PreviewData.complete(item, in: &items, now: now, calendar: cal)
+            PreviewData.complete(item, in: &items, now: now)
             demoItems = items
             phase = .ready(FocusBoard(items: items, now: now, calendar: cal))
             #endif

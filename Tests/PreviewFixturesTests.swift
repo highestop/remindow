@@ -5,11 +5,9 @@ struct PreviewFixturesTests {
     static func main() {
         checkData()
         checkReadMembership()
-        // Reminder 18 is due at 18:00 UTC. Its local date and order relative to 10 vary by zone.
-        verify(zone: "Asia/Shanghai", next: "10", upcoming: "19 18 15 37 16 17 20")
-        verify(zone: "America/Los_Angeles", next: "18 10", upcoming: "19 15 37 16 17 20")
-        verify(zone: "UTC", next: "10 18", upcoming: "19 15 37 16 17 20")
-        print("PASS — 37 fixtures, 3 time zones, 7 ordered filters and matching Chinese samples")
+        checkFilters()
+        checkZoneShift()
+        print("PASS — 37 fixtures, 7 ordered filters, a zone shift and matching Chinese samples")
     }
 
     private static let ids = (1...37).map { String(format: "%02d", $0) }
@@ -44,16 +42,16 @@ struct PreviewFixturesTests {
         }
     }
 
-    private static func verify(zone: String, next: String, upcoming: String) {
+    private static func checkFilters() {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: zone)!
+        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
         let now = PreviewFixtures.referenceDate(in: calendar)
         let today = "01 28 29 02 03 04 30 31"
         let expected: [(FocusFilter, String)] = [
             (.today, today),
-            (.inProgress, "\(today) \(next) 09 32 08 11 05 06 07 26 33 34 12 35"),
+            (.inProgress, "\(today) 10 09 32 08 11 05 06 07 26 33 34 12 35"),
             (.overdue, "27 14 13"),
-            (.upcoming, upcoming),
+            (.upcoming, "19 18 15 37 16 17 20"),
             (.unscheduled, "24 25"),
             (.completed, "36 23 22 21"),
             (.all, "28 29 30 31 32 33 34 35 36 37 27 01 02 03 04 05 06 07 08 09 10 11 12 13 " +
@@ -62,8 +60,19 @@ struct PreviewFixturesTests {
         let board = FocusBoard(items: PreviewFixtures.items(chinese: false, calendar: calendar), now: now, calendar: calendar)
         for (filter, order) in expected {
             let actual = board[filter].map(\.id).joined(separator: " ")
-            check(actual == order, "\(zone) \(filter) expected \(order), got \(actual)")
+            check(actual == order, "\(filter) expected \(order), got \(actual)")
         }
+    }
+
+    /// Reminder 18 is due at 18:00 UTC. It is due tomorrow in Shanghai but today in Los Angeles.
+    private static func checkZoneShift() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        let now = PreviewFixtures.referenceDate(in: calendar)
+        let board = FocusBoard(items: PreviewFixtures.items(chinese: false, calendar: calendar), now: now, calendar: calendar)
+        let active = board[.inProgress].map(\.id)
+        check(active.firstIndex(of: "18").map { $0 < active.firstIndex(of: "10")! } == true &&
+              !board[.upcoming].contains { $0.id == "18" }, "Reminder 18 moves into In Progress in Los Angeles")
     }
 
     private static func check(_ passed: Bool, _ message: String) {

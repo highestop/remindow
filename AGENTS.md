@@ -43,7 +43,7 @@ open "$preview" --args --demo --dark -AppleLanguages '(en)' -AppleLocale en_US
 ```
 
 - Use `--light` for light appearance or `-AppleLanguages '(zh-Hans)' -AppleLocale zh_CN` for Simplified Chinese.
-- Add a state flag to `--demo` only when the change affects that state. Use `--edge-cases` for missing dates, account labels, locations and multiple rules, `--permission` or `--denied` for the access views and `--empty` for the empty view.
+- Add a state flag to `--demo` only when the change affects that state. Use `--edge-cases` for missing dates, account labels, locations and multiple rules, and `--permission` or `--denied` for the access views. Complete samples 24 and 25 to see an empty filter.
 - For an authorized live check, quit Preview and run `open -W --stdout "$PWD/.build/read-check.txt" "$preview" --args --read-check`. This checks the entire accessible store and prints aggregate results. Keep the report local.
 
 ## Release and installation
