@@ -28,7 +28,7 @@ Apple Event Reminder is a macOS menu bar companion for Apple Reminders. Use Swif
 
 - Documentation — check links and examples. Match screenshot language to the document and capture only synthetic data.
 - Logic or examples — run `./scripts/test.sh`. Keep example IDs stable in [PreviewFixtures.swift](App/Debug/PreviewFixtures.swift) and update [the expected groups](Tests/PreviewFixturesTests.swift) alongside them.
-- UI — check both appearances and languages, all six filters, long text, disclosure, keyboard shortcuts, Escape, outside dismissal, repeated clicks and selection after reopening.
+- UI — check both appearances and languages, every sidebar filter, long text, disclosure, keyboard shortcuts, Escape, outside dismissal, repeated clicks and selection after reopening.
 - System integration — base claims about fields, recurrence and sync on observed results. State what remains untested. Record releases and significant validation findings in [validation](docs/validation/README.md). Keep routine build logs local.
 
 ## Preview safely

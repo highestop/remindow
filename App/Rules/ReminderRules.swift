@@ -1,7 +1,10 @@
 import Foundation
 
 enum FocusFilter: CaseIterable {
-    case today, inProgress, overdue, upcoming, completed, unscheduled
+    case today, inProgress, overdue, upcoming, unscheduled, completed, all
+
+    // These filters partition the source. Today and All are additional views.
+    static let primary = allCases.filter { $0 != .today && $0 != .all }
 }
 
 struct ReminderItem: Identifiable {
@@ -111,10 +114,10 @@ struct FocusBoard {
     init(items: [ReminderItem], now: Date, calendar: Calendar) {
         self.calendar = calendar
         today = calendar.startOfDay(for: now)
-        for item in items {
-            let entry = FocusEntry(item: item, calendar: calendar)
+        var entries = items.map { FocusEntry(item: $0, calendar: calendar) }
+        for entry in entries {
             let group: FocusFilter
-            if item.isCompleted {
+            if entry.item.isCompleted {
                 group = .completed
             } else if let end = entry.dueDay, let start = entry.startDay {
                 group = end < today ? .overdue : (today < start ? .upcoming : .inProgress)
@@ -123,10 +126,18 @@ struct FocusBoard {
             }
             contents[group, default: []].append(entry)
         }
-        for group in FocusFilter.allCases where group != .today {
+        for group in FocusFilter.primary {
             contents[group]?.sort(by: FocusEntry.ordered)
         }
         contents[.today] = self[.inProgress].filter { $0.dueDay == today }
+
+        // Stable sorting preserves source order for equal or missing creation times.
+        entries.sort { lhs, rhs in
+            guard let a = lhs.item.creationDate else { return false }
+            guard let b = rhs.item.creationDate else { return true }
+            return a > b
+        }
+        contents[.all] = entries
     }
 
     subscript(filter: FocusFilter) -> [FocusEntry] { contents[filter] ?? [] }

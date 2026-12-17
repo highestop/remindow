@@ -1,12 +1,12 @@
 # Focus in the menu bar
 
-Revision R22 · macOS 26 or later · December 17, 2026 · [Original focus period request](https://github.com/highestop/apple-event-reminder/issues/6#issuecomment-7723926153)
+Revision R23 · macOS 26 or later · December 17, 2026 · [Original focus period request](https://github.com/highestop/apple-event-reminder/issues/6#issuecomment-7723926153)
 
 A single menu bar popover shows when to pay attention to a reminder and lets you mark incomplete reminders complete. Reminders owns every record and handles editing, recurrence advancement and syncing. There is no separate task database or migration. The companion keeps the app identity and leaves old start fields untouched.
 
 ## Membership
 
-All comparisons use civil days in the current time zone. The native macOS sidebar shows all six filters in the order below, with uniform labels and right-aligned counts, including zero. Use the system selection highlight and foreground so the selected symbol stays legible. Unselected symbols use the accent color, except for Overdue, which uses red when it has items. The panel opens on In Progress. Command-1 through Command-6 follow the sidebar from top to bottom. Switching filters scrolls the right pane to the top. The sidebar stays available when a list is empty or a reminder expands. Closing the panel keeps the current filter for this session.
+All comparisons use civil days in the current time zone. The native macOS sidebar shows all seven filters in the order below, with uniform labels and right-aligned counts, including zero. Use the system selection highlight and foreground so the selected symbol stays legible. Unselected symbols use the accent color, except for Overdue, which uses red when it has items. The panel opens on In Progress. Command-1 through Command-7 follow the sidebar from top to bottom. Switching filters scrolls the right pane to the top. The sidebar stays available when a list is empty or a reminder expands. Closing the panel keeps the current filter for this session.
 
 | Filter | Included |
 | --- | --- |
@@ -14,12 +14,14 @@ All comparisons use civil days in the current time zone. The native macOS sideba
 | In Progress | Incomplete and focus start ≤ today ≤ due day |
 | Overdue | Incomplete and due before today |
 | Not Started | Incomplete and focus start after today |
-| Completed | All finished reminders, even without a deadline or completion timestamp |
 | Unscheduled | Incomplete with no usable due day, including partial dates missing a year, month or day |
+| Completed | All finished reminders, even without a deadline or completion timestamp |
+| All | Every reminder returned by EventKit, once per record, regardless of deadline or completion |
 
-- Every reminder returned by EventKit belongs to exactly one of In Progress, Overdue, Not Started, Completed or Unscheduled. Today is a subset of In Progress.
+- Every reminder returned by EventKit belongs to exactly one of In Progress, Overdue, Not Started, Unscheduled or Completed. Today is a subset of In Progress. The All count equals the sum of the five nonoverlapping views.
 - A date without a time counts as an all-day deadline. Unscheduled reminders have no focus period, even if they have a creation date or repeat rule. Adding or removing a due date in Reminders moves an unfinished item between views.
-- Dated active groups sort by earliest due day, timed deadlines before all-day items, then by time. Completed sorts by completion time and Unscheduled by creation time, both newest first with missing times last. Break ties by title and then record identifier.
+- Dated active groups sort by earliest due day, timed deadlines before all-day items, then by time. Completed sorts by completion time and Unscheduled by creation time, both newest first with missing times last. These views break ties by title and then record identifier.
+- All sorts solely by creation timestamp, newest first. Equal timestamps preserve source order. Reminders without a creation timestamp appear last in source order. Group by local creation day and show the creation time beside the list metadata. Mark completed items with a noninteractive checkmark and show their completion time in details.
 - Match repeat patterns in the deadline’s source time zone, then convert the previous and current deadlines to local days. Floating times and all-day dates keep their local meaning. The old start field never participates.
 - Changes to Reminders, permission, local day and time zone refresh the projection. The app checks for missed day changes on wake and before opening. It does not poll.
 
@@ -44,8 +46,8 @@ Use calendar units and the rule interval. A monthly deadline at month end aligns
 ## Interaction and limits
 
 - A template status item opens a transient native popover. The top-right buttons open Apple Calendar, open Apple Reminders and quit the companion, in that order. The Calendar button launches or activates the app without requesting access to calendar events. No Dock icon, window, task editor or list manager.
-- Incomplete reminders in writable lists show a circular completion button on the leading edge of the title line. Clicking it sets `isCompleted = true` via EventKit and refreshes the board immediately: the completed reminder moves to **Completed**, and for repeating reminders Reminders generates the next cycle’s occurrence, which appears in its new focus filter. Hovering over the button highlights only the circle. Completed reminders and read-only lists omit the button.
-- Day headers use the same bold, rounded subheadline font for the relative time on the left and the date on the right. Dates use the secondary text color. Overdue relative times are red. Today's groups, unknown completion dates and the **No due date** group each use a single heading.
+- Incomplete reminders in writable lists show a circular completion button on the leading edge of the title line. Clicking it sets `isCompleted = true` via EventKit and refreshes the board immediately: the completed reminder moves to **Completed**, and for repeating reminders Reminders generates the next cycle’s occurrence, which appears in its new focus filter. Hovering over the button highlights only the circle. Completed reminders and read-only lists omit the button. Completing a one-off reminder leaves it in All at its original creation time.
+- Day headers use the same bold, rounded subheadline font for the relative time on the left and the date on the right. Dates use the secondary text color. Overdue relative times are red. Today's groups, unknown creation or completion dates and the **No due date** group each use a single heading.
 - Separate reminders with spacing. Only the expanded reminder has a rounded background. Hovering over a reminder leaves its background unchanged.
 - Keep the title on one line with a trailing ellipsis for overflow. Center the disclosure arrow vertically on the title. It rotates in place from right to down when expanded.
 - When collapsed, show the focus period, due time, repeat summary and completion time as applicable in a left-aligned caption. Omit this line for unscheduled reminders without a repeat rule. Show a single date for a one-day period and a count for multiple repeat rules. The last line shows the list color and name with icons for notes, a URL, a location or alerts.

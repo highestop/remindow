@@ -8,8 +8,9 @@ extension FocusFilter {
         case .today: String(localized: "Today")
         case .overdue: String(localized: "Overdue")
         case .upcoming: String(localized: "Not Started")
-        case .completed: String(localized: "Completed")
         case .unscheduled: String(localized: "Unscheduled")
+        case .completed: String(localized: "Completed")
+        case .all: String(localized: "All")
         }
     }
 
@@ -19,8 +20,9 @@ extension FocusFilter {
         case .today: "calendar"
         case .overdue: "exclamationmark.circle.fill"
         case .upcoming: "clock"
-        case .completed: "checkmark.circle.fill"
         case .unscheduled: "tray"
+        case .completed: "checkmark.circle.fill"
+        case .all: "tray.full"
         }
     }
 
@@ -30,8 +32,9 @@ extension FocusFilter {
         case .today: String(localized: "Nothing due today")
         case .overdue: String(localized: "Nothing overdue")
         case .upcoming: String(localized: "No upcoming reminders")
-        case .completed: String(localized: "No completed reminders")
         case .unscheduled: String(localized: "No unscheduled reminders")
+        case .completed: String(localized: "No completed reminders")
+        case .all: String(localized: "No reminders")
         }
     }
 }

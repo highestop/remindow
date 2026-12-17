@@ -26,6 +26,7 @@ enum FocusMembershipCheck {
             if due < today { expected[.overdue, default: []].insert(item.id) }
             if start > today { expected[.upcoming, default: []].insert(item.id) }
         }
+        expected[.all] = seen
         return FocusFilter.allCases.allSatisfy { filter in
             let actual = idsFor(filter)
             let wanted = expected[filter] ?? []

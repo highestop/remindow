@@ -22,6 +22,7 @@ struct FocusList: View {
                             }
                             ReminderRow(
                                 entry: entry,
+                                filter: selection,
                                 expanded: expandedID == entry.id,
                                 isCompleting: completingIDs.contains(entry.id),
                                 toggle: {
@@ -56,10 +57,11 @@ struct FocusList: View {
     }
 
     private func groupDay(_ entry: FocusEntry) -> Date? {
-        if selection == .completed {
-            return entry.item.completionDate.map { board.calendar.startOfDay(for: $0) }
+        switch selection {
+        case .all: entry.item.creationDate.map { board.calendar.startOfDay(for: $0) }
+        case .completed: entry.item.completionDate.map { board.calendar.startOfDay(for: $0) }
+        default: entry.dueDay
         }
-        return entry.dueDay
     }
 
     private func dayHeader(_ day: Date?) -> some View {
@@ -67,8 +69,11 @@ struct FocusList: View {
             if let day {
                 let offset = board.calendar.dateComponents([.day], from: board.today, to: day).day ?? 0
                 if offset == 0 {
-                    Text(selection == .completed ? "Completed today" : "Due today")
-                        .foregroundStyle(selection == .completed ? Color.green : .accentColor)
+                    switch selection {
+                    case .all: Text("Created today").foregroundStyle(Color.accentColor)
+                    case .completed: Text("Completed today").foregroundStyle(Color.green)
+                    default: Text("Due today").foregroundStyle(Color.accentColor)
+                    }
                 } else {
                     let sameYear = board.calendar.isDate(day, equalTo: board.today, toGranularity: .year)
                     let style = Date.FormatStyle.dateTime.month(.abbreviated).day().weekday(.abbreviated)
@@ -79,7 +84,11 @@ struct FocusList: View {
                         .foregroundStyle(.secondary)
                 }
             } else {
-                Text(selection == .unscheduled ? "No due date" : "Unknown completion date")
+                switch selection {
+                case .all: Text("Unknown creation date")
+                case .completed: Text("Unknown completion date")
+                default: Text("No due date")
+                }
             }
         }
         .font(.system(.subheadline, design: .rounded).weight(.bold))

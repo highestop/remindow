@@ -5,12 +5,14 @@
 "Not Started" = "未开始";
 "Unscheduled" = "未计划";
 "Completed" = "已完成";
+"All" = "全部";
 "Nothing needs attention right now" = "当前没有需要关注的事项";
 "Nothing due today" = "今天没有到期事项";
 "Nothing overdue" = "没有已过期的事项";
 "No upcoming reminders" = "没有未开始的事项";
 "No unscheduled reminders" = "没有未计划的事项";
 "No completed reminders" = "还没有已完成的事项";
+"No reminders" = "还没有提醒事项";
 "Couldn’t load reminders" = "无法读取提醒事项";
 "Try Again" = "重试";
 "Couldn’t open Calendar" = "无法打开“日历”";
@@ -26,9 +28,11 @@
 "Open System Settings" = "打开系统设置";
 "Allow Access" = "允许访问";
 "Completed today" = "今天完成";
+"Created today" = "今天创建";
 "Due today" = "今天到期";
 "No due date" = "无截止日期";
 "Unknown completion date" = "完成日期未知";
+"Unknown creation date" = "创建日期未知";
 "Yesterday" = "昨天";
 "Tomorrow" = "明天";
 "%lld days ago" = "%lld 天前";
@@ -57,6 +61,7 @@
 "%@ after" = "延后 %@";
 
 "Title" = "标题";
+"Created at %@" = "创建于 %@";
 "Created" = "创建时间";
 
 /* Repeat rules */

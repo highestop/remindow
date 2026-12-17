@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ReminderRow: View {
     let entry: FocusEntry
+    let filter: FocusFilter
     let expanded: Bool
     let isCompleting: Bool
     let toggle: () -> Void
@@ -10,6 +11,8 @@ struct ReminderRow: View {
     @ViewState private var hoveringComplete = false
 
     private var item: ReminderItem { entry.item }
+    private var showsCompletedMark: Bool { filter == .all && item.isCompleted }
+    private var hasLeadingSymbol: Bool { complete != nil || showsCompletedMark }
     private var title: String { item.title.isEmpty ? String(localized: "Untitled") : item.title }
     private var listColor: Color {
         guard let rgb = item.color else { return .accentColor }
@@ -29,6 +32,14 @@ struct ReminderRow: View {
                     completeButton(action: complete)
                         .padding(.leading, 10)
                         .padding(.top, 9)
+                } else if showsCompletedMark {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 17))
+                        .foregroundStyle(.green)
+                        .frame(width: 21, height: 20)
+                        .padding(.leading, 10)
+                        .padding(.top, 9)
+                        .accessibilityLabel("Completed")
                 }
                 Button(action: toggle) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -56,7 +67,7 @@ struct ReminderRow: View {
                         }
                         if !expanded {
                             VStack(alignment: .leading, spacing: 3) {
-                                if entry.due != nil || item.isCompleted || !item.rules.isEmpty {
+                                if entry.due != nil || filter == .completed || !item.rules.isEmpty {
                                     schedule
                                 }
                                 metadata
@@ -66,7 +77,7 @@ struct ReminderRow: View {
                             .lineLimit(1)
                         }
                     }
-                    .padding(.leading, complete == nil ? 12 : 8)
+                    .padding(.leading, hasLeadingSymbol ? 8 : 12)
                     .padding(.trailing, 12)
                     .padding(.vertical, 9)
                     .contentShape(Rectangle())
@@ -140,12 +151,14 @@ struct ReminderRow: View {
                     Text("\(item.rules.count) repeat rules")
                 }
             }
-            if item.isCompleted, let completed = item.completionDate {
-                Image(systemName: "checkmark.circle").accessibilityLabel("Completed")
-                Text(completed.formatted(date: entry.due == nil ? .abbreviated : .omitted, time: .shortened))
-                    .monospacedDigit()
-            } else if item.isCompleted && entry.due == nil {
-                Text("Unknown completion date")
+            if filter == .completed {
+                if let completed = item.completionDate {
+                    Image(systemName: "checkmark.circle").accessibilityLabel("Completed")
+                    Text(completed.formatted(date: entry.due == nil ? .abbreviated : .omitted, time: .shortened))
+                        .monospacedDigit()
+                } else if entry.due == nil {
+                    Text("Unknown completion date")
+                }
             }
         }
         .minimumScaleFactor(0.9)
@@ -165,6 +178,15 @@ struct ReminderRow: View {
             if item.url != nil { Image(systemName: "link").accessibilityLabel("URL") }
             if item.location != nil { Image(systemName: "mappin").accessibilityLabel("Location") }
             if !item.alarms.isEmpty { Image(systemName: "bell").accessibilityLabel("Alert") }
+            if filter == .all, let created = item.creationDate {
+                Spacer(minLength: 4)
+                let time = created.formatted(date: .omitted, time: .shortened)
+                Text(time)
+                    .monospacedDigit()
+                    .fixedSize()
+                    .help("Created")
+                    .accessibilityLabel("Created at \(time)")
+            }
         }
     }
 
@@ -213,7 +235,7 @@ struct ReminderRow: View {
         .font(.callout)
         .textSelection(.enabled)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, complete == nil ? 12 : 39)
+        .padding(.leading, hasLeadingSymbol ? 39 : 12)
         .padding(.trailing, 12)
         .padding(.bottom, 14)
     }

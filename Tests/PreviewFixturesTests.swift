@@ -7,7 +7,7 @@ struct PreviewFixturesTests {
         verify(zone: "Asia/Shanghai", next: "10", upcoming: "19 18 15 37 16 17 20")
         verify(zone: "America/Los_Angeles", next: "18 10", upcoming: "19 15 37 16 17 20")
         verify(zone: "UTC", next: "10 18", upcoming: "19 15 37 16 17 20")
-        print("PASS — 37 fixtures, 2 languages, 3 time zones, 6 ordered filters and full coverage")
+        print("PASS — 37 fixtures, 2 languages, 3 time zones, 7 ordered filters and full coverage")
     }
 
     private static func verify(zone: String, next: String, upcoming: String) {
@@ -21,8 +21,10 @@ struct PreviewFixturesTests {
             (.inProgress, "\(today) \(next) 09 32 08 11 05 06 07 26 33 34 12 35"),
             (.overdue, "27 14 13"),
             (.upcoming, upcoming),
+            (.unscheduled, "24 25"),
             (.completed, "36 23 22 21"),
-            (.unscheduled, "24 25")
+            (.all, "28 29 30 31 32 33 34 35 36 37 27 01 02 03 04 05 06 07 08 09 10 11 12 13 " +
+                   "14 15 16 17 18 19 20 21 22 23 24 25 26")
         ]
 
         checkReadMembership(in: calendar)
@@ -52,8 +54,9 @@ struct PreviewFixturesTests {
                 let actual = board[filter].map(\.id).joined(separator: " ")
                 check(actual == order, "\(language) \(zone) \(filter) expected \(order), got \(actual)")
             }
-            let primary = FocusFilter.allCases.filter { $0 != .today }.flatMap { board[$0].map(\.id) }
-            check(primary.sorted() == ids, "\(language) \(zone) every reminder appears once outside Today")
+            let primary = FocusFilter.allCases.filter { $0 != .today && $0 != .all }
+            check(primary.flatMap { board[$0].map(\.id) }.sorted() == ids,
+                  "\(language) \(zone) the five primary filters cover every reminder exactly once")
         }
     }
 
@@ -96,6 +99,9 @@ struct PreviewFixturesTests {
             duplicate[filter] = ids + ids.prefix(1)
             check(!accepts(duplicate), "Duplicate row in \(filter)")
         }
+        var unrelated = rows
+        unrelated[.all]?[0] = "unexpected"
+        check(!accepts(unrelated), "All must match the source IDs even when its count is correct")
         var swapped = rows
         swapped[.overdue] = rows[.upcoming]
         swapped[.upcoming] = rows[.overdue]

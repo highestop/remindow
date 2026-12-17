@@ -50,10 +50,11 @@ One-time reminders usually start on the day you create them. Repeating reminders
 | In Progress | ⌘2 | Today’s reminders and upcoming ones already in focus |
 | Overdue | ⌘3 | Unfinished reminders due before today |
 | Not Started | ⌘4 | Reminders whose focus period starts later |
-| Completed | ⌘5 | Finished reminders, most recent first |
-| Unscheduled | ⌘6 | Unfinished reminders without a due date, most recently created first |
+| Unscheduled | ⌘5 | Unfinished reminders without a due date, most recently created first |
+| Completed | ⌘6 | Finished reminders, most recently completed first |
+| All | ⌘7 | Every reminder, including completed and unscheduled items, newest creation time first |
 
-For the total, leave out **Today**. Its 8 reminders are already in **In Progress**. In the example above, 21 in progress, 3 overdue, 7 not started, 4 completed and 2 unscheduled add up to 37.
+**All** counts each reminder once. In the example above, the 8 reminders due today are already among the 21 in progress, so the total is 37. The time on the right shows when you created the reminder. Items without a creation time appear last.
 
 Give an **Unscheduled** reminder a due date in Apple Reminders to move it into a dated view. A date alone is enough. You can also check it off directly in **Unscheduled**.
 

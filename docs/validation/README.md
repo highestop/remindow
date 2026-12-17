@@ -1,11 +1,19 @@
 # Validation records
 
+## 2.2.0 (52)
+
+Revision `R23` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `64bcd1fb6e5f49016ec2e4e9219e6b83524643b0c03ff9b5329395ed38df03ec`.
+
+- The [last three rows](../images/in-progress.png) are Unscheduled, Completed and All. The 37 demo records appeared once each in All. Completing sample 28 left it [in place](all-reminders.png) and changed Completed from 4 to 5. All stayed at 37.
+- Verified all seven shortcuts in English dark and Simplified Chinese light appearances, long titles, disclosure, re-opening with All selected, Escape, outside dismissal and the empty view. With edge cases enabled, samples 13, 36 and 37 appeared last under Unknown creation date in source order.
+- All 299 rule checks, 37 fixtures across two languages and three time zones, 84 localization key pairs and 11 release tests passed. Checked tied and missing timestamps, independent category coverage and erroneous All membership. Only synthetic reminders were completed.
+
 ## 2.1.0 (49)
 
 Revision `R22` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `8e46e0e08360d40757586294bfc6e0369ef5bf9bee05075a45c7b3bba93115c8`.
 
-- With Calendar closed, clicked **Open Calendar** in the [demo panel](../images/in-progress.png). The system Calendar app became active and the popover closed. Reopened the panel and clicked again. The same Calendar process returned to the foreground. **Open Reminders** still opened the system Reminders app. No calendar event access was requested.
-- Checked the three header labels in English dark and Simplified Chinese light appearances, all six shortcuts, [expanded details](../images/reminder-details.png), long text, repeated status clicks, retained selection, Escape and outside dismissal. Only synthetic reminders were used in captures.
+- With Calendar closed, clicked **Open Calendar** in the [demo panel](https://github.com/highestop/apple-event-reminder/blob/c0fdb3d2e24405981b18fd054025adc86e9ff3d7/docs/images/in-progress.png). The system Calendar app became active and the popover closed. Reopened the panel and clicked again. The same Calendar process returned to the foreground. **Open Reminders** still opened the system Reminders app. No calendar event access was requested.
+- Checked the three header labels in English dark and Simplified Chinese light appearances, all six shortcuts, [expanded details](https://github.com/highestop/apple-event-reminder/blob/c0fdb3d2e24405981b18fd054025adc86e9ff3d7/docs/images/reminder-details.png), long text, repeated status clicks, retained selection, Escape and outside dismissal. Only synthetic reminders were used in captures.
 - All 297 rule checks, 37 fixtures in two languages and three time zones, 79 localization key pairs and 11 release tests passed.
 
 ## 2.0.1 (47)

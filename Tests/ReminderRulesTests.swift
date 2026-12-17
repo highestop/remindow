@@ -12,8 +12,8 @@ struct ReminderRulesTests {
             let item = ReminderItem(id: "priority", title: "", priority: value)
             tests.check(item.priorityLevel == expected, "Priority value \(value)")
         }
-        tests.check(FocusFilter.allCases == [.today, .inProgress, .overdue, .upcoming, .completed, .unscheduled],
-                    "Filter order and Command-1 through Command-6")
+        tests.check(FocusFilter.allCases == [.today, .inProgress, .overdue, .upcoming, .unscheduled, .completed, .all],
+                    "Filter order and Command-1 through Command-7")
         for zone in ["Asia/Shanghai", "America/Los_Angeles"] {
             tests.run(zone)
         }
@@ -50,7 +50,29 @@ struct ReminderRulesTests {
         let afterOneOff = FocusBoard(items: [doneOneOff], now: now, calendar: calendar)
         check(afterOneOff[.today].isEmpty && afterOneOff[.inProgress].isEmpty &&
               afterOneOff[.completed].map(\.id) == ["oneoff"],
-              "Completed one-off reminder moves exclusively to Completed")
+              "Completed one-off reminder leaves Today and In Progress for Completed")
+
+        // All uses precise creation times across filters. Ties and missing dates retain input order.
+        let recent = now.addingTimeInterval(-60)
+        let older = now.addingTimeInterval(-120)
+        var mixed = [
+            ReminderItem(id: "today", title: "Today", due: day(12, 15), creationDate: older),
+            ReminderItem(id: "z-missing", title: "Z", due: day(12, 14), canComplete: false),
+            ReminderItem(id: "z-recent", title: "Z", due: day(12, 16), rules: [.init(frequency: .daily)],
+                         creationDate: recent),
+            ReminderItem(id: "done", title: "Done", isCompleted: true, completionDate: now,
+                         creationDate: now.addingTimeInterval(-180)),
+            ReminderItem(id: "a-recent", title: "A", creationDate: recent),
+            ReminderItem(id: "a-missing", title: "A", isCompleted: true)
+        ]
+        let expected = ["z-recent", "a-recent", "today", "done", "z-missing", "a-missing"]
+        let before = FocusBoard(items: mixed, now: now, calendar: calendar)
+        check(before[.all].map(\.id) == expected, "All orders every reminder once by creation time alone")
+        mixed[0].isCompleted = true
+        mixed[0].completionDate = now
+        let after = FocusBoard(items: mixed, now: now, calendar: calendar)
+        check(after[.all].map(\.id) == expected && after[.all][2].item.isCompleted,
+              "Completion updates the reminder in place in All")
 
         // Completing a repeating reminder produces a completed copy and advances the active record.
         let dailyCompleted = ReminderItem(id: "daily-done", title: "Daily", due: day(12, 15),
@@ -210,12 +232,12 @@ struct ReminderRulesTests {
             return FocusFilter.allCases.filter { !snapshot[$0].isEmpty }
         }
         moved.due = nil
-        check(filters(for: moved) == [.unscheduled], "\(zone) removing a deadline leaves no focus period")
+        check(filters(for: moved) == [.unscheduled, .all], "\(zone) removing a deadline leaves no focus period")
         moved.due = day(12, 31)
-        check(filters(for: moved) == [.today, .inProgress], "\(zone) assigning an all-day deadline restores focus")
+        check(filters(for: moved) == [.today, .inProgress, .all], "\(zone) assigning an all-day deadline restores focus")
         moved.due = nil
         moved.isCompleted = true
-        check(filters(for: moved) == [.completed], "\(zone) completion takes precedence even without timestamps")
+        check(filters(for: moved) == [.completed, .all], "\(zone) completion takes precedence even without timestamps")
 
         var repeating = once
         repeating.rules = [.init(frequency: .weekly)]
