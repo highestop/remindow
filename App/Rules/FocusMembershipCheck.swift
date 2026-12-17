@@ -16,7 +16,11 @@ enum FocusMembershipCheck {
             }
             // Partial date components do not necessarily resolve to a deadline.
             let entry = FocusEntry(item: item, calendar: calendar)
-            guard let due = entry.dueDay, let start = entry.startDay else { continue }
+            guard let due = entry.dueDay else {
+                expected[.unscheduled, default: []].insert(item.id)
+                continue
+            }
+            guard let start = entry.startDay else { return false }
             if due == today { expected[.today, default: []].insert(item.id) }
             if start <= today && today <= due { expected[.inProgress, default: []].insert(item.id) }
             if due < today { expected[.overdue, default: []].insert(item.id) }

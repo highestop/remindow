@@ -12,8 +12,8 @@ struct ReminderRulesTests {
             let item = ReminderItem(id: "priority", title: "", priority: value)
             tests.check(item.priorityLevel == expected, "Priority value \(value)")
         }
-        tests.check(FocusFilter.allCases == [.today, .inProgress, .overdue, .upcoming, .completed],
-                    "Filter order and Command-1 through Command-5")
+        tests.check(FocusFilter.allCases == [.today, .inProgress, .overdue, .upcoming, .completed, .unscheduled],
+                    "Filter order and Command-1 through Command-6")
         for zone in ["Asia/Shanghai", "America/Los_Angeles"] {
             tests.run(zone)
         }
@@ -119,6 +119,8 @@ struct ReminderRulesTests {
         check(today[.upcoming].map(\.item.id) == ["future", "once", "next month"], "\(zone) not started")
         check(today[.overdue].map(\.item.id) == ["first", "last"], "\(zone) past days only")
         check(today[.completed].map(\.item.id) == ["newer", "older", "unknown"], "\(zone) newest completion first")
+        check(today[.unscheduled].map(\.id) == ["undated", "undated repeat"],
+              "\(zone) undated reminders with or without recurrence")
         let tomorrow = board(items, on: day(12, 16))
         check(tomorrow[.overdue].map(\.item.id) == ["first", "last", "early", "late", "all day"], "\(zone) midnight")
 
@@ -202,9 +204,19 @@ struct ReminderRulesTests {
               "\(zone) deadline precedes creation")
         moved.due = day(12, firstDay)
         check(board([moved], on: day(12, firstDay))[.today].count == 1, "\(zone) created on deadline")
+
+        func filters(for item: ReminderItem) -> [FocusFilter] {
+            let snapshot = board([item], on: day(12, 31))
+            return FocusFilter.allCases.filter { !snapshot[$0].isEmpty }
+        }
         moved.due = nil
-        let undated = board([moved], on: day(12, 31))
-        check(FocusFilter.allCases.allSatisfy { undated[$0].isEmpty }, "\(zone) creation alone is insufficient")
+        check(filters(for: moved) == [.unscheduled], "\(zone) removing a deadline leaves no focus period")
+        moved.due = day(12, 31)
+        check(filters(for: moved) == [.today, .inProgress], "\(zone) assigning an all-day deadline restores focus")
+        moved.due = nil
+        moved.isCompleted = true
+        check(filters(for: moved) == [.completed], "\(zone) completion takes precedence even without timestamps")
+
         var repeating = once
         repeating.rules = [.init(frequency: .weekly)]
         check(board([repeating], on: day(12, 20))[.upcoming].first?.startDay == date(day(12, 25)),

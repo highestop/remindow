@@ -7,7 +7,7 @@ struct PreviewFixturesTests {
         verify(zone: "Asia/Shanghai", next: "10", upcoming: "19 18 15 37 16 17 20")
         verify(zone: "America/Los_Angeles", next: "18 10", upcoming: "19 15 37 16 17 20")
         verify(zone: "UTC", next: "10 18", upcoming: "19 15 37 16 17 20")
-        print("PASS — 37 fixtures, 2 languages, 3 time zones, 5 ordered filters and 2 hidden reminders")
+        print("PASS — 37 fixtures, 2 languages, 3 time zones, 6 ordered filters and full coverage")
     }
 
     private static func verify(zone: String, next: String, upcoming: String) {
@@ -21,7 +21,8 @@ struct PreviewFixturesTests {
             (.inProgress, "\(today) \(next) 09 32 08 11 05 06 07 26 33 34 12 35"),
             (.overdue, "27 14 13"),
             (.upcoming, upcoming),
-            (.completed, "36 23 22 21")
+            (.completed, "36 23 22 21"),
+            (.unscheduled, "24 25")
         ]
 
         checkReadMembership(in: calendar)
@@ -51,10 +52,8 @@ struct PreviewFixturesTests {
                 let actual = board[filter].map(\.id).joined(separator: " ")
                 check(actual == order, "\(language) \(zone) \(filter) expected \(order), got \(actual)")
             }
-            let visible = Set(FocusFilter.allCases.flatMap { board[$0].map(\.id) })
-            let hidden = items.filter { !visible.contains($0.id) }
-            check(hidden.map(\.id).sorted() == ["24", "25"] && hidden.allSatisfy { !$0.isCompleted && $0.due == nil },
-                  "\(language) only unfinished, undated items 24 and 25 should be hidden")
+            let primary = FocusFilter.allCases.filter { $0 != .today }.flatMap { board[$0].map(\.id) }
+            check(primary.sorted() == ids, "\(language) \(zone) every reminder appears once outside Today")
         }
     }
 
@@ -74,14 +73,21 @@ struct PreviewFixturesTests {
             ReminderItem(id: "past", title: "", due: day(14)),
             ReminderItem(id: "later", title: "", due: day(16)),
             ReminderItem(id: "done", title: "", isCompleted: true),
-            ReminderItem(id: "partial", title: "", due: DateComponents(hour: 9))
+            ReminderItem(id: "partial", title: "Task 10", due: DateComponents(hour: 9)),
+            ReminderItem(id: "readonly", title: "Task 2", canComplete: false),
+            ReminderItem(id: "editable", title: "Task 2"),
+            ReminderItem(id: "older", title: "A", creationDate: now.addingTimeInterval(-120)),
+            ReminderItem(id: "newer", title: "Z", due: DateComponents(year: 2026, month: 12),
+                         rules: [.init(frequency: .monthly)], creationDate: now.addingTimeInterval(-60))
         ]
         let board = FocusBoard(items: items, now: now, calendar: calendar)
         let rows = Dictionary(uniqueKeysWithValues: FocusFilter.allCases.map { ($0, board[$0].map(\.id)) })
         func accepts(_ result: [FocusFilter: [String]]) -> Bool {
             FocusMembershipCheck.matches(items, now: now, calendar: calendar) { result[$0] ?? [] }
         }
-        check(accepts(rows), "Incomplete dates are hidden, completed items need no deadline")
+        check(rows[.unscheduled] == ["newer", "older", "editable", "readonly", "partial"],
+              "Newest creation time first, missing times last, then natural title and ID")
+        check(accepts(rows), "All reminders are accounted for, even without a usable deadline")
         for (filter, ids) in rows {
             var missing = rows
             missing[filter] = Array(ids.dropFirst())

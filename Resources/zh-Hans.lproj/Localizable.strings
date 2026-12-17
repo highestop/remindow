@@ -3,11 +3,13 @@
 "Today" = "今天";
 "Overdue" = "已过期";
 "Not Started" = "未开始";
+"Unscheduled" = "未计划";
 "Completed" = "已完成";
 "Nothing needs attention right now" = "当前没有需要关注的事项";
 "Nothing due today" = "今天没有到期事项";
 "Nothing overdue" = "没有已过期的事项";
 "No upcoming reminders" = "没有未开始的事项";
+"No unscheduled reminders" = "没有未计划的事项";
 "No completed reminders" = "还没有已完成的事项";
 "Couldn’t load reminders" = "无法读取提醒事项";
 "Try Again" = "重试";
@@ -23,6 +25,7 @@
 "Allow Access" = "允许访问";
 "Completed today" = "今天完成";
 "Due today" = "今天到期";
+"No due date" = "无截止日期";
 "Unknown completion date" = "完成日期未知";
 "Yesterday" = "昨天";
 "Tomorrow" = "明天";

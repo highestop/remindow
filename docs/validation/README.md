@@ -1,5 +1,21 @@
 # Validation records
 
+## 2.0.0 (42)
+
+Revision `R19` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `1826e0c305c3e85b4b8a4b8de93c3ed8d04642674414ba810d36941d429cafd9`.
+
+- Tested Unscheduled with two creation times one minute apart in reverse title order, missing creation times and a monthly repeat missing its due day. All 297 rule checks and the fixture suites passed. The read-only check found zero records missing from the union of all six views. Installed counts matched. No live edits or sync tests were performed.
+- All 11 release tests, the universal signature, dSYM, archive and installed copy checks passed. Sizes matched build 41. CPU time held at 0.56 seconds across five idle seconds with no children at either endpoint.
+
+## 2.0.0 (41)
+
+Revision `R18` on macOS 27.2.1, Apple silicon, December 17, 2026. Source digest using the [build 32 method](#200-32) was `e1430ff8576257141c69c6cb647c0a51e0472b91b98b30ed7f3755b7af91b01d`.
+
+- All 297 rule checks passed. Across two languages and three time zones, the five views other than Today contained each of the 37 sample IDs exactly once. Today matched the due-today subset of In Progress. Cases covered partial dates, read-only lists, undated repeats, all-day deadlines, removing a deadline and completion without a timestamp.
+- In English dark and Simplified Chinese light demos, checked all six shortcuts, disclosure, long titles, Escape, repeated opening and retained selection. The English Unscheduled label was truncated at 418 points and fit at 464. Completing samples 24 and 25 emptied Unscheduled and raised Completed from 4 to 6. Outside dismissal passed in the light demo.
+- The read-only EventKit membership check passed. The installed app showed the same counts in all six views. Only synthetic data was used in screenshots and completion tests. Live edits and cross-device sync were not tested.
+- All 11 release tests and 77 localization key pairs passed. Checked the universal binary, dSYM UUIDs, bundle contents, signature, archive and installed copy. Bundle files totaled 1,171,385 bytes and the executable 746,944 bytes, up 336 and 96 bytes from build 40. CPU time stayed at 0.61 seconds over five idle seconds with no children at either endpoint.
+
 ## 2.0.0 (40)
 
 Revision `R17` on macOS 27.2.1, Apple silicon.

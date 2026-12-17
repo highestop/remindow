@@ -56,7 +56,9 @@ struct ReminderRow: View {
                         }
                         if !expanded {
                             VStack(alignment: .leading, spacing: 3) {
-                                schedule
+                                if entry.due != nil || item.isCompleted || !item.rules.isEmpty {
+                                    schedule
+                                }
                                 metadata
                             }
                             .font(.caption)
@@ -138,11 +140,11 @@ struct ReminderRow: View {
                     Text("\(item.rules.count) repeat rules")
                 }
             }
-            if let completed = item.completionDate {
+            if item.isCompleted, let completed = item.completionDate {
                 Image(systemName: "checkmark.circle").accessibilityLabel("Completed")
                 Text(completed.formatted(date: entry.due == nil ? .abbreviated : .omitted, time: .shortened))
                     .monospacedDigit()
-            } else if entry.due == nil {
+            } else if item.isCompleted && entry.due == nil {
                 Text("Unknown completion date")
             }
         }
@@ -179,7 +181,7 @@ struct ReminderRow: View {
             if let created = item.creationDate {
                 field("Created", created.formatted(date: .abbreviated, time: .shortened))
             }
-            if let completed = item.completionDate {
+            if item.isCompleted, let completed = item.completionDate {
                 field("Completed", completed.formatted(date: .abbreviated, time: .shortened))
             }
             let listName = [item.account, item.list].filter { !$0.isEmpty }.joined(separator: " › ")

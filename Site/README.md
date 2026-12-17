@@ -50,8 +50,11 @@ One-time reminders usually start on the day you create them. Repeating reminders
 | Overdue | ⌘3 | Unfinished reminders due before today |
 | Not Started | ⌘4 | Reminders whose focus period starts later |
 | Completed | ⌘5 | Finished reminders, most recent first |
+| Unscheduled | ⌘6 | Unfinished reminders without a due date, most recently created first |
 
-In the example above, the 8 reminders in **Today** are included in the 21 in **In Progress**. Unfinished reminders without a due date stay in Apple Reminders.
+For the total, leave out **Today**. Its 8 reminders are already in **In Progress**. In the example above, 21 in progress, 3 overdue, 7 not started, 4 completed and 2 unscheduled add up to 37.
+
+Give an **Unscheduled** reminder a due date in Apple Reminders to move it into a dated view. A date alone is enough. You can also check it off directly in **Unscheduled**.
 
 ## Why does macOS ask for full access?
 

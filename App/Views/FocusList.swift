@@ -79,7 +79,7 @@ struct FocusList: View {
                         .foregroundStyle(.secondary)
                 }
             } else {
-                Text("Unknown completion date")
+                Text(selection == .unscheduled ? "No due date" : "Unknown completion date")
             }
         }
         .font(.system(.subheadline, design: .rounded).weight(.bold))

@@ -206,10 +206,7 @@ final class ReminderStore: ObservableObject {
         let token = generation
         request = events.fetchReminders(matching: events.predicateForReminders(in: nil)) { [weak self] records in
             let board = records.map { reminders in
-                let items = reminders.compactMap { reminder -> ReminderItem? in
-                    guard reminder.isCompleted || reminder.dueDateComponents != nil else { return nil }
-                    return ReminderItem(reminder)
-                }
+                let items = reminders.map(ReminderItem.init)
                 return FocusBoard(items: items, now: Date(), calendar: Calendar(identifier: .gregorian))
             }
             DispatchQueue.main.async {

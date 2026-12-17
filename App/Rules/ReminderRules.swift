@@ -1,7 +1,7 @@
 import Foundation
 
 enum FocusFilter: CaseIterable {
-    case today, inProgress, overdue, upcoming, completed
+    case today, inProgress, overdue, upcoming, completed, unscheduled
 }
 
 struct ReminderItem: Identifiable {
@@ -42,7 +42,7 @@ struct FocusEntry: Identifiable {
     let dueDay: Date?
     let startDay: Date?
     var id: String { item.id }
-    var timed: Bool { item.due?.hour != nil }
+    var timed: Bool { due != nil && item.due?.hour != nil }
 
     init(item: ReminderItem, calendar: Calendar) {
         self.item = item
@@ -88,6 +88,10 @@ struct FocusEntry: Identifiable {
             let a = lhs.item.completionDate ?? .distantPast
             let b = rhs.item.completionDate ?? .distantPast
             if a != b { return a > b }
+        } else if lhs.dueDay == nil && rhs.dueDay == nil {
+            let a = lhs.item.creationDate ?? .distantPast
+            let b = rhs.item.creationDate ?? .distantPast
+            if a != b { return a > b }
         } else {
             if lhs.dueDay != rhs.dueDay { return (lhs.dueDay ?? .distantFuture) < (rhs.dueDay ?? .distantFuture) }
             if lhs.timed != rhs.timed { return lhs.timed }
@@ -109,12 +113,15 @@ struct FocusBoard {
         today = calendar.startOfDay(for: now)
         for item in items {
             let entry = FocusEntry(item: item, calendar: calendar)
+            let group: FocusFilter
             if item.isCompleted {
-                contents[.completed, default: []].append(entry)
+                group = .completed
             } else if let end = entry.dueDay, let start = entry.startDay {
-                let group: FocusFilter = end < today ? .overdue : (today < start ? .upcoming : .inProgress)
-                contents[group, default: []].append(entry)
+                group = end < today ? .overdue : (today < start ? .upcoming : .inProgress)
+            } else {
+                group = .unscheduled
             }
+            contents[group, default: []].append(entry)
         }
         for group in FocusFilter.allCases where group != .today {
             contents[group]?.sort(by: FocusEntry.ordered)
