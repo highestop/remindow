@@ -40,7 +40,7 @@ struct FocusPanel: View {
     @ObservedObject var store: ReminderStore
     @Environment(\.colorScheme) private var colorScheme
     @ViewState private var selection = FocusFilter.inProgress
-    @ViewState private var openError = false
+    @ViewState private var openError: LocalizedStringKey?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -74,8 +74,8 @@ struct FocusPanel: View {
             }
             if let completionError = store.completionError {
                 Text(completionError).foregroundStyle(.red).padding(.bottom, 10)
-            } else if openError {
-                Text("Couldn’t open Reminders").foregroundStyle(.red).padding(.bottom, 10)
+            } else if let openError {
+                Text(openError).foregroundStyle(.red).padding(.bottom, 10)
             }
         }
         .fontDesign(.rounded)
@@ -128,18 +128,15 @@ struct FocusPanel: View {
                 .minimumScaleFactor(0.8)
             Spacer(minLength: 2)
             Group {
-                Button(action: openReminders) {
-                    Label("Open Reminders", systemImage: "checklist")
-                        .frame(width: 18, height: 18)
+                headerButton("Open Calendar", systemImage: "calendar") {
+                    openApplication("com.apple.iCal", failure: "Couldn’t open Calendar")
                 }
-                .help("Open Reminders")
-                Button {
+                headerButton("Open Reminders", systemImage: "checklist") {
+                    openApplication("com.apple.reminders", failure: "Couldn’t open Reminders")
+                }
+                headerButton("Quit Apple Event Reminder", systemImage: "power") {
                     NSApp.terminate(nil)
-                } label: {
-                    Label("Quit Apple Event Reminder", systemImage: "power")
-                        .frame(width: 18, height: 18)
                 }
-                .help("Quit Apple Event Reminder")
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.glass)
@@ -151,13 +148,22 @@ struct FocusPanel: View {
         .padding(.bottom, 13)
     }
 
-    private func openReminders() {
-        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.reminders") else {
-            openError = true
+    private func headerButton(_ title: LocalizedStringKey, systemImage: String,
+                              action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .frame(width: 18, height: 18)
+        }
+        .help(title)
+    }
+
+    private func openApplication(_ bundleID: String, failure: LocalizedStringKey) {
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
+            openError = failure
             return
         }
         NSWorkspace.shared.openApplication(at: app, configuration: .init()) { _, error in
-            DispatchQueue.main.async { openError = error != nil }
+            DispatchQueue.main.async { openError = error == nil ? nil : failure }
         }
     }
 

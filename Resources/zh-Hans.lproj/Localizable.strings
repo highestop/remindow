@@ -13,7 +13,9 @@
 "No completed reminders" = "还没有已完成的事项";
 "Couldn’t load reminders" = "无法读取提醒事项";
 "Try Again" = "重试";
+"Couldn’t open Calendar" = "无法打开“日历”";
 "Couldn’t open Reminders" = "无法打开“提醒事项”";
+"Open Calendar" = "打开“日历”";
 "Open Reminders" = "打开“提醒事项”";
 "Quit Apple Event Reminder" = "退出 Apple Event Reminder";
 "See what needs attention" = "查看需要关注的事项";

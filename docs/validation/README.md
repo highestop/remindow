@@ -1,10 +1,18 @@
 # Validation records
 
+## 2.1.0 (49)
+
+Revision `R22` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `8e46e0e08360d40757586294bfc6e0369ef5bf9bee05075a45c7b3bba93115c8`.
+
+- With Calendar closed, clicked **Open Calendar** in the [demo panel](../images/in-progress.png). The system Calendar app became active and the popover closed. Reopened the panel and clicked again. The same Calendar process returned to the foreground. **Open Reminders** still opened the system Reminders app. No calendar event access was requested.
+- Checked the three header labels in English dark and Simplified Chinese light appearances, all six shortcuts, [expanded details](../images/reminder-details.png), long text, repeated status clicks, retained selection, Escape and outside dismissal. Only synthetic reminders were used in captures.
+- All 297 rule checks, 37 fixtures in two languages and three time zones, 79 localization key pairs and 11 release tests passed.
+
 ## 2.0.1 (47)
 
 Revision `R21` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `071dfc2fd40503e31bf2067650d80ffc39c231f19cd5d28232322b05df14f108`.
 
-- **Selection regression check.** In the English and Simplified Chinese demos, select each row with Command-1 through Command-6 in light and dark appearance. The selected symbol must contrast with the highlight and match its label. In the first prototype, the In Progress symbol disappeared against the accent color. All 24 final captures showed the symbol, label and count. Compare the [native sidebar](../images/in-progress.png) and [expanded reminder](../images/reminder-details.png).
+- **Selection regression check.** In the English and Simplified Chinese demos, select each row with Command-1 through Command-6 in light and dark appearance. The selected symbol must contrast with the highlight and match its label. In the first prototype, the In Progress symbol disappeared against the accent color. All 24 final captures showed the symbol, label and count. Compare the [native sidebar](https://github.com/highestop/apple-event-reminder/blob/9094b4e145e7c0928a22026a09ca8d942507ab26/docs/images/in-progress.png) and [expanded reminder](https://github.com/highestop/apple-event-reminder/blob/9094b4e145e7c0928a22026a09ca8d942507ab26/docs/images/reminder-details.png).
 - Clicked labels and counts, used arrow keys, expanded a long title, checked Escape, outside dismissal, repeated status clicks and selection on reopening. Completing both undated demo items kept the selected tray visible with a count of zero.
 - Verified the installed universal build against the signed bundle and switched filters without editing live reminders. Checked both screenshots, keyboard switching and release link targets in the local website at 390 and 1440 pixels. No public release or sync test.
 

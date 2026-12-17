@@ -1,6 +1,6 @@
 # Focus in the menu bar
 
-Revision R21 · macOS 26 or later · December 17, 2026 · [Original focus period request](https://github.com/highestop/apple-event-reminder/issues/6#issuecomment-7723926153)
+Revision R22 · macOS 26 or later · December 17, 2026 · [Original focus period request](https://github.com/highestop/apple-event-reminder/issues/6#issuecomment-7723926153)
 
 A single menu bar popover shows when to pay attention to a reminder and lets you mark incomplete reminders complete. Reminders owns every record and handles editing, recurrence advancement and syncing. There is no separate task database or migration. The companion keeps the app identity and leaves old start fields untouched.
 
@@ -43,7 +43,7 @@ Use calendar units and the rule interval. A monthly deadline at month end aligns
 
 ## Interaction and limits
 
-- A template status item opens a transient native popover. Round checklist and power buttons open system Reminders and quit the companion, respectively. No Dock icon, window, task editor or list manager.
+- A template status item opens a transient native popover. The top-right buttons open Apple Calendar, open Apple Reminders and quit the companion, in that order. The Calendar button launches or activates the app without requesting access to calendar events. No Dock icon, window, task editor or list manager.
 - Incomplete reminders in writable lists show a circular completion button on the leading edge of the title line. Clicking it sets `isCompleted = true` via EventKit and refreshes the board immediately: the completed reminder moves to **Completed**, and for repeating reminders Reminders generates the next cycle’s occurrence, which appears in its new focus filter. Hovering over the button highlights only the circle. Completed reminders and read-only lists omit the button.
 - Day headers use the same bold, rounded subheadline font for the relative time on the left and the date on the right. Dates use the secondary text color. Overdue relative times are red. Today's groups, unknown completion dates and the **No due date** group each use a single heading.
 - Separate reminders with spacing. Only the expanded reminder has a rounded background. Hovering over a reminder leaves its background unchanged.

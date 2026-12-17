@@ -13,7 +13,9 @@
 "No completed reminders" = "No completed reminders";
 "Couldn’t load reminders" = "Couldn’t load reminders";
 "Try Again" = "Try Again";
+"Couldn’t open Calendar" = "Couldn’t open Calendar";
 "Couldn’t open Reminders" = "Couldn’t open Reminders";
+"Open Calendar" = "Open Calendar";
 "Open Reminders" = "Open Reminders";
 "Quit Apple Event Reminder" = "Quit Apple Event Reminder";
 "See what needs attention" = "See what needs attention";
