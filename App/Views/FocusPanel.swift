@@ -24,17 +24,6 @@ extension FocusFilter {
         }
     }
 
-    var tint: Color {
-        switch self {
-        case .inProgress: .blue
-        case .today: .orange
-        case .overdue: .red
-        case .upcoming: .purple
-        case .completed: .green
-        case .unscheduled: .teal
-        }
-    }
-
     var empty: String {
         switch self {
         case .inProgress: String(localized: "Nothing needs attention right now")
@@ -97,21 +86,33 @@ struct FocusPanel: View {
     }
 
     private func sidebar(_ board: FocusBoard) -> some View {
-        ScrollView {
-            VStack(spacing: 4) {
-                ForEach(Array(FocusFilter.allCases.enumerated()), id: \.element) { index, filter in
-                    FilterButton(filter: filter, count: board[filter].count, selected: selection == filter) {
-                        selection = filter
+        List(selection: $selection) {
+            ForEach(FocusFilter.allCases.enumerated(), id: \.element) { index, filter in
+                let count = board[filter].count
+                Button {
+                    selection = filter
+                } label: {
+                    Label {
+                        Text(filter.title).lineLimit(1)
+                    } icon: {
+                        let symbol = Image(systemName: filter.symbol)
+                        if filter == selection {
+                            symbol
+                        } else {
+                            symbol.foregroundStyle(filter == .overdue && count > 0 ? Color.red : .accentColor)
+                        }
                     }
-                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
                 }
+                .buttonStyle(.plain)
+                .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
+                .badge(Text(count, format: .number))
+                .tag(filter)
             }
-            .padding(10)
-            .frame(minWidth: 184)
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .fixedSize(horizontal: true, vertical: false)
-        .background(.primary.opacity(0.035))
+        .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
+        .contentMargins(.vertical, 8, for: .scrollContent)
+        .frame(width: 184)
     }
 
     private var header: some View {
@@ -196,49 +197,5 @@ struct FocusPanel: View {
         .padding(40)
         .buttonStyle(.glassProminent)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-private struct FilterButton: View {
-    let filter: FocusFilter
-    let count: Int
-    let selected: Bool
-    let action: () -> Void
-    @ViewState private var hovered = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Image(systemName: filter.symbol)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(filter.tint)
-                    .frame(width: 20)
-                Text(filter.title)
-                    .font(.body.weight(.medium))
-                Spacer(minLength: 0)
-                Text(count, format: .number)
-                    .font(.callout.weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(selected ? .primary : .secondary)
-            }
-            .lineLimit(1)
-            .padding(.horizontal, 10)
-            .frame(maxWidth: .infinity, minHeight: 40)
-            .contentShape(Rectangle())
-            .background {
-                let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
-                if selected {
-                    shape.fill(filter.tint.opacity(0.12))
-                        .glassEffect(.regular, in: shape)
-                } else if hovered {
-                    shape.fill(.primary.opacity(0.055))
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .onHover { hovered = $0 }
-        .accessibilityLabel(filter.title)
-        .accessibilityValue(String(count))
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

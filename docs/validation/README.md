@@ -1,10 +1,18 @@
 # Validation records
 
+## 2.0.1 (47)
+
+Revision `R21` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `071dfc2fd40503e31bf2067650d80ffc39c231f19cd5d28232322b05df14f108`.
+
+- **Selection regression check.** In the English and Simplified Chinese demos, select each row with Command-1 through Command-6 in light and dark appearance. The selected symbol must contrast with the highlight and match its label. In the first prototype, the In Progress symbol disappeared against the accent color. All 24 final captures showed the symbol, label and count. Compare the [native sidebar](../images/in-progress.png) and [expanded reminder](../images/reminder-details.png).
+- Clicked labels and counts, used arrow keys, expanded a long title, checked Escape, outside dismissal, repeated status clicks and selection on reopening. Completing both undated demo items kept the selected tray visible with a count of zero.
+- Verified the installed universal build against the signed bundle and switched filters without editing live reminders. Checked both screenshots, keyboard switching and release link targets in the local website at 390 and 1440 pixels. No public release or sync test.
+
 ## 2.0.0 (43)
 
 Revision `R20` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `2b3910a7476a62dcb35f234562c56064df1db69aa5ddc4b014092b106d72aa1a`.
 
-- Compared the [previous horizontal filters](https://github.com/highestop/apple-event-reminder/blob/c6786853b8ae59e5e047ed09113ea5a4d83994e0/docs/images/in-progress.png) with the [sidebar](../images/in-progress.png) and [expanded details](../images/reminder-details.png) using the same synthetic data. The panel grew from 464 to 600 points wide at the same 500-point height. All six labels use the same text style, including Unscheduled.
+- Compared the [previous horizontal filters](https://github.com/highestop/apple-event-reminder/blob/c6786853b8ae59e5e047ed09113ea5a4d83994e0/docs/images/in-progress.png) with the [sidebar](https://github.com/highestop/apple-event-reminder/blob/22707dafbcf3077d646a91b00f7351812d2888c9/docs/images/in-progress.png) and [expanded details](https://github.com/highestop/apple-event-reminder/blob/22707dafbcf3077d646a91b00f7351812d2888c9/docs/images/reminder-details.png) using the same synthetic data. The panel grew from 464 to 600 points wide at the same 500-point height. All six labels use the same text style, including Unscheduled.
 - Checked English and Simplified Chinese, light and dark appearances, all six shortcuts, long titles, scrolling to the final reminder, Escape, outside dismissal, repeated toggling and selection after reopening. Completing both undated examples left the sidebar visible beside the empty state.
 - All 297 rule checks, 37 fixtures in two languages and three time zones, and 11 release tests passed. Live edits and cross-device sync were outside this layout check.
 
