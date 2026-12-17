@@ -118,6 +118,9 @@ enum PreviewFixtures {
             var sample = original
             switch sample.id {
             case "01": sample.rules = [.init(frequency: .monthly), .init(frequency: .weekly)]
+            case "04":
+                // Exercise details taller than the popover without changing the standard demo.
+                sample.notes = (1...18).map { zh ? "第 \($0) 天的照片和手记" : "Day \($0) photos and journal" }.joined(separator: "\n")
             case "13", "36", "37": sample.creationDate = nil
             case "28":
                 sample.creationDate = at(day(14, 9))

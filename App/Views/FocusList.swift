@@ -1,6 +1,9 @@
 import SwiftUI
 
 struct FocusList: View {
+    private struct ScrollTarget: Hashable { let id: String }
+    private static let inset: CGFloat = 9
+
     let board: FocusBoard
     let selection: FocusFilter
     let completingIDs: Set<String>
@@ -33,7 +36,7 @@ struct FocusList: View {
                                         // Wait for the expanded height to extend the scroll range at the end of the list.
                                         guard opening, expandedID == entry.id else { return }
                                         withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
-                                            proxy.scrollTo(entry.id, anchor: .top)
+                                            proxy.scrollTo(ScrollTarget(id: entry.id))
                                         }
                                     }
                                 },
@@ -46,14 +49,33 @@ struct FocusList: View {
                                     complete(entry.item)
                                 } : nil
                             )
+                            .background {
+                                if expandedID == entry.id {
+                                    revealTarget(for: entry.id)
+                                }
+                            }
                         }
-                        .id(entry.id)
                     }
                 }
-                .padding(.horizontal, 9)
+                .padding(.horizontal, Self.inset)
                 .padding(.bottom, 12)
             }
         }
+    }
+
+    // Include the inset in the scroll target without changing row spacing.
+    private func revealTarget(for id: String) -> some View {
+        GeometryReader { target in
+            let viewportHeight = target.bounds(of: .scrollView)?.height ?? .infinity
+            let cardHeight = target.size.height - 2 * Self.inset
+            // Share scarce space evenly. For oversized cards, start at the title.
+            Color.clear
+                .frame(height: min(target.size.height, viewportHeight))
+                .id(ScrollTarget(id: id))
+                .frame(maxHeight: .infinity, alignment: cardHeight > viewportHeight ? .top : .center)
+        }
+        .padding(.vertical, -Self.inset)
+        .allowsHitTesting(false)
     }
 
     private func groupDay(_ entry: FocusEntry) -> Date? {

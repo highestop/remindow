@@ -1,5 +1,14 @@
 # Validation records
 
+## 2.2.3 (61)
+
+Revision `R26` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `7e71261c62c349f0e9b85b9a472063f0a19d20ed8e8118f68244b80e4f3b3c31`.
+
+- **Scroll regression test.** In the English demo, expand sample 28 at the top of In Progress. Its title should stay 101 pt below the viewport edge. Switch directly to 03. The list scrolled 40 pt, leaving 9 pt below the card. Partially scroll 28 off the top, then expand it. The card stopped 9 pt below the top. The last item, 35, also kept a 9 pt gap at the bottom.
+- Expand 06 from [this position](../images/in-progress.png). The [old view](https://github.com/highestop/apple-event-reminder/blob/08b2f279280b13d62af9e9d8f35ff01fd5e738ea/docs/images/reminder-details.png) moved it to the top. The [new view](../images/reminder-details.png) kept the date and previous reminder visible.
+- With `--demo --edge-cases`, sample 04 was 495 pt tall in a 444 pt viewport. It opened with the title inset 9 pt and allowed manual scrolling. An offscreen SwiftUI check covered six card heights from 151 to 495 pt. A 434 pt card left 5 pt above and below.
+- Checked both languages and appearances, all seven shortcuts, retained selection, Escape and outside dismissal. Passed 325 rule checks, 37 fixtures in three time zones and 11 release tests.
+
 ## 2.2.2 (56)
 
 Revision `R25` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `27128cfef52b0c072257bf1fd489211f58af943f4825524e07750a4f2df95737`.

@@ -20,7 +20,7 @@
 
 ## A head start on month-end expenses
 
-Imagine it’s December 15. Your expense report is due in 16 days, and you already have receipts to sort. Open **In Progress** and click **Submit month-end expenses** to see what to include. Click the link in the details to open it in your default browser.
+Imagine it’s December 15. Your expense report is due in 16 days, and you already have receipts to sort. Open **In Progress** and click **Submit month-end expenses** to see what to include. The list scrolls only as far as needed to show the details. Click the link to open it in your default browser.
 
 <p align="center">
   <a href="../docs/images/in-progress.png"><img src="../docs/images/in-progress.png" width="48%" alt="Sample reminders due December 31, grouped under In 16 days in the In Progress view"></a>
