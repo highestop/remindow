@@ -2,7 +2,7 @@
   <img src="../Resources/icon-source/AppIcon.svg" width="88" alt="">
 </p>
 
-<h1 align="center">Apple Event Reminder</h1>
+<h1 align="center">Remindow</h1>
 
 <p align="center">
   <strong>Due later. Start today.</strong><br>
@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/highestop/apple-event-reminder-site/releases/latest/download/Apple-Event-Reminder.zip"><strong>Download for Mac</strong></a> ·
-  <a href="https://github.com/highestop/apple-event-reminder-site/releases/latest">Release notes and checksums</a><br>
+  <a href="https://github.com/highestop/remindow-site/releases/latest/download/Remindow.zip"><strong>Download for Mac</strong></a> ·
+  <a href="https://github.com/highestop/remindow-site/releases/latest">Release notes and checksums</a><br>
   macOS 26 or later · Apple silicon and Intel · English and Simplified Chinese
 </p>
 
@@ -39,7 +39,7 @@ One-time reminders usually start on the day you create them. Repeating reminders
 
 ## Get started
 
-1. Unzip `Apple-Event-Reminder.zip`, move **Apple Event Reminder** to **Applications** and open it.
+1. Unzip `Remindow.zip`, move **Remindow** to **Applications** and open it.
 2. Click the checkmark between two vertical lines in the menu bar and choose **Allow Access**.
 3. Choose a view in the left sidebar or use its shortcut. On the right, click a reminder to see its full title, dates, repeat schedule and notes, or click the circle beside it to mark it complete right away. For repeating reminders, Apple Reminders automatically adds the next cycle. Click the title again to collapse details, or press **Esc** to close the panel.
 4. Use the calendar button in the upper-right corner to open Apple Calendar and check your schedule.
@@ -62,6 +62,6 @@ Give an **Unscheduled** reminder a due date in Apple Reminders to move it into a
 
 ## Why does macOS ask for full access?
 
-macOS requires full Reminders access to display your tasks and mark them complete. Apple Event Reminder keeps no separate task database and creates no alerts. When you check off a reminder, Apple Reminders records the completion and creates the next cycle for repeating reminders. Click the checklist button to edit details or manage lists in Apple Reminders.
+macOS requires full Reminders access to display your tasks and mark them complete. Remindow keeps no separate task database and creates no alerts. When you check off a reminder, Apple Reminders records the completion and creates the next cycle for repeating reminders. Click the checklist button to edit details or manage lists in Apple Reminders.
 
 You can change access in **System Settings → Privacy & Security → Reminders**.

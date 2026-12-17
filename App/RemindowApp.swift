@@ -3,7 +3,7 @@ import SwiftUI
 
 @main
 @MainActor
-enum AppleEventReminderApp {
+enum RemindowApp {
     static func main() {
         let app = NSApplication.shared
         let delegate = AppDelegate()
@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         #endif
         guard let button = status.button else { return }
-        let label = String(localized: "Apple Event Reminder")
+        let label = String(localized: "Remindow")
         button.image = Self.statusImage()
         button.toolTip = label
         button.setAccessibilityLabel(label)
@@ -55,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let app = NSMenuItem()
         menu.addItem(app)
         app.submenu = NSMenu()
-        app.submenu?.addItem(withTitle: String(localized: "Quit Apple Event Reminder"),
+        app.submenu?.addItem(withTitle: String(localized: "Quit Remindow"),
                              action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         NSApp.mainMenu = menu
     }

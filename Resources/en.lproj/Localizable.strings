@@ -1,4 +1,4 @@
-"Apple Event Reminder" = "Apple Event Reminder";
+"Remindow" = "Remindow";
 "In Progress" = "In Progress";
 "Today" = "Today";
 "Overdue" = "Overdue";
@@ -19,7 +19,7 @@
 "Couldn’t open Reminders" = "Couldn’t open Reminders";
 "Open Calendar" = "Open Calendar";
 "Open Reminders" = "Open Reminders";
-"Quit Apple Event Reminder" = "Quit Apple Event Reminder";
+"Quit Remindow" = "Quit Remindow";
 "See what needs attention" = "See what needs attention";
 "Allow Reminders access to see due dates, repeat schedules and mark reminders complete." = "Allow Reminders access to see due dates, repeat schedules and mark reminders complete.";
 "Mark as Completed" = "Mark as Completed";

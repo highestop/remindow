@@ -19,15 +19,15 @@ output_dir="$build_root/$configuration"
 module_cache="$build_root/ModuleCache"
 sdk_path="$(xcrun --sdk macosx --show-sdk-path)"
 sdk_version="$(xcrun --sdk macosx --show-sdk-version)"
-executable_name="AppleEventReminder"
+executable_name="Remindow"
 
 if [[ "$configuration" == "Debug" ]]; then
-    product_name="Apple Event Reminder Preview"
+    product_name="Remindow Preview"
     bundle_id="com.highestop.apple-event-reminder.preview"
     architectures=("$(uname -m)")
     optimization=(-Onone -g -D DEBUG)
 else
-    product_name="Apple Event Reminder"
+    product_name="Remindow"
     bundle_id="com.highestop.apple-event-reminder"
     architectures=(arm64 x86_64)
     optimization=(-Osize -whole-module-optimization -g)
@@ -63,7 +63,7 @@ for architecture in "${architectures[@]}"; do
     (
         cd "$architecture_dir"
         xcrun --sdk macosx swiftc \
-            -parse-as-library -swift-version 5 -module-name AppleEventReminder \
+            -parse-as-library -swift-version 5 -module-name Remindow \
             -sdk "$sdk_path" -target "$architecture-apple-macos$minimum_macos" \
             -module-cache-path "$module_cache" \
             -framework AppKit -framework SwiftUI -framework EventKit \

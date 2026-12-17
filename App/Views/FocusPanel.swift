@@ -137,7 +137,7 @@ struct FocusPanel: View {
                 headerButton("Open Reminders", systemImage: "checklist") {
                     openApplication("com.apple.reminders", failure: "Couldn’t open Reminders")
                 }
-                headerButton("Quit Apple Event Reminder", systemImage: "power") {
+                headerButton("Quit Remindow", systemImage: "power") {
                     NSApp.terminate(nil)
                 }
             }

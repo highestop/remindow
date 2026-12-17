@@ -1,4 +1,4 @@
-"Apple Event Reminder" = "Apple Event Reminder";
+"Remindow" = "Remindow";
 "In Progress" = "正在进行";
 "Today" = "今天";
 "Overdue" = "已过期";
@@ -19,7 +19,7 @@
 "Couldn’t open Reminders" = "无法打开“提醒事项”";
 "Open Calendar" = "打开“日历”";
 "Open Reminders" = "打开“提醒事项”";
-"Quit Apple Event Reminder" = "退出 Apple Event Reminder";
+"Quit Remindow" = "退出 Remindow";
 "See what needs attention" = "查看需要关注的事项";
 "Allow Reminders access to see due dates, repeat schedules and mark reminders complete." = "请允许访问“提醒事项”，以便根据截止日期和重复周期查看待办，并直接标记完成。";
 "Mark as Completed" = "标记为已完成";

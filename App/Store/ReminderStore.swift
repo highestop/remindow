@@ -17,7 +17,7 @@ final class ReminderStore: ObservableObject {
     @Published private(set) var completingIDs: Set<String> = []
     @Published private(set) var completionError: String?
     private let events: EKEventStore?
-    private let writeQueue = DispatchQueue(label: "com.highestop.apple-event-reminder.write", qos: .userInitiated)
+    private let writeQueue = DispatchQueue(label: "com.highestop.remindow.write", qos: .userInitiated)
     private var request: Any?
     private var generation = 0
     private var pending: DispatchWorkItem?

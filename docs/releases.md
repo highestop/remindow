@@ -2,8 +2,8 @@
 
 Maintain the app, product guide, website and public release notes in this private repository. All build and verification work runs locally on a Mac. There is no automatic cross-repository deployment.
 
-- **App repository (`highestop/apple-event-reminder`)**: always stays **private** with GitHub Pages **off**. Holds closed-source code, validation evidence, and optional private GitHub Releases for internal archiving (ZIP, checksums, universal `dSYM` and manifest).
-- **Site repository (`highestop/apple-event-reminder-site`)**: holds only the static website (`index.html`, `style.css`, `README.md`, `assets/`), GitHub Pages deployment workflow (`.github/workflows/pages.yml`), `.nojekyll`, `.gitignore`, and user-facing GitHub Releases (`Apple-Event-Reminder.zip`, `SHA256SUMS` and public release notes). Prepared for future public visibility and GitHub Pages.
+- **App repository (`highestop/remindow`)**: always stays **private** with GitHub Pages **off**. Holds closed-source code, validation evidence, and optional private GitHub Releases for internal archiving (ZIP, checksums, universal `dSYM` and manifest).
+- **Site repository (`highestop/remindow-site`)**: holds only the static website (`index.html`, `style.css`, `README.md`, `assets/`), GitHub Pages deployment workflow (`.github/workflows/pages.yml`), `.nojekyll`, `.gitignore`, and user-facing GitHub Releases (`Remindow.zip`, `SHA256SUMS` and public release notes). Prepared for future public visibility and GitHub Pages.
 
 ## Tag conventions
 
@@ -37,7 +37,7 @@ git status --short
 # Public release (App repo + Site repo):
 tag=v2.0.0
 
-git tag -a "$tag" -m "Apple Event Reminder $tag" HEAD
+git tag -a "$tag" -m "Remindow $tag" HEAD
 git push origin "refs/tags/$tag"
 ```
 
@@ -51,9 +51,9 @@ Run `prepare` on the tagged commit. It tests the archived tag commit, compiles t
 
 | Channel | Output directory | Contents |
 | --- | --- | --- |
-| `internal` | `.build/releases/<tag>/internal/` | `Apple-Event-Reminder.zip`, `SHA256SUMS`, `AppleEventReminder.dSYM.zip`, `manifest.json` (no `public/` folder is created) |
-| `public` | `.build/releases/<tag>/internal/` | `AppleEventReminder.dSYM.zip`, `manifest.json` (private archive only) |
-| `public` | `.build/releases/<tag>/public/release/` | `Apple-Event-Reminder.zip`, `SHA256SUMS`, `RELEASE_NOTES.md` |
+| `internal` | `.build/releases/<tag>/internal/` | `Remindow.zip`, `SHA256SUMS`, `Remindow.dSYM.zip`, `manifest.json` (no `public/` folder is created) |
+| `public` | `.build/releases/<tag>/internal/` | `Remindow.dSYM.zip`, `manifest.json` (private archive only) |
+| `public` | `.build/releases/<tag>/public/release/` | `Remindow.zip`, `SHA256SUMS`, `RELEASE_NOTES.md` |
 | `public` | `.build/releases/<tag>/public/site/` | Seven exported website files |
 
 Inspect the staged outputs before publishing:
@@ -68,13 +68,13 @@ open "$out/public/site/index.html"
 
 ## 4. Archive in the private App repository (recommended)
 
-Upload the prepared ZIP, checksums, universal `dSYM` and `manifest.json` to a private GitHub Release in `highestop/apple-event-reminder` so symbols and exact build bytes remain recoverable across machines:
+Upload the prepared ZIP, checksums, universal `dSYM` and `manifest.json` to a private GitHub Release in `highestop/remindow` so symbols and exact build bytes remain recoverable across machines:
 
 ```sh
 ./scripts/release.py archive-app "$tag"
 ```
 
-This command only talks to `highestop/apple-event-reminder`, refuses to run if the App repository is public or has Pages enabled, and verifies the uploaded files byte for byte.
+This command only talks to `highestop/remindow`, refuses to run if the App repository is public or has Pages enabled, and verifies the uploaded files byte for byte.
 
 For an **internal** tag (`v<version>-build.<number>`), the release process ends here.
 
@@ -85,7 +85,7 @@ For an **internal** tag (`v<version>-build.<number>`), the release process ends 
 Ensure your local Site checkout is clean on `main`, then sync the seven validated website files:
 
 ```sh
-site="$HOME/Workspace/apple-event-reminder-site"
+site="$HOME/Workspace/remindow-site"
 git -C "$site" switch main
 git -C "$site" pull --ff-only origin main
 ./scripts/release.py sync-site "$site" --tag "$tag"
@@ -98,21 +98,21 @@ git -C "$site" pull --ff-only origin main
 For a **website-only update** (no new binary), omit `--tag` from a clean App `main` checkout:
 
 ```sh
-./scripts/release.py sync-site "$HOME/Workspace/apple-event-reminder-site"
+./scripts/release.py sync-site "$HOME/Workspace/remindow-site"
 ```
 
 ### 5b. Publish the Site GitHub Release
 
-Publish the exact reviewed ZIP, checksums and public release notes to `highestop/apple-event-reminder-site` (never commit binaries to the Site Git tree, and never upload `dSYM` or `manifest.json`):
+Publish the exact reviewed ZIP, checksums and public release notes to `highestop/remindow-site` (never commit binaries to the Site Git tree, and never upload `dSYM` or `manifest.json`):
 
 ```sh
 out=".build/releases/$tag/public/release"
 gh release create "$tag" \
-  "$out/Apple-Event-Reminder.zip" \
+  "$out/Remindow.zip" \
   "$out/SHA256SUMS" \
-  -R highestop/apple-event-reminder-site \
+  -R highestop/remindow-site \
   --target main \
-  --title "Apple Event Reminder ${tag#v}" \
+  --title "Remindow ${tag#v}" \
   --notes-file "$out/RELEASE_NOTES.md" \
   --latest
 ```
@@ -124,4 +124,4 @@ Verify the published download link and checksum, then record the tag, App and Si
 1. Replace local ad hoc signing with Apple Developer ID signing and Apple notarization.
 2. Remove the private test build notices from [Site/index.html](../Site/index.html) and [Site/README.md](../Site/README.md) and sync to Site.
 3. Audit Site commits, tags and earlier private test releases.
-4. Change `highestop/apple-event-reminder-site` visibility to **Public** and enable **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+4. Change `highestop/remindow-site` visibility to **Public** and enable **Settings → Pages → Build and deployment → Source: GitHub Actions**.

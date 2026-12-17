@@ -12,12 +12,12 @@ import subprocess
 import tempfile
 import zipfile
 
-APP = "highestop/apple-event-reminder"
-SITE = "highestop/apple-event-reminder-site"
-BUNDLE = "Apple Event Reminder.app"
-DSYM = "Apple Event Reminder.app.dSYM"
-ZIP = "Apple-Event-Reminder.zip"
-DSYM_ZIP = "AppleEventReminder.dSYM.zip"
+APP = "highestop/remindow"
+SITE = "highestop/remindow-site"
+BUNDLE = "Remindow.app"
+DSYM = "Remindow.app.dSYM"
+ZIP = "Remindow.zip"
+DSYM_ZIP = "Remindow.dSYM.zip"
 SUMS = "SHA256SUMS"
 MANIFEST = "manifest.json"
 NOTES = "RELEASE_NOTES.md"
@@ -184,7 +184,7 @@ def verify(bundle, v, build, minimum_macos, *, dsym=None):
         == ("com.highestop.apple-event-reminder", v, build, minimum_macos),
         "Wrong app identity, version or minimum macOS.",
     )
-    binary = contents / "MacOS/AppleEventReminder"
+    binary = contents / "MacOS/Remindow"
     require(set(run("lipo", "-archs", binary, capture=True).split()) == {"arm64", "x86_64"},
             "Expected a universal binary.")
     run("codesign", "--verify", "--strict", "--all-architectures", bundle)
@@ -197,7 +197,7 @@ def verify(bundle, v, build, minimum_macos, *, dsym=None):
         signing = auth[1].strip()
     files = {
         "Info.plist",
-        "MacOS/AppleEventReminder",
+        "MacOS/Remindow",
         "_CodeSignature/CodeResources",
         "Resources/AppIcon.icns",
         "Resources/Icon-LICENSE.txt",
@@ -405,7 +405,7 @@ def archive_app_release(tag, folder, work):
     require_private_app()
     check_remote_app_tag(tag, manifest["commit"])
 
-    title = f"Apple Event Reminder {manifest['version']} ({manifest['build']})"
+    title = f"Remindow {manifest['version']} ({manifest['build']})"
     is_prerelease = manifest["channel"] == "internal"
     lines = [
         f"Internal archive for `{tag}` (`{manifest['channel']}` channel).",
@@ -527,10 +527,10 @@ def main():
     p_prep.add_argument("tag", nargs="?", help="Exact git tag (v<version>-build.<number> or v<version>).")
 
     p_arch = sub.add_parser("archive-app", help="Upload a prepared release to the private App repo GitHub Release.")
-    p_arch.add_argument("tag", help="Prepared tag to archive in highestop/apple-event-reminder.")
+    p_arch.add_argument("tag", help="Prepared tag to archive in highestop/remindow.")
 
     p_sync = sub.add_parser("sync-site", help="Copy validated website files into a clean local Site checkout.")
-    p_sync.add_argument("site_dir", type=Path, help="Path to the local apple-event-reminder-site checkout.")
+    p_sync.add_argument("site_dir", type=Path, help="Path to the local remindow-site checkout.")
     p_sync.add_argument("--tag", help="Prepared public release tag (omit for a website-only update from HEAD).")
 
     args = parser.parse_args()
@@ -568,7 +568,7 @@ def main():
             source = archive_source(sha, work)
             site_files(source)
             v, build, minimum_macos = version(source)
-            print(f"Apple Event Reminder {v} ({build}) · {sha[:7]}", flush=True)
+            print(f"Remindow {v} ({build}) · {sha[:7]}", flush=True)
             for candidate in (f"v{v}-build.{build}", f"v{v}"):
                 if run("git", "tag", "--list", candidate, capture=True) == candidate:
                     print(f"Note: local git tag {candidate} already exists.", flush=True)
@@ -586,7 +586,7 @@ def main():
             source = archive_source(commit, work)
             v, build, minimum_macos = version(source)
             channel = parse_tag(tag, v, build)
-            print(f"Apple Event Reminder {v} ({build}) · {tag} ({channel}) · {commit[:7]}", flush=True)
+            print(f"Remindow {v} ({build}) · {tag} ({channel}) · {commit[:7]}", flush=True)
             files = site_files(source)
             notes = public_notes(source, tag) if channel == "public" else None
             bundle, archive, dsym_archive, signing = build_package(source, work, v, build, minimum_macos)
@@ -614,7 +614,7 @@ def main():
             print(f"Review page:   open \"{folder / 'public/site/index.html'}\"")
             print(f"Review notes:  cat \"{folder / 'public/release/RELEASE_NOTES.md'}\"")
             print(f"Optional archive: ./scripts/release.py archive-app {tag}")
-            print(f"Sync website:  ./scripts/release.py sync-site ../apple-event-reminder-site --tag {tag}")
+            print(f"Sync website:  ./scripts/release.py sync-site ../remindow-site --tag {tag}")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # Project Instructions
 
-Apple Event Reminder is a macOS menu bar companion for Apple Reminders. Use SwiftUI and AppKit. The build script compiles every Swift file in `App/` with the Command Line Tools. There is no Xcode project.
+Remindow is a macOS menu bar companion for Apple Reminders. Use SwiftUI and AppKit. The build script compiles every Swift file in `App/` with the Command Line Tools. There is no Xcode project.
 
 - Read this file and check the working tree before each task. Update from the remote without overwriting local work.
 - Use English for project documentation, code comments, commits and pull requests.
@@ -11,7 +11,7 @@ Apple Event Reminder is a macOS menu bar companion for Apple Reminders. Use Swif
 
 | Path | Responsibility |
 | --- | --- |
-| `App/AppleEventReminderApp.swift` | Status item and anchored popover |
+| `App/RemindowApp.swift` | Status item and anchored popover |
 | `App/Rules/` | Foundation-only snapshots, recurrence, focus periods, grouping and sorting |
 | `App/Store/` | Authorization, EventKit projection, completion writes and system changes |
 | `App/Views/`, `Resources/*.lproj` | Panel, filters, rows and English and Simplified Chinese text |
@@ -38,7 +38,7 @@ Quit Preview before rebuilding or switching modes. **Without `--demo`, Preview u
 
 ```sh
 ./scripts/build.sh Debug
-preview=".build/Debug/Apple Event Reminder Preview.app"
+preview=".build/Debug/Remindow Preview.app"
 open "$preview" --args --demo --dark -AppleLanguages '(en)' -AppleLocale en_US
 ```
 
@@ -48,7 +48,7 @@ open "$preview" --args --demo --dark -AppleLanguages '(en)' -AppleLocale en_US
 
 ## Release and installation
 
-- Preview uses `com.highestop.apple-event-reminder.preview`. Release uses `com.highestop.apple-event-reminder`.
+- Preview uses `com.highestop.apple-event-reminder.preview`. Release uses `com.highestop.apple-event-reminder`. These identifiers predate the Remindow name. Keep them so existing Reminders access and preferences carry over.
 - Follow [the release checklist](docs/releases.md). Always keep this App repository private with Pages disabled.
 - Use `v<version>-build.<number>` tags for App-internal builds only (never synced to Site) and `v<version>` tags (with `Site/releases/<tag>.md`) for public Site releases.
-- When installation is requested, quit the matching instance before replacing `~/Applications/Apple Event Reminder.app`. Launch the installed copy and verify the version and main behavior.
+- When installation is requested, quit the matching instance before replacing `~/Applications/Remindow.app`. Launch the installed copy and verify the version and main behavior.

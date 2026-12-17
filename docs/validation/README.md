@@ -5,7 +5,7 @@
 Revision `R26` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `7e71261c62c349f0e9b85b9a472063f0a19d20ed8e8118f68244b80e4f3b3c31`.
 
 - **Scroll regression test.** In the English demo, expand sample 28 at the top of In Progress. Its title should stay 101 pt below the viewport edge. Switch directly to 03. The list scrolled 40 pt, leaving 9 pt below the card. Partially scroll 28 off the top, then expand it. The card stopped 9 pt below the top. The last item, 35, also kept a 9 pt gap at the bottom.
-- Expand 06 from [this position](../images/in-progress.png). The [old view](https://github.com/highestop/apple-event-reminder/blob/08b2f279280b13d62af9e9d8f35ff01fd5e738ea/docs/images/reminder-details.png) moved it to the top. The [new view](../images/reminder-details.png) kept the date and previous reminder visible.
+- Expand 06 from [this position](../images/in-progress.png). The [old view](https://github.com/highestop/remindow/blob/08b2f279280b13d62af9e9d8f35ff01fd5e738ea/docs/images/reminder-details.png) moved it to the top. The [new view](../images/reminder-details.png) kept the date and previous reminder visible.
 - With `--demo --edge-cases`, sample 04 was 495 pt tall in a 444 pt viewport. It opened with the title inset 9 pt and allowed manual scrolling. An offscreen SwiftUI check covered six card heights from 151 to 495 pt. A 434 pt card left 5 pt above and below.
 - Checked both languages and appearances, all seven shortcuts, retained selection, Escape and outside dismissal. Passed 325 rule checks, 37 fixtures in three time zones and 11 release tests.
 
@@ -36,15 +36,15 @@ Revision `R23` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was 
 
 Revision `R22` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `8e46e0e08360d40757586294bfc6e0369ef5bf9bee05075a45c7b3bba93115c8`.
 
-- With Calendar closed, clicked **Open Calendar** in the [demo panel](https://github.com/highestop/apple-event-reminder/blob/c0fdb3d2e24405981b18fd054025adc86e9ff3d7/docs/images/in-progress.png). The system Calendar app became active and the popover closed. Reopened the panel and clicked again. The same Calendar process returned to the foreground. **Open Reminders** still opened the system Reminders app. No calendar event access was requested.
-- Checked the three header labels in English dark and Simplified Chinese light appearances, all six shortcuts, [expanded details](https://github.com/highestop/apple-event-reminder/blob/c0fdb3d2e24405981b18fd054025adc86e9ff3d7/docs/images/reminder-details.png), long text, repeated status clicks, retained selection, Escape and outside dismissal. Only synthetic reminders were used in captures.
+- With Calendar closed, clicked **Open Calendar** in the [demo panel](https://github.com/highestop/remindow/blob/c0fdb3d2e24405981b18fd054025adc86e9ff3d7/docs/images/in-progress.png). The system Calendar app became active and the popover closed. Reopened the panel and clicked again. The same Calendar process returned to the foreground. **Open Reminders** still opened the system Reminders app. No calendar event access was requested.
+- Checked the three header labels in English dark and Simplified Chinese light appearances, all six shortcuts, [expanded details](https://github.com/highestop/remindow/blob/c0fdb3d2e24405981b18fd054025adc86e9ff3d7/docs/images/reminder-details.png), long text, repeated status clicks, retained selection, Escape and outside dismissal. Only synthetic reminders were used in captures.
 - All 297 rule checks, 37 fixtures in two languages and three time zones, 79 localization key pairs and 11 release tests passed.
 
 ## 2.0.1 (47)
 
 Revision `R21` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `071dfc2fd40503e31bf2067650d80ffc39c231f19cd5d28232322b05df14f108`.
 
-- **Selection regression check.** In the English and Simplified Chinese demos, select each row with Command-1 through Command-6 in light and dark appearance. The selected symbol must contrast with the highlight and match its label. In the first prototype, the In Progress symbol disappeared against the accent color. All 24 final captures showed the symbol, label and count. Compare the [native sidebar](https://github.com/highestop/apple-event-reminder/blob/9094b4e145e7c0928a22026a09ca8d942507ab26/docs/images/in-progress.png) and [expanded reminder](https://github.com/highestop/apple-event-reminder/blob/9094b4e145e7c0928a22026a09ca8d942507ab26/docs/images/reminder-details.png).
+- **Selection regression check.** In the English and Simplified Chinese demos, select each row with Command-1 through Command-6 in light and dark appearance. The selected symbol must contrast with the highlight and match its label. In the first prototype, the In Progress symbol disappeared against the accent color. All 24 final captures showed the symbol, label and count. Compare the [native sidebar](https://github.com/highestop/remindow/blob/9094b4e145e7c0928a22026a09ca8d942507ab26/docs/images/in-progress.png) and [expanded reminder](https://github.com/highestop/remindow/blob/9094b4e145e7c0928a22026a09ca8d942507ab26/docs/images/reminder-details.png).
 - Clicked labels and counts, used arrow keys, expanded a long title, checked Escape, outside dismissal, repeated status clicks and selection on reopening. Completing both undated demo items kept the selected tray visible with a count of zero.
 - Verified the installed universal build against the signed bundle and switched filters without editing live reminders. Checked both screenshots, keyboard switching and release link targets in the local website at 390 and 1440 pixels. No public release or sync test.
 
@@ -52,7 +52,7 @@ Revision `R21` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was 
 
 Revision `R20` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `2b3910a7476a62dcb35f234562c56064df1db69aa5ddc4b014092b106d72aa1a`.
 
-- Compared the [previous horizontal filters](https://github.com/highestop/apple-event-reminder/blob/c6786853b8ae59e5e047ed09113ea5a4d83994e0/docs/images/in-progress.png) with the [sidebar](https://github.com/highestop/apple-event-reminder/blob/22707dafbcf3077d646a91b00f7351812d2888c9/docs/images/in-progress.png) and [expanded details](https://github.com/highestop/apple-event-reminder/blob/22707dafbcf3077d646a91b00f7351812d2888c9/docs/images/reminder-details.png) using the same synthetic data. The panel grew from 464 to 600 points wide at the same 500-point height. All six labels use the same text style, including Unscheduled.
+- Compared the [previous horizontal filters](https://github.com/highestop/remindow/blob/c6786853b8ae59e5e047ed09113ea5a4d83994e0/docs/images/in-progress.png) with the [sidebar](https://github.com/highestop/remindow/blob/22707dafbcf3077d646a91b00f7351812d2888c9/docs/images/in-progress.png) and [expanded details](https://github.com/highestop/remindow/blob/22707dafbcf3077d646a91b00f7351812d2888c9/docs/images/reminder-details.png) using the same synthetic data. The panel grew from 464 to 600 points wide at the same 500-point height. All six labels use the same text style, including Unscheduled.
 - Checked English and Simplified Chinese, light and dark appearances, all six shortcuts, long titles, scrolling to the final reminder, Escape, outside dismissal, repeated toggling and selection after reopening. Completing both undated examples left the sidebar visible beside the empty state.
 - All 297 rule checks, 37 fixtures in two languages and three time zones, and 11 release tests passed. Live edits and cross-device sync were outside this layout check.
 
@@ -184,4 +184,4 @@ Revision `R8` on macOS 27.2.1, Apple silicon, Swift 6.4.2, SDK 27.2. Built on De
 
 ## Version 1 archive
 
-[Builds 23–31, screenshots and EventKit observations](https://github.com/highestop/apple-event-reminder/blob/cd411ff94b6cb535970632e6ed6ee086228da25f/docs/validation/README.md#100-31) describe the retired sidebar and editor. Their start-date normalization applied to version 1. Version 2 leaves stored start dates untouched and derives [focus periods](../spec.md#focus-period) from repeat rules or creation dates.
+[Builds 23–31, screenshots and EventKit observations](https://github.com/highestop/remindow/blob/cd411ff94b6cb535970632e6ed6ee086228da25f/docs/validation/README.md#100-31) describe the retired sidebar and editor. Their start-date normalization applied to version 1. Version 2 leaves stored start dates untouched and derives [focus periods](../spec.md#focus-period) from repeat rules or creation dates.

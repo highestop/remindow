@@ -10,7 +10,7 @@ import resvg_py
 
 import argparse
 
-parser = argparse.ArgumentParser(description="Render the original Apple Event Reminder icon")
+parser = argparse.ArgumentParser(description="Render the original Remindow icon")
 parser.add_argument("--output", type=Path, default=Path.cwd() / "AppIcon-rendered")
 BUNDLE = parser.parse_args().output
 BUNDLE.mkdir(parents=True,exist_ok=True)
@@ -72,7 +72,7 @@ render(document(),1024,BUNDLE/'AppIcon-1024.png')
 subprocess.run(['/usr/bin/iconutil','-c','icns',str(ICONSET),'-o',str(BUNDLE/'AppIcon.icns')],check=True)
 
 shutil.copy2(Path(__file__).with_name('LICENSE.txt'), BUNDLE / 'LICENSE.txt')
-readme='''# Apple Event Reminder Original Icon
+readme='''# Remindow Original Icon
 
 Two vertical boundaries represent a time window. The end of the completion path meets the right boundary. The left boundary is solid and the right boundary recedes into a softer layer to keep the main path clear. The light surface, orange start boundary and blue path follow the system palette of Apple Reminders without reusing its artwork.
 
@@ -88,6 +88,6 @@ The project drew the icon on December 7, 2026, and recolored it on December 17, 
 Each PNG size renders directly from SVG. The 16- and 32-point versions use minor optical adjustments. macOS `iconutil` packages the ICNS. The build produces static PNG and ICNS assets using Command Line Tools. It does not use Icon Composer or validate native Liquid Glass rendering.
 '''
 (BUNDLE/'README.md').write_text(readme)
-manifest={'name':'Apple Event Reminder — Interval','created':'2026-12-07','recolored':'2026-12-17','artwork_origin':'original project geometry','rendering':'independent SVG rasterization; macOS iconutil packaging','source_sha256':hashlib.sha256((SOURCE/'AppIcon.svg').read_bytes()).hexdigest(),'representations':entries,'native_icon_composer':'not used','xcode_icon_compile':'not run'}
+manifest={'name':'Remindow — Interval','created':'2026-12-07','recolored':'2026-12-17','artwork_origin':'original project geometry','rendering':'independent SVG rasterization; macOS iconutil packaging','source_sha256':hashlib.sha256((SOURCE/'AppIcon.svg').read_bytes()).hexdigest(),'representations':entries,'native_icon_composer':'not used','xcode_icon_compile':'not run'}
 (BUNDLE/'BUILD.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
 print(BUNDLE)

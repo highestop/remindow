@@ -96,8 +96,8 @@ class ReleaseTests(unittest.TestCase):
     def test_binary_privacy_and_dsym_uuid_checks(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            binary = root / "AppleEventReminder"
-            binary.write_bytes(b"AppleEventReminder/ReminderStore.swift")
+            binary = root / "Remindow"
+            binary.write_bytes(b"Remindow/ReminderStore.swift")
             r.verify_binary_privacy(binary)
             for token in (b"/Users/dev/App.swift", b"/var/folders/tmp", r.APP.encode(), b"PreviewFixtures"):
                 binary.write_bytes(token)
@@ -236,8 +236,8 @@ class ReleaseTests(unittest.TestCase):
                 dsym_archive=dsym,
             )
             draft = dict(id=7, draft=True, prerelease=True, tag_name="v2.0.0-build.40",
-                         name="Apple Event Reminder 2.0.0 (40)", assets=[])
-            published = dict(draft, draft=False, html_url="https://github.com/highestop/apple-event-reminder/releases/tag/v2.0.0-build.40")
+                         name="Remindow 2.0.0 (40)", assets=[])
+            published = dict(draft, draft=False, html_url="https://github.com/highestop/remindow/releases/tag/v2.0.0-build.40")
             with patch.object(r, "require_private_app") as guard, \
                     patch.object(r, "check_remote_app_tag") as check_tag, \
                     patch.object(r, "app_release", return_value=None), \
