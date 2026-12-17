@@ -23,7 +23,7 @@ Quit Preview before rebuilding or switching modes. **Without `--demo`, Preview c
 | --- | --- | --- |
 | Dates, recurrence, grouping and sorting | [Rules](App/Rules) | `./scripts/test.sh` |
 | Permissions, snapshots, completion and refresh | [Store](App/Store) | [Preview states and read checks](AGENTS.md#preview-safely) |
-| Menu bar, filters and rows | [App entry point](App/AppleEventReminderApp.swift) and [views](App/Views) | Both languages and appearances, long text, links and keyboard controls |
+| Menu bar, filters and rows | [App entry point](App/AppleEventReminderApp.swift) and [views](App/Views) | Both appearances in English, long text, links and keyboard controls |
 | Demo data | [Fixtures](App/Debug/PreviewFixtures.swift) and [expected groups](Tests/PreviewFixturesTests.swift) | `./scripts/test.sh` |
 | Packaging and release prep | [Build script](scripts/build.sh) and [release script](scripts/release.py) | `./scripts/release.py check` |
 

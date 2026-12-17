@@ -28,8 +28,9 @@ Apple Event Reminder is a macOS menu bar companion for Apple Reminders. Use Swif
 
 - Documentation — check links and examples. Match screenshot language to the document and capture only synthetic data.
 - Logic or examples — run `./scripts/test.sh`. Keep example IDs stable in [PreviewFixtures.swift](App/Debug/PreviewFixtures.swift) and update [the expected groups](Tests/PreviewFixturesTests.swift) alongside them.
-- UI — check both appearances and languages, every sidebar filter, long text, disclosure, keyboard shortcuts, Escape, outside dismissal, repeated clicks and selection after reopening.
-- System integration — base claims about fields, recurrence and sync on observed results. State what remains untested. Record releases and significant validation findings in [validation](docs/validation/README.md). Keep routine build logs local.
+- Release scripts — run `python3 -B Tests/test_release.py` after changing `scripts/release.py` or the Site export. `./scripts/release.py check` runs it with the other suites.
+- UI — check both appearances in English, every sidebar filter, long text, disclosure, keyboard shortcuts, Escape, outside dismissal, repeated clicks and selection after reopening. Check Simplified Chinese only when localized text changes.
+- System integration — base claims about fields, recurrence and sync on observed results. State what remains untested. Record releases and significant validation findings in [validation](docs/validation/README.md). Summarize automated suites in one line of totals and describe only manual checks in detail. Keep routine build logs local.
 
 ## Preview safely
 
@@ -42,7 +43,7 @@ open "$preview" --args --demo --dark -AppleLanguages '(en)' -AppleLocale en_US
 ```
 
 - Use `--light` for light appearance or `-AppleLanguages '(zh-Hans)' -AppleLocale zh_CN` for Simplified Chinese.
-- Combine `--demo` with `--edge-cases`, `--permission`, `--denied` or `--empty` to cover alternative states.
+- Add a state flag to `--demo` only when the change affects that state. Use `--edge-cases` for missing dates, account labels, locations and multiple rules, `--permission` or `--denied` for the access views and `--empty` for the empty view.
 - For an authorized live check, quit Preview and run `open -W --stdout "$PWD/.build/read-check.txt" "$preview" --args --read-check`. This checks the entire accessible store and prints aggregate results. Keep the report local.
 
 ## Release and installation

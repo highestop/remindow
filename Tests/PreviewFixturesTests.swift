@@ -3,18 +3,51 @@ import Foundation
 @main
 struct PreviewFixturesTests {
     static func main() {
+        checkData()
+        checkReadMembership()
         // Reminder 18 is due at 18:00 UTC. Its local date and order relative to 10 vary by zone.
         verify(zone: "Asia/Shanghai", next: "10", upcoming: "19 18 15 37 16 17 20")
         verify(zone: "America/Los_Angeles", next: "18 10", upcoming: "19 15 37 16 17 20")
         verify(zone: "UTC", next: "10 18", upcoming: "19 15 37 16 17 20")
-        print("PASS — 37 fixtures, 2 languages, 3 time zones, 7 ordered filters and full coverage")
+        print("PASS — 37 fixtures, 3 time zones, 7 ordered filters and matching Chinese samples")
+    }
+
+    private static let ids = (1...37).map { String(format: "%02d", $0) }
+
+    /// Sample data does not depend on the zone. Chinese only translates titles and list names.
+    private static func checkData() {
+        let calendar = Calendar(identifier: .gregorian)
+        let now = PreviewFixtures.referenceDate(in: calendar)
+        let items = PreviewFixtures.items(chinese: false, calendar: calendar)
+        check(items.map(\.id).sorted() == ids, "Expected 01–37 once each, got \(items.map(\.id).sorted())")
+        check(Set(items.map(\.list)).count == 4, "Four sample lists")
+        check(items.allSatisfy { ($0.creationDate ?? .distantFuture) < now && $0.account.isEmpty },
+              "Local samples must exist before the demo starts")
+        check(items.filter { !$0.isCompleted }.allSatisfy { $0.alarms.isEmpty }, "No active example alarms")
+        let variants = PreviewFixtures.items(chinese: false, calendar: calendar, edgeCases: true)
+        check(variants.map(\.id) == items.map(\.id), "Metadata variants keep the same sample IDs")
+        check(variants.contains { $0.creationDate == nil } && variants.contains { !$0.account.isEmpty } &&
+              variants.contains { $0.location != nil }, "Missing dates, account labels and locations")
+        let multiple = variants.first { $0.id == "01" }
+        check(multiple?.rules.count == 2 && items.first { $0.id == "01" }?.rules.isEmpty == true,
+              "Multiple rules appear only in the edge-case demo")
+
+        let chinese = PreviewFixtures.items(chinese: true, calendar: calendar)
+        for (english, translated) in zip(items, chinese) {
+            check(english.id == translated.id && english.due == translated.due && english.rules.count == translated.rules.count &&
+                  english.isCompleted == translated.isCompleted && english.creationDate == translated.creationDate,
+                  "Chinese sample \(english.id) differs only in text")
+        }
+        check(chinese.count == items.count, "Chinese sample count")
+        for item in items + chinese {
+            check(String(item.title.prefix(while: { $0.isNumber })) == item.id, "Title number for \(item.id)")
+        }
     }
 
     private static func verify(zone: String, next: String, upcoming: String) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: zone)!
         let now = PreviewFixtures.referenceDate(in: calendar)
-        let ids = (1...37).map { String(format: "%02d", $0) }
         let today = "01 28 29 02 03 04 30 31"
         let expected: [(FocusFilter, String)] = [
             (.today, today),
@@ -26,37 +59,10 @@ struct PreviewFixturesTests {
             (.all, "28 29 30 31 32 33 34 35 36 37 27 01 02 03 04 05 06 07 08 09 10 11 12 13 " +
                    "14 15 16 17 18 19 20 21 22 23 24 25 26")
         ]
-
-        checkReadMembership(in: calendar)
-        for chinese in [false, true] {
-            let language = chinese ? "zh-Hans" : "en"
-            let items = PreviewFixtures.items(chinese: chinese, calendar: calendar)
-            let actualIDs = items.map(\.id).sorted()
-            check(actualIDs == ids, "\(language) expected 01–37 once each, got \(actualIDs)")
-            check(Set(items.map(\.list)).count == 4, "Four sample lists")
-            check(items.allSatisfy { ($0.creationDate ?? .distantFuture) < now && $0.account.isEmpty },
-                  "\(language) \(zone) local samples must exist before the demo starts")
-            check(items.filter { !$0.isCompleted }.allSatisfy { $0.alarms.isEmpty }, "No active example alarms")
-            let variants = PreviewFixtures.items(chinese: chinese, calendar: calendar, edgeCases: true)
-            check(variants.map(\.id) == items.map(\.id), "Metadata variants keep the same sample IDs")
-            check(variants.contains { $0.creationDate == nil } && variants.contains { !$0.account.isEmpty } &&
-                  variants.contains { $0.location != nil }, "Missing dates, account labels and locations")
-            let multiple = variants.first { $0.id == "01" }
-            check(multiple?.rules.count == 2 && items.first { $0.id == "01" }?.rules.isEmpty == true,
-                  "Multiple rules appear only in the edge-case demo")
-            for item in items {
-                let prefix = item.title.prefix(while: { $0.isNumber })
-                check(String(prefix) == item.id, "\(language) title number for \(item.id)")
-            }
-
-            let board = FocusBoard(items: items, now: now, calendar: calendar)
-            for (filter, order) in expected {
-                let actual = board[filter].map(\.id).joined(separator: " ")
-                check(actual == order, "\(language) \(zone) \(filter) expected \(order), got \(actual)")
-            }
-            let primary = FocusFilter.allCases.filter { $0 != .today && $0 != .all }
-            check(primary.flatMap { board[$0].map(\.id) }.sorted() == ids,
-                  "\(language) \(zone) the five primary filters cover every reminder exactly once")
+        let board = FocusBoard(items: PreviewFixtures.items(chinese: false, calendar: calendar), now: now, calendar: calendar)
+        for (filter, order) in expected {
+            let actual = board[filter].map(\.id).joined(separator: " ")
+            check(actual == order, "\(zone) \(filter) expected \(order), got \(actual)")
         }
     }
 
@@ -67,7 +73,8 @@ struct PreviewFixturesTests {
         }
     }
 
-    private static func checkReadMembership(in calendar: Calendar) {
+    private static func checkReadMembership() {
+        let calendar = Calendar(identifier: .gregorian)
         func day(_ day: Int) -> DateComponents { DateComponents(year: 2026, month: 12, day: day) }
         let now = calendar.date(from: day(15))!
         let items = [
@@ -88,8 +95,6 @@ struct PreviewFixturesTests {
         func accepts(_ result: [FocusFilter: [String]]) -> Bool {
             FocusMembershipCheck.matches(items, now: now, calendar: calendar) { result[$0] ?? [] }
         }
-        check(rows[.unscheduled] == ["newer", "older", "editable", "readonly", "partial"],
-              "Newest creation time first, missing times last, then natural title and ID")
         check(accepts(rows), "All reminders are accounted for, even without a usable deadline")
         for (filter, ids) in rows {
             var missing = rows

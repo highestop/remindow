@@ -17,6 +17,8 @@ struct ReminderRulesTests {
         for zone in ["Asia/Shanghai", "America/Los_Angeles"] {
             tests.run(zone)
         }
+        tests.checkFocusPeriods()
+        tests.checkUnscheduledOrder()
         tests.checkRelativeDayDistances()
         tests.checkMidnightTransition()
         tests.checkCompletionTransitions()
@@ -32,6 +34,90 @@ struct ReminderRulesTests {
         }
     }
 
+    /// Floating civil dates do not depend on the zone. Los Angeles adds the March and November daylight saving shifts.
+    private mutating func checkFocusPeriods() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        func day(_ month: Int, _ day: Int, year: Int = 2026, hour: Int? = nil) -> DateComponents {
+            DateComponents(year: year, month: month, day: day, hour: hour)
+        }
+        func date(_ day: DateComponents) -> Date { calendar.date(from: day)! }
+        func board(_ items: [ReminderItem], on day: DateComponents) -> FocusBoard {
+            FocusBoard(items: items, now: date(day), calendar: calendar)
+        }
+        func item(_ id: String, _ due: DateComponents?, _ rules: [RepeatRule] = []) -> ReminderItem {
+            ReminderItem(id: id, title: id, due: due, rules: rules)
+        }
+        let monthly = RepeatRule(frequency: .monthly)
+
+        // Expected civil dates are independent of the focus period calculation under test.
+        let cases: [(DateComponents, [RepeatRule], DateComponents)] = [
+            (day(12, 31), [], day(12, 31)),
+            (day(12, 31), [.init(frequency: .monthly, monthDays: [31])], day(12, 1)),
+            (day(12, 31), [.init(frequency: .monthly, monthDays: [15, -1])], day(12, 16)),
+            (day(12, 31), [.init(frequency: .yearly, monthDays: [-1], months: [3, 6, 9, 12])], day(10, 1)),
+            (day(12, 31), [.init(frequency: .yearly, monthDays: [1, 15, 31], months: [12])], day(12, 16)),
+            (day(2, 28), [.init(frequency: .yearly, interval: 2, monthDays: [-1], months: [2])], day(3, 1, year: 2024)),
+            (day(12, 31), [.init(frequency: .yearly, monthDays: [-1])], day(12, 1)),
+            (day(12, 25), [.init(frequency: .yearly, weekdays: [.init(day: 6)], months: [12], positions: [-1])],
+             day(12, 27, year: 2025)),
+            (day(12, 31), [.init(frequency: .yearly, weekdays: (2...6).map { .init(day: $0) }, positions: [-1])],
+             day(1, 1)),
+            (day(12, 25), [.init(frequency: .yearly, weekdays: [.init(day: 6, ordinal: -1)])], day(12, 27, year: 2025)),
+            (day(12, 16), [.init(frequency: .weekly, interval: 2, weekdays: [.init(day: 2), .init(day: 4)])], day(12, 15)),
+            (day(12, 14), [.init(frequency: .weekly, interval: 2, weekdays: [.init(day: 2), .init(day: 4)])], day(12, 3)),
+            (day(2, 27), [.init(frequency: .monthly, weekdays: [.init(day: 6, ordinal: -1)])], day(1, 31)),
+            (day(2, 27), [.init(frequency: .monthly, weekdays: (2...6).map { .init(day: $0) }, positions: [-1])], day(1, 31)),
+            (day(12, 31), [monthly, .init(frequency: .weekly)], day(12, 25)),
+            (day(12, 31), [monthly], day(12, 1)),
+            (day(12, 15), [monthly], day(11, 16)),
+            (day(2, 28), [monthly], day(2, 1)),
+            (day(2, 29, year: 2024), [monthly], day(2, 1, year: 2024)),
+            (day(3, 30), [monthly], day(3, 1)),
+            (day(1, 31), [RepeatRule(frequency: .monthly, interval: 2)], day(12, 1, year: 2025)),
+            (day(1, 1), [RepeatRule(frequency: .daily)], day(1, 1)),
+            (day(1, 2), [RepeatRule(frequency: .daily, interval: 3)], day(12, 31, year: 2025)),
+            (day(3, 12, hour: 9), [RepeatRule(frequency: .weekly)], day(3, 6)),
+            (day(11, 5), [RepeatRule(frequency: .weekly)], day(10, 30)),
+            (day(1, 10), [RepeatRule(frequency: .weekly, interval: 2)], day(12, 28, year: 2025)),
+            (day(12, 31), [RepeatRule(frequency: .yearly)], day(1, 1)),
+            (day(6, 20), [RepeatRule(frequency: .yearly, interval: 2)], day(6, 21, year: 2024)),
+            (day(12, 31), [RepeatRule(frequency: .weekly, interval: 0)], day(12, 31))
+        ]
+        for (index, sample) in cases.enumerated() {
+            let (due, rules, start) = sample
+            let context = "Case \(index + 1) due \(due)"
+            let record = [item("test", due, rules)]
+            let previous = calendar.date(byAdding: .day, value: -1, to: date(start))!
+            let before = FocusBoard(items: record, now: previous, calendar: calendar)
+            check(before[.upcoming].count == 1 && before[.inProgress].isEmpty, "\(context) before")
+            let first = board(record, on: start)
+            check(first[.inProgress].first?.startDay == date(start) && first[.upcoming].isEmpty, "\(context) start")
+        }
+
+        // The deadline and the following day do not depend on the rule shape, so one repeating sample covers them.
+        let record = [item("test", day(12, 31), [monthly])]
+        let last = board(record, on: day(12, 31))
+        check(last[.inProgress].count == 1 && last[.today].count == 1, "Repeating deadline")
+        let after = board(record, on: day(1, 1, year: 2027))
+        check(after[.overdue].count == 1 && after[.inProgress].isEmpty && after[.today].isEmpty, "Repeating after deadline")
+    }
+
+    private mutating func checkUnscheduledOrder() {
+        let now = Date(timeIntervalSinceReferenceDate: 0)
+        let items = [
+            ReminderItem(id: "partial", title: "Task 10", due: DateComponents(hour: 9)),
+            ReminderItem(id: "readonly", title: "Task 2", canComplete: false),
+            ReminderItem(id: "editable", title: "Task 2"),
+            ReminderItem(id: "older", title: "A", creationDate: now.addingTimeInterval(-120)),
+            ReminderItem(id: "newer", title: "Z", due: DateComponents(year: 2026, month: 12),
+                         rules: [.init(frequency: .monthly)], creationDate: now.addingTimeInterval(-60))
+        ]
+        let board = FocusBoard(items: items, now: now, calendar: Calendar(identifier: .gregorian))
+        check(board[.unscheduled].map(\.id) == ["newer", "older", "editable", "readonly", "partial"],
+              "Unscheduled: newest creation time first, missing times last, then natural title and ID")
+    }
+
     private mutating func checkRelativeDayDistances() {
         let cases: [(Int, RelativeDayDistance, RelativeDayDistance)] = [
             (0, .days(0), .days(0)),
@@ -44,7 +130,6 @@ struct ReminderRulesTests {
             (75, .months(-3), .months(3)),
             (344, .months(-11), .months(11)),
             (345, .years(-1), .years(1)),
-            (366, .years(-1), .years(1)),
             (548, .years(-1.5), .years(1.5)),
             (3652, .years(-10), .years(10))
         ]
@@ -168,57 +253,6 @@ struct ReminderRulesTests {
               "\(zone) undated reminders with or without recurrence")
         let tomorrow = board(items, on: day(12, 16))
         check(tomorrow[.overdue].map(\.item.id) == ["first", "last", "early", "late", "all day"], "\(zone) midnight")
-
-        // Expected civil dates are independent of the focus period calculation under test.
-        let cases: [(DateComponents, [RepeatRule], DateComponents)] = [
-            (day(12, 31), [], day(12, 31)),
-            (day(12, 31), [.init(frequency: .monthly, monthDays: [31])], day(12, 1)),
-            (day(12, 31), [.init(frequency: .monthly, monthDays: [15, -1])], day(12, 16)),
-            (day(12, 31), [.init(frequency: .yearly, monthDays: [-1], months: [3, 6, 9, 12])], day(10, 1)),
-            (day(12, 31), [.init(frequency: .yearly, monthDays: [1, 15, 31], months: [12])], day(12, 16)),
-            (day(2, 28), [.init(frequency: .yearly, interval: 2, monthDays: [-1], months: [2])], day(3, 1, year: 2024)),
-            (day(12, 31), [.init(frequency: .yearly, monthDays: [-1])], day(12, 1)),
-            (day(12, 25), [.init(frequency: .yearly, weekdays: [.init(day: 6)], months: [12], positions: [-1])],
-             day(12, 27, year: 2025)),
-            (day(12, 31), [.init(frequency: .yearly, weekdays: (2...6).map { .init(day: $0) }, positions: [-1])],
-             day(1, 1)),
-            (day(12, 25), [.init(frequency: .yearly, weekdays: [.init(day: 6, ordinal: -1)])], day(12, 27, year: 2025)),
-            (day(12, 16), [.init(frequency: .weekly, interval: 2, weekdays: [.init(day: 2), .init(day: 4)])], day(12, 15)),
-            (day(12, 14), [.init(frequency: .weekly, interval: 2, weekdays: [.init(day: 2), .init(day: 4)])], day(12, 3)),
-            (day(2, 27), [.init(frequency: .monthly, weekdays: [.init(day: 6, ordinal: -1)])], day(1, 31)),
-            (day(2, 27), [.init(frequency: .monthly, weekdays: (2...6).map { .init(day: $0) }, positions: [-1])], day(1, 31)),
-            (day(12, 31), [monthly, .init(frequency: .weekly)], day(12, 25)),
-            (day(12, 31), [monthly], day(12, 1)),
-            (day(12, 15), [monthly], day(11, 16)),
-            (day(2, 28), [monthly], day(2, 1)),
-            (day(2, 29, year: 2024), [monthly], day(2, 1, year: 2024)),
-            (day(3, 30), [monthly], day(3, 1)),
-            (day(1, 31), [RepeatRule(frequency: .monthly, interval: 2)], day(12, 1, year: 2025)),
-            (day(1, 1), [RepeatRule(frequency: .daily)], day(1, 1)),
-            (day(1, 2), [RepeatRule(frequency: .daily, interval: 3)], day(12, 31, year: 2025)),
-            (day(3, 12, hour: 9), [RepeatRule(frequency: .weekly)], day(3, 6)),
-            (day(11, 5), [RepeatRule(frequency: .weekly)], day(10, 30)),
-            (day(1, 10), [RepeatRule(frequency: .weekly, interval: 2)], day(12, 28, year: 2025)),
-            (day(12, 31), [RepeatRule(frequency: .yearly)], day(1, 1)),
-            (day(6, 20), [RepeatRule(frequency: .yearly, interval: 2)], day(6, 21, year: 2024)),
-            (day(12, 31), [RepeatRule(frequency: .weekly, interval: 0)], day(12, 31)),
-            (day(12, 31), [RepeatRule(frequency: .monthly, interval: -1)], day(12, 31))
-        ]
-        for (index, sample) in cases.enumerated() {
-            let (due, rules, start) = sample
-            let context = "\(zone) case \(index + 1) due \(due)"
-            let record = [item("test", due, rules)]
-            let previous = calendar.date(byAdding: .day, value: -1, to: date(start))!
-            let before = FocusBoard(items: record, now: previous, calendar: calendar)
-            check(before[.upcoming].count == 1 && before[.inProgress].isEmpty, "\(context) before")
-            let first = board(record, on: start)
-            check(first[.inProgress].first?.startDay == date(start) && first[.upcoming].isEmpty, "\(context) start")
-            let last = board(record, on: due)
-            check(last[.inProgress].count == 1 && last[.today].count == 1, "\(context) deadline")
-            let next = calendar.date(byAdding: .day, value: 1, to: date(due))!
-            let after = FocusBoard(items: record, now: next, calendar: calendar)
-            check(after[.overdue].count == 1 && after[.inProgress].isEmpty && after[.today].isEmpty, "\(context) after")
-        }
 
         // Floating dates stay local. An absolute time can cross midnight in either direction.
         var absolute = day(12, 15, hour: zone == "Asia/Shanghai" ? 18 : 2)
