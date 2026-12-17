@@ -1,5 +1,13 @@
 # Validation records
 
+## 2.2.1 (54)
+
+Revision `R24` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `32a48721acbbda5cbbe2f20c15d53ab65177b98d799fb276d6b19d60238e83c5`.
+
+- In the December 15 demo, [3,652 days ago](relative-before.png) became [About 10 years ago](relative-after.png). The date on the right, “4 days ago” and “Yesterday” stayed the same. In Not Started, 47 and 75 days became about 2 and 3 months.
+- Checked the seven shortcuts, long title disclosure, Escape, repeated clicks, retained selection and outside dismissal. English dark and Simplified Chinese light previews used synthetic reminders. All kept the unknown creation date group last.
+- Passed 325 rule checks, 37 fixtures in two languages and three time zones, 90 matching localization keys and 11 release tests. Checked both sides of the day, month and year cutoffs.
+
 ## 2.2.0 (52)
 
 Revision `R23` on macOS 27.2.1, Apple silicon. The [source digest](#200-32) was `64bcd1fb6e5f49016ec2e4e9219e6b83524643b0c03ff9b5329395ed38df03ec`.

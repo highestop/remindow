@@ -37,6 +37,12 @@
 "Tomorrow" = "明天";
 "%lld days ago" = "%lld 天前";
 "In %lld days" = "%lld 天后";
+"1 month" = "1 个月";
+"%lld months" = "%lld 个月";
+"1 year" = "1 年";
+"%@ years" = "%@ 年";
+"About %@ ago" = "约 %@前";
+"In about %@" = "约 %@后";
 "Untitled" = "无标题";
 "Expanded" = "已展开";
 "Collapsed" = "已收起";

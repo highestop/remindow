@@ -7,8 +7,8 @@ if [[ $# -gt 1 || ( "$configuration" != "Debug" && "$configuration" != "Release"
     exit 2
 fi
 
-marketing_version="2.2.0"
-build_number="52"
+marketing_version="2.2.1"
+build_number="54"
 minimum_macos="26.0"
 
 project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

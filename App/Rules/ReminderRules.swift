@@ -7,6 +7,27 @@ enum FocusFilter: CaseIterable {
     static let primary = allCases.filter { $0 != .today && $0 != .all }
 }
 
+/// Display only. Use the original calendar days for grouping and membership.
+enum RelativeDayDistance: Equatable {
+    case days(Int)
+    case months(Int)
+    case years(Double)
+
+    init(days: Int) {
+        if days.magnitude < 30 {
+            self = .days(days)
+            return
+        }
+        let months = (Double(days) / 30).rounded()
+        if abs(months) < 12 {
+            self = .months(Int(months))
+        } else {
+            // Half-year steps keep an 18-month gap distinct from one or two years.
+            self = .years((Double(days) * 2 / 365.25).rounded() / 2)
+        }
+    }
+}
+
 struct ReminderItem: Identifiable {
     let id: String
     var title: String

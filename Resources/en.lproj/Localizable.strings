@@ -37,6 +37,12 @@
 "Tomorrow" = "Tomorrow";
 "%lld days ago" = "%lld days ago";
 "In %lld days" = "In %lld days";
+"1 month" = "1 month";
+"%lld months" = "%lld months";
+"1 year" = "1 year";
+"%@ years" = "%@ years";
+"About %@ ago" = "About %@ ago";
+"In about %@" = "In about %@";
 "Untitled" = "Untitled";
 "Expanded" = "Expanded";
 "Collapsed" = "Collapsed";

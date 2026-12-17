@@ -100,11 +100,17 @@ struct FocusList: View {
     }
 
     private func distance(_ days: Int) -> String {
-        switch days {
-        case -1: String(localized: "Yesterday")
-        case 1: String(localized: "Tomorrow")
-        case ...(-2): String(localized: "\(abs(days)) days ago")
-        default: String(localized: "In \(days) days")
+        let span: String
+        switch RelativeDayDistance(days: days) {
+        case .days(-1): return String(localized: "Yesterday")
+        case .days(1): return String(localized: "Tomorrow")
+        case .days(let count):
+            return count < 0 ? String(localized: "\(abs(count)) days ago") : String(localized: "In \(count) days")
+        case .months(let count):
+            span = abs(count) == 1 ? String(localized: "1 month") : String(localized: "\(abs(count)) months")
+        case .years(let count):
+            span = abs(count) == 1 ? String(localized: "1 year") : String(localized: "\(abs(count).formatted()) years")
         }
+        return days < 0 ? String(localized: "About \(span) ago") : String(localized: "In about \(span)")
     }
 }

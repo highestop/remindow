@@ -17,6 +17,7 @@ struct ReminderRulesTests {
         for zone in ["Asia/Shanghai", "America/Los_Angeles"] {
             tests.run(zone)
         }
+        tests.checkRelativeDayDistances()
         tests.checkMidnightTransition()
         tests.checkCompletionTransitions()
         print("\(tests.checks) checks, \(tests.failures) failures")
@@ -28,6 +29,28 @@ struct ReminderRulesTests {
         if !passed {
             failures += 1
             print("FAIL \(line) — \(message)")
+        }
+    }
+
+    private mutating func checkRelativeDayDistances() {
+        let cases: [(Int, RelativeDayDistance, RelativeDayDistance)] = [
+            (0, .days(0), .days(0)),
+            (1, .days(-1), .days(1)),
+            (16, .days(-16), .days(16)),
+            (29, .days(-29), .days(29)),
+            (30, .months(-1), .months(1)),
+            (44, .months(-1), .months(1)),
+            (45, .months(-2), .months(2)),
+            (75, .months(-3), .months(3)),
+            (344, .months(-11), .months(11)),
+            (345, .years(-1), .years(1)),
+            (366, .years(-1), .years(1)),
+            (548, .years(-1.5), .years(1.5)),
+            (3652, .years(-10), .years(10))
+        ]
+        for (days, past, future) in cases {
+            check(RelativeDayDistance(days: -days) == past, "Relative label for \(days) days ago")
+            check(RelativeDayDistance(days: days) == future, "Relative label for \(days) days ahead")
         }
     }
 
