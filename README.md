@@ -60,9 +60,9 @@ For dates 30 days or more in the past or future, the heading shows an estimate i
 
 Give an **Unscheduled** reminder a due date in Apple Reminders to move it into a dated view. A date alone is enough. You can also check it off directly in **Unscheduled**.
 
-## Why does macOS ask for full access?
+## Reminders access
 
-macOS requires full Reminders access to display your tasks and mark them complete. Remindow keeps no separate task database and creates no alerts. When you check off a reminder, Apple Reminders records the completion and creates the next cycle for repeating reminders. Click the checklist button to edit details or manage lists in Apple Reminders.
+Remindow only asks for access to Apple Reminders. It needs this to show your reminders and mark them complete. Remindow keeps no separate task database and creates no alerts. When you check off a reminder, Apple Reminders records the completion and creates the next cycle for repeating reminders. Click the checklist button to edit details or manage lists in Apple Reminders.
 
 You can change access in **System Settings → Privacy & Security → Reminders**.
 
