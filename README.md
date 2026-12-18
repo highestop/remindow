@@ -85,7 +85,10 @@ The build is signed ad hoc for your Mac only. To try the app with sample reminde
 - [Behavior specification](docs/spec.md)
 - [Release checklist](docs/releases.md)
 
-The source is published for reference. Pull requests from outside the project aren't accepted.
+## Feedback and contributions
+
+- Report bugs or suggest features in [Issues](https://github.com/highestop/remindow/issues). Use only sample data in screenshots.
+- The source is published for reference. Pull requests from outside the project aren't accepted.
 
 ## License
 
