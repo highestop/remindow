@@ -98,12 +98,7 @@ struct FocusPanel: View {
                     Label {
                         Text(filter.title).lineLimit(1)
                     } icon: {
-                        let symbol = Image(systemName: filter.symbol)
-                        if filter == selection {
-                            symbol
-                        } else {
-                            symbol.foregroundStyle(filter == .overdue && count > 0 ? Color.red : .accentColor)
-                        }
+                        SidebarSymbol(filter: filter, count: count)
                     }
                 }
                 .buttonStyle(.plain)
@@ -206,5 +201,21 @@ struct FocusPanel: View {
         .padding(40)
         .buttonStyle(.glassProminent)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+private struct SidebarSymbol: View {
+    let filter: FocusFilter
+    let count: Int
+    @Environment(\.backgroundProminence) private var prominence
+
+    var body: some View {
+        let symbol = Image(systemName: filter.symbol)
+        if prominence == .increased {
+            // The emphasized accent highlight needs the system foreground to stay legible.
+            symbol
+        } else {
+            symbol.foregroundStyle(filter.symbolAlerts(count: count) ? Color.red : .accentColor)
+        }
     }
 }

@@ -14,6 +14,10 @@ struct ReminderRulesTests {
         }
         tests.check(FocusFilter.allCases == [.today, .inProgress, .overdue, .upcoming, .unscheduled, .completed, .all],
                     "Filter order and Command-1 through Command-7")
+        tests.check(FocusFilter.overdue.symbolAlerts(count: 3), "Overdue symbol alerts with items")
+        tests.check(!FocusFilter.overdue.symbolAlerts(count: 0), "Overdue symbol is plain when empty")
+        tests.check(FocusFilter.allCases.filter { $0 != .overdue }.allSatisfy { !$0.symbolAlerts(count: 3) },
+                    "Only Overdue symbol alerts")
         for zone in ["Asia/Shanghai", "America/Los_Angeles"] {
             tests.run(zone)
         }

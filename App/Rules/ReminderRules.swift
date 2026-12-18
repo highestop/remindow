@@ -5,6 +5,11 @@ enum FocusFilter: CaseIterable {
 
     // These filters partition the source. Today and All are additional views.
     static let primary = allCases.filter { $0 != .today && $0 != .all }
+
+    /// Overdue items keep the sidebar symbol red, whether or not the filter is selected.
+    func symbolAlerts(count: Int) -> Bool {
+        self == .overdue && count > 0
+    }
 }
 
 /// Display only. Use the original calendar days for grouping and membership.
