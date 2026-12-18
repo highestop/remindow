@@ -30,7 +30,7 @@
 * { box-sizing: border-box }
 body, p, h1, h2, fieldset { margin: 0 }
 body { overflow-x: clip }
-header, main { width: min(88%, 1080px); margin-inline: auto }
+header, main, footer { width: min(88%, 1080px); margin-inline: auto }
 header, .brand, nav, a, .notice, summary { display: flex; align-items: center }
 header { justify-content: space-between; padding: 20px 0; border-bottom: 1px solid var(--line) }
 .brand { gap: 8px; font-size: 1.125rem; font-weight: 650; letter-spacing: -.018em }
@@ -38,6 +38,8 @@ header { justify-content: space-between; padding: 20px 0; border-bottom: 1px sol
 nav { gap: 30px; font-size: .925rem; font-weight: 500 }
 a { gap: 4px; color: inherit; text-decoration: none }
 nav a:hover, summary:hover { color: var(--blue) }
+footer { padding: 32px 0 48px; font-size: .825rem; color: var(--muted) }
+footer a { display: inline; color: inherit; text-decoration: underline }
 svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round }
 :focus-visible, input:focus-visible + label { outline: 3px solid var(--blue); outline-offset: 4px }
 

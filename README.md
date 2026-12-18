@@ -79,9 +79,14 @@ open .build/Release/Remindow.app
 
 The build is signed ad hoc for your Mac only. To try the app with sample reminders instead of your own, follow the [development guide](docs/development.md#run-the-demo).
 
-## Contribute
+## Development
 
-- [Development guide](docs/development.md) — demo mode, where to make changes and how to verify them
+- [Development guide](docs/development.md) — demo mode, project layout and checks
 - [Behavior specification](docs/spec.md)
-- [Agent instructions](AGENTS.md)
 - [Release checklist](docs/releases.md)
+
+The source is published for reference. Pull requests from outside the project aren't accepted.
+
+## License
+
+Remindow is released under the [MIT License](LICENSE).

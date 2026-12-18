@@ -1,6 +1,6 @@
 # Release checklist
 
-The app, product guide, website and release notes live in this public repository. Treat everything committed here, including history, screenshots, validation records and CI logs, as public.
+The app, product guide, website and release notes live in this public repository. Treat everything committed here, including history, screenshots, pull requests and CI logs, as public.
 
 - **Website**: [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) exports `Site/` with `./scripts/release.py site` and deploys it to GitHub Pages on every push to `main` that touches the site or its shared assets.
 - **Binary releases**: on hold. No GitHub Release has been published yet.
@@ -59,4 +59,4 @@ gh release create "$tag" "$out/Remindow.zip" "$out/SHA256SUMS" \
   --verify-tag --title "Remindow ${tag#v}" --notes-file "$out/RELEASE_NOTES.md" --latest
 ```
 
-Verify the download link and checksum, then record the tag, commit, ZIP SHA-256 and any findings in [validation](validation/README.md). Never replace published bytes or move a released tag. Update the download links on the website and in the README in the same change.
+Verify the download link and checksum, then note the tag, commit and ZIP SHA-256 in the release description. Never replace published bytes or move a released tag. Update the download links on the website and in the README in the same change.
