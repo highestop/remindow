@@ -1,5 +1,4 @@
-"""Offline checks for the App release preparation, archival and Site sync workflow."""
-import json
+"""Offline checks for release preparation and the website export."""
 from pathlib import Path
 import sys
 import tempfile
@@ -19,14 +18,6 @@ def make_source_tree(root):
 
 
 class ReleaseTests(unittest.TestCase):
-    def test_private_app_repository_guards(self):
-        repo = dict(full_name=r.APP, private=True, fork=False, has_pages=False)
-        for change in (dict(private=False), dict(fork=True), dict(has_pages=True), dict(full_name=r.SITE)):
-            with self.subTest(change=change), patch.object(r, "api", return_value={**repo, **change}):
-                with self.assertRaises(SystemExit):
-                    r.require_private_app()
-        with patch.object(r, "api", return_value=repo):
-            self.assertEqual(r.require_private_app(), repo)
 
     def test_tag_channel_parsing(self):
         self.assertEqual(r.parse_tag("v2.0.0-build.40", "2.0.0", "40"), "internal")
@@ -37,7 +28,6 @@ class ReleaseTests(unittest.TestCase):
 
     def test_site_exports_only_product_files_and_rewrites_shared_paths(self):
         expected = {
-            "README.md",
             "index.html",
             "style.css",
             "assets/app-icon.svg",
@@ -47,15 +37,9 @@ class ReleaseTests(unittest.TestCase):
         }
         files = r.site_files(r.ROOT)
         self.assertEqual(set(files), expected)
-        for name in ("README.md", "index.html"):
-            text = files[name].decode()
-            for path in (
-                "assets/app-icon.svg",
-                "assets/in-progress.png",
-                "assets/reminder-details.png",
-                f"https://github.com/{r.SITE}/releases/latest/download/{r.ZIP}",
-            ):
-                self.assertIn(path, text)
+        text = files["index.html"].decode()
+        for path in ("assets/app-icon.svg", "assets/in-progress.png", "assets/reminder-details.png"):
+            self.assertIn(path, text)
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder) / "site"
             r.export_site(files, out)
@@ -66,7 +50,7 @@ class ReleaseTests(unittest.TestCase):
             root = Path(folder)
             make_source_tree(root)
             page = root / "Site/index.html"
-            for invalid in ("../App/file.swift", f"https://github.com/{r.APP}/pull/1", "/Users/dev/secret"):
+            for invalid in ("../App/file.swift", "/Users/dev/secret", "/var/folders/tmp"):
                 page.write_text(invalid)
                 with self.assertRaisesRegex(SystemExit, "private paths"):
                     r.site_files(root)
@@ -86,7 +70,7 @@ class ReleaseTests(unittest.TestCase):
             notes.write_text("   \n")
             with self.assertRaisesRegex(SystemExit, "empty"):
                 r.public_notes(root, "v2.0.0")
-            for invalid in (f"See https://github.com/{r.APP}/pull/9", "../docs/spec.md", "/Users/alice/app"):
+            for invalid in ("../docs/spec.md", "/Users/alice/app"):
                 notes.write_text(invalid)
                 with self.assertRaises(SystemExit):
                     r.public_notes(root, "v2.0.0")
@@ -190,75 +174,6 @@ class ReleaseTests(unittest.TestCase):
             (public_dir / "public/release" / r.ZIP).write_bytes(b"tampered")
             with self.assertRaisesRegex(SystemExit, "does not match manifest"):
                 r.load_prepared(public_dir)
-
-    def test_sync_site_rejects_internal_tag_and_unexpected_files(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            site = root / "site"
-            site.mkdir()
-            (site / "index.html").write_text("old")
-            (site / "AGENTS.md").write_text("stray")
-
-            with patch.object(r, "run", side_effect=[f"https://github.com/{r.SITE}.git", "main", ""]), \
-                    self.assertRaisesRegex(SystemExit, "Unexpected files in Site checkout: AGENTS.md"):
-                r.check_site_checkout(site, {"index.html": b"new"})
-
-            (site / "AGENTS.md").unlink()
-            (site / ".nojekyll").write_text("")
-            with patch.object(r, "run", side_effect=[f"https://github.com/{r.SITE}.git", "main", ""]):
-                r.check_site_checkout(site, {"index.html": b"new"})
-
-            with patch.object(r, "load_prepared", return_value={"manifest": {"channel": "internal"}}), \
-                    self.assertRaisesRegex(SystemExit, "Only public"):
-                r.sync_site(site, tag="v2.0.0-build.40")
-
-    def test_archive_app_uses_only_app_repo_and_paginates(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(r, "verify"), patch.object(r, "compare_zip"):
-            root = Path(tmp)
-            app = root / r.BUNDLE
-            app.mkdir()
-            archive = root / r.ZIP
-            archive.write_bytes(b"zip")
-            dsym = root / r.DSYM_ZIP
-            dsym.write_bytes(b"dsym")
-            folder = root / "rel"
-            r.save_release(
-                folder,
-                tag="v2.0.0-build.40",
-                channel="internal",
-                commit="abc123",
-                v="2.0.0",
-                build="40",
-                minimum_macos="26.0",
-                signing="adhoc",
-                bundle=app,
-                archive=archive,
-                dsym_archive=dsym,
-            )
-            draft = dict(id=7, draft=True, prerelease=True, tag_name="v2.0.0-build.40",
-                         name="Remindow 2.0.0 (40)", assets=[])
-            published = dict(draft, draft=False, html_url="https://github.com/highestop/remindow/releases/tag/v2.0.0-build.40")
-            with patch.object(r, "require_private_app") as guard, \
-                    patch.object(r, "check_remote_app_tag") as check_tag, \
-                    patch.object(r, "app_release", return_value=None), \
-                    patch.object(r, "api", side_effect=[draft, draft, published]) as api, \
-                    patch.object(r, "run") as upload, \
-                    patch.object(r, "verify_app_assets") as verify_assets, \
-                    patch("builtins.print"):
-                r.archive_app_release("v2.0.0-build.40", folder, root / "work")
-            guard.assert_called_once()
-            check_tag.assert_called_once_with("v2.0.0-build.40", "abc123")
-            self.assertEqual(upload.call_args.args[-2:], ("-R", r.APP))
-            self.assertEqual(api.call_args_list[-1].kwargs, {"method": "PATCH", "draft": False, "prerelease": True})
-            verify_assets.assert_called_once()
-
-    def test_app_release_flattens_paginated_api_pages(self):
-        pages = [[{"tag_name": "v1.0.0"}], [{"tag_name": "v2.0.0"}]]
-        with patch.object(r, "run", return_value=json.dumps(pages)) as run_cmd:
-            found = r.app_release("v2.0.0")
-        self.assertEqual(found, {"tag_name": "v2.0.0"})
-        self.assertIn("--paginate", run_cmd.call_args.args)
-        self.assertIn("--slurp", run_cmd.call_args.args)
 
 
 if __name__ == "__main__":

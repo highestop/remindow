@@ -1,36 +1,87 @@
-# Remindow
+<p align="center">
+  <img src="Resources/icon-source/AppIcon.svg" width="88" alt="">
+</p>
 
-This repository contains the native macOS menu bar app. It reads Apple Reminders through EventKit, calculates focus periods, groups reminders by deadline and lets you mark incomplete reminders complete. Editing, recurrence advancement and sync stay in Apple Reminders.
+<h1 align="center">Remindow</h1>
 
-[Product guide and downloads](https://github.com/highestop/remindow-site#readme) · [Behavior](docs/spec.md) · [Development guide](AGENTS.md) · [Releases](docs/releases.md)
+<p align="center">
+  <strong>Due later. Start today.</strong><br>
+  See today’s deadlines and what to start early, right in your Mac’s menu bar.
+</p>
 
-## Run the demo
+<p align="center">
+  <a href="https://highestop.github.io/remindow/"><strong>Website</strong></a> ·
+  <a href="#build-from-source">Build from source</a><br>
+  macOS 26 or later · Apple silicon and Intel · English and Simplified Chinese
+</p>
 
-Use macOS 26 or later and Xcode Command Line Tools with a macOS 26 or newer SDK. Run the scripts from the repository root. No Xcode project or package installation is needed.
+> [!NOTE]
+> **No download yet.** A signed and notarized build will be published in [Releases](https://github.com/highestop/remindow/releases). Until then, [build it from source](#build-from-source).
+
+## A head start on month-end expenses
+
+Imagine it’s December 15. Your expense report is due in 16 days, and you already have receipts to sort. Open **In Progress** and click **Submit month-end expenses** to see what to include. The list scrolls only as far as needed to show the details. Click the link to open it in your default browser.
+
+<p align="center">
+  <a href="docs/images/in-progress.png"><img src="docs/images/in-progress.png" width="48%" alt="Sample reminders due December 31, grouped under In 16 days in the In Progress view"></a>
+  <a href="docs/images/reminder-details.png"><img src="docs/images/reminder-details.png" width="48%" alt="Monthly expense reminder expanded to show the December 1–31 focus period, receipt instructions and a link"></a>
+</p>
+
+The **focus period** tells you when an unfinished reminder appears in **In Progress**. These three sample reminders share a December 31 deadline, but each comes into focus on a different day.
+
+| Reminder | Schedule | Focus period |
+| --- | --- | --- |
+| Prepare for the holiday dinner | Created December 15, no repeat | Dec 15–31 |
+| Submit month-end expenses | Last day of every month | Dec 1–31 |
+| Review annual goals | Every December 31 | Jan 1–Dec 31 |
+
+One-time reminders usually start on the day you create them. Repeating reminders start the day after the previous scheduled deadline. Both stay in focus through the due date.
+
+## Get started
+
+1. [Build Remindow](#build-from-source), move **Remindow** to **Applications** and open it.
+2. Click the checkmark between two vertical lines in the menu bar and choose **Allow Access**.
+3. Choose a view in the left sidebar or use its shortcut. On the right, click a reminder to see its full title, dates, repeat schedule and notes, or click the circle beside it to mark it complete right away. For repeating reminders, Apple Reminders automatically adds the next cycle. Click the title again to collapse details, or press **Esc** to close the panel.
+4. Use the calendar button in the upper-right corner to open Apple Calendar and check your schedule.
+
+| View | Shortcut | What you’ll see |
+| --- | --- | --- |
+| Today | ⌘1 | Unfinished reminders due today, even if the time has passed |
+| In Progress | ⌘2 | Today’s reminders and upcoming ones already in focus |
+| Overdue | ⌘3 | Unfinished reminders due before today |
+| Not Started | ⌘4 | Reminders whose focus period starts later |
+| Unscheduled | ⌘5 | Unfinished reminders without a due date, most recently created first |
+| Completed | ⌘6 | Finished reminders, most recently completed first |
+| All | ⌘7 | Every reminder, including completed and unscheduled items, newest creation time first |
+
+For dates 30 days or more in the past or future, the heading shows an estimate in months or years. The exact date stays on the right.
+
+**All** counts each reminder once. In the example above, the 8 reminders due today are already among the 21 in progress, so the total is 37. The time on the right shows when you created the reminder. Items without a creation time appear last.
+
+Give an **Unscheduled** reminder a due date in Apple Reminders to move it into a dated view. A date alone is enough. You can also check it off directly in **Unscheduled**.
+
+## Why does macOS ask for full access?
+
+macOS requires full Reminders access to display your tasks and mark them complete. Remindow keeps no separate task database and creates no alerts. When you check off a reminder, Apple Reminders records the completion and creates the next cycle for repeating reminders. Click the checklist button to edit details or manage lists in Apple Reminders.
+
+You can change access in **System Settings → Privacy & Security → Reminders**.
+
+## Build from source
+
+You need macOS 26 or later and Xcode Command Line Tools with a macOS 26 or newer SDK. No Xcode project or package installation is needed.
 
 ```sh
-./scripts/build.sh Debug
-open ".build/Debug/Remindow Preview.app" --args --demo --dark -AppleLanguages '(en)' -AppleLocale en_US
+git clone https://github.com/highestop/remindow.git
+cd remindow
+./scripts/build.sh Release
+open .build/Release/Remindow.app
 ```
 
-Click the menu bar checkmark. The demo uses 37 in-memory examples with a fixed date of December 15, 2026. To reproduce the guide screenshots, use Shanghai time and expand **06 · Submit month-end expenses** under **In 16 days**.
+The build is signed ad hoc for your Mac only. To try the app with sample reminders instead of your own, follow the [development guide](docs/development.md#run-the-demo).
 
-Quit Preview before rebuilding or switching modes. **Without `--demo`, Preview can read real reminders when authorized.** Use only synthetic data in screenshots and bug reports.
+## Contribute
 
-## Make a change
-
-| Work | Start here | Verify |
-| --- | --- | --- |
-| Dates, recurrence, grouping and sorting | [Rules](App/Rules) | `./scripts/test.sh` |
-| Permissions, snapshots, completion and refresh | [Store](App/Store) | [Preview states and read checks](AGENTS.md#preview-safely) |
-| Menu bar, filters and rows | [App entry point](App/RemindowApp.swift) and [views](App/Views) | Both appearances in English, long text, links and keyboard controls |
-| Demo data | [Fixtures](App/Debug/PreviewFixtures.swift) and [expected groups](Tests/PreviewFixturesTests.swift) | `./scripts/test.sh` |
-| Packaging and release prep | [Build script](scripts/build.sh) and [release script](scripts/release.py) | `./scripts/release.py check` |
-
-Use Preview for routine UI work. Record significant checks in [validation](docs/validation/README.md).
-
-## Prepare a release
-
-Run `./scripts/build.sh Release` to produce `.build/Release/Remindow.app` (universal Apple silicon and Intel) alongside `.build/Release/Remindow.app.dSYM`. For an isolated test, build, dSYM and packaging check, run `./scripts/release.py check` with Python 3.9 or later.
-
-Follow the [release checklist](docs/releases.md) for tagging (`v<version>-build.<number>` for internal App archives, `v<version>` for public Site releases), local staging (`./scripts/release.py prepare`), optional private App archiving (`./scripts/release.py archive-app`), and syncing the website (`./scripts/release.py sync-site`).
+- [Development guide](docs/development.md) — demo mode, where to make changes and how to verify them
+- [Behavior specification](docs/spec.md)
+- [Agent instructions](AGENTS.md)
+- [Release checklist](docs/releases.md)

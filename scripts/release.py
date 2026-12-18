@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare verified local releases, archive builds in the private App repo, and sync the website."""
+"""Prepare verified local release builds and export the website for GitHub Pages."""
 import argparse
 import hashlib
 import json
@@ -13,7 +13,6 @@ import tempfile
 import zipfile
 
 APP = "highestop/remindow"
-SITE = "highestop/remindow-site"
 BUNDLE = "Remindow.app"
 DSYM = "Remindow.app.dSYM"
 ZIP = "Remindow.zip"
@@ -22,14 +21,13 @@ SUMS = "SHA256SUMS"
 MANIFEST = "manifest.json"
 NOTES = "RELEASE_NOTES.md"
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ("README.md", "index.html", "style.css")
+PAGES = ("index.html", "style.css")
 ASSETS = {
     "Resources/icon-source/AppIcon.svg": "assets/app-icon.svg",
     "Resources/icon-source/LICENSE.txt": "assets/icon-license.txt",
     "docs/images/in-progress.png": "assets/in-progress.png",
     "docs/images/reminder-details.png": "assets/reminder-details.png",
 }
-SITE_REPO_STATIC = {".gitignore", ".nojekyll", ".github/workflows/pages.yml"}
 INTERNAL_TAG_RE = re.compile(r"^v(\d+\.\d+\.\d+)-build\.(\d+)$")
 PUBLIC_TAG_RE = re.compile(r"^v(\d+\.\d+\.\d+)$")
 PRIVATE_BINARY_TOKENS = (
@@ -55,55 +53,6 @@ def run(*args, capture=False, **kwargs):
     return None
 
 
-def gh_env():
-    env = os.environ.copy()
-    env["GH_HOST"] = "github.com"
-    return env
-
-
-def api(path="", *, paginate=False, **kwargs):
-    args = ["gh", "api", "--hostname", "github.com"]
-    if paginate:
-        args += ["--paginate", "--slurp"]
-    args.append(f"repos/{APP}{path}")
-    payload = None
-    if kwargs:
-        args += ["--method", kwargs.pop("method", "POST"), "--input", "-"]
-        payload = json.dumps(kwargs).encode()
-    data = json.loads(run(*args, env=gh_env(), capture=True, input=payload))
-    if paginate:
-        return [item for page in data for item in page]
-    return data
-
-
-def require_private_app():
-    info = api()
-    require(info["full_name"] == APP and info["private"] and not info["fork"],
-            f"Expected the independent private repository {APP}.")
-    require(not info["has_pages"], f"Pages is enabled on {APP}. Keep the private source repository off Pages.")
-    return info
-
-
-def app_release(tag):
-    # Include drafts and paginate across all releases.
-    for item in api("/releases?per_page=100", paginate=True):
-        if item["tag_name"] == tag:
-            return item
-    return None
-
-
-def check_remote_app_tag(tag, commit):
-    name = "refs/tags/" + tag
-    refs = api("/git/matching-refs/tags/" + tag)
-    ref = next((item for item in refs if item["ref"] == name), None)
-    require(ref is not None, f"Push {name} to {APP} before archiving.")
-    obj = ref["object"]
-    while obj["type"] == "tag":
-        obj = api("/git/tags/" + obj["sha"])["object"]
-    require(obj["type"] == "commit" and obj["sha"] == commit,
-            f"{APP} tag {tag} does not point to commit {commit}.")
-
-
 def version(source):
     script = (source / "scripts/build.sh").read_text()
     v = re.search(r'^marketing_version="(\d+\.\d+\.\d+)"$', script, re.M)
@@ -126,7 +75,7 @@ def parse_tag(tag, v, build):
         return "public"
     raise SystemExit(
         f"Unsupported tag {tag!r}. Use v<version>-build.<number> for App-internal builds "
-        f"or v<version> for public Site releases."
+        f"or v<version> for public releases."
     )
 
 
@@ -233,7 +182,7 @@ def compare_zip(archive, bundle):
 
 
 def check_public_bytes(name, data):
-    require(APP.encode() not in data.replace(SITE.encode(), b"") and b"/Users/" not in data,
+    require(b"/Users/" not in data and b"/var/folders/" not in data,
             f"Review private paths or links in {name}.")
 
 
@@ -383,180 +332,30 @@ def load_prepared(folder):
     }
 
 
-def verify_app_assets(release, archive, sums_path, dsym_archive, manifest_path, work):
-    expected_names = {ZIP, SUMS, DSYM_ZIP, MANIFEST}
-    assets = {a["name"]: a for a in release["assets"]}
-    require(len(release["assets"]) == len(expected_names) and set(assets) == expected_names,
-            f"App release must have exactly {sorted(expected_names)}.")
-    for name, asset in assets.items():
-        require(asset["state"] == "uploaded", f"Incomplete uploaded asset {name}.")
-    for name, local_path in ((ZIP, archive), (SUMS, sums_path), (DSYM_ZIP, dsym_archive), (MANIFEST, manifest_path)):
-        dest = work / name
-        with dest.open("wb") as out:
-            run("gh", "api", "--hostname", "github.com", "-H", "Accept: application/octet-stream",
-                f"repos/{APP}/releases/assets/{assets[name]['id']}", env=gh_env(), stdout=out)
-        require(dest.read_bytes() == local_path.read_bytes(), f"Uploaded {name} differs from prepared file.")
-
-
-def archive_app_release(tag, folder, work):
-    prepared = load_prepared(folder)
-    manifest = prepared["manifest"]
-    require(manifest["tag"] == tag, f"Manifest tag {manifest['tag']} does not match {tag}.")
-    require_private_app()
-    check_remote_app_tag(tag, manifest["commit"])
-
-    title = f"Remindow {manifest['version']} ({manifest['build']})"
-    is_prerelease = manifest["channel"] == "internal"
-    lines = [
-        f"Internal archive for `{tag}` (`{manifest['channel']}` channel).",
-        "",
-        f"- Commit: `{manifest['commit']}`",
-        f"- Version: `{manifest['version']} ({manifest['build']})`",
-        f"- Signing: `{manifest['signing']}`",
-        f"- ZIP SHA-256: `{manifest['zip_sha256']}`",
-        f"- dSYM SHA-256: `{manifest['dsym_sha256']}`",
-    ]
-    if prepared["notes_path"] is not None:
-        lines += ["", "---", "", prepared["notes_path"].read_text().strip()]
-    body = "\n".join(lines) + "\n"
-
-    release = app_release(tag)
-    if not release:
-        release = api(
-            "/releases",
-            tag_name=tag,
-            target_commitish=manifest["commit"],
-            draft=True,
-            prerelease=is_prerelease,
-            name=title,
-            body=body,
-        )
-    remote = "/releases/" + str(release["id"])
-    if release["draft"]:
-        require(release["tag_name"] == tag and release["name"] == title,
-                "Unexpected draft in App repository. Review its tag and title.")
-        if not release["assets"]:
-            run(
-                "gh", "release", "upload", tag,
-                prepared["archive"], prepared["sums_path"], prepared["dsym_archive"], prepared["manifest_path"],
-                "-R", APP, env=gh_env(),
-            )
-        verify_app_assets(
-            api(remote),
-            prepared["archive"], prepared["sums_path"], prepared["dsym_archive"], prepared["manifest_path"],
-            work,
-        )
-        release = api(remote, method="PATCH", draft=False, prerelease=is_prerelease)
-    else:
-        verify_app_assets(
-            release,
-            prepared["archive"], prepared["sums_path"], prepared["dsym_archive"], prepared["manifest_path"],
-            work,
-        )
-    print("Archived in private App repo:", release["html_url"])
-
-
-def check_site_checkout(site_dir, allowed_files):
-    require(site_dir.is_dir(), f"Site directory does not exist: {site_dir}")
-    remote = run("git", "-C", site_dir, "remote", "get-url", "origin", capture=True)
-    require(remote.rstrip("/").endswith(SITE) or remote.rstrip("/").endswith(SITE + ".git"),
-            f"Unexpected Site remote URL: {remote}")
-    branch = run("git", "-C", site_dir, "branch", "--show-current", capture=True)
-    require(branch == "main", f"Switch Site checkout to main first (currently on {branch or 'detached HEAD'}).")
-    require(not run("git", "-C", site_dir, "status", "--porcelain", capture=True),
-            f"Site checkout {site_dir} has uncommitted changes. Clean it before syncing.")
-    allowed = set(allowed_files) | SITE_REPO_STATIC
-    existing = {
-        str(p.relative_to(site_dir))
-        for p in site_dir.rglob("*")
-        if ".git" not in p.parts and (p.is_file() or p.is_symlink())
-    }
-    unexpected = sorted(existing - allowed)
-    require(not unexpected,
-            f"Unexpected files in Site checkout: {', '.join(unexpected)}. Clean them before syncing.")
-
-
-def sync_site(site_dir, *, tag=None):
-    if tag is not None:
-        folder = ROOT / ".build/releases" / tag
-        prepared = load_prepared(folder)
-        manifest = prepared["manifest"]
-        require(manifest["channel"] == "public",
-                f"Tag {tag} is an internal build ({manifest['channel']}). Only public v<version> tags may sync to Site.")
-        snapshot = folder / "public" / "site"
-        files = {}
-        expected = set(PAGES) | set(ASSETS.values())
-        for name in sorted(expected):
-            path = snapshot / name
-            require(path.is_file() and not path.is_symlink(), f"Missing prepared site file: {path}")
-            data = path.read_bytes()
-            check_public_bytes(name, data)
-            files[name] = data
-    else:
-        require(not run("git", "status", "--porcelain", capture=True), "Start with a clean App checkout.")
-        sha = run("git", "rev-parse", "HEAD", capture=True)
-        with tempfile.TemporaryDirectory(prefix="aer-site-") as tmp:
-            source = archive_source(sha, Path(tmp))
-            files = site_files(source)
-
-    check_site_checkout(site_dir, files)
-    for name, data in files.items():
-        dest = site_dir / name
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(data)
-
-    status = run("git", "-C", site_dir, "status", "--short", capture=True)
-    if not status:
-        print("No website changes in", site_dir)
-        return False
-    print("Synced website files to", site_dir)
-    print(status)
-    diff_stat = run("git", "-C", site_dir, "diff", "--stat", capture=True)
-    if diff_stat:
-        print(diff_stat)
-    return True
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="mode")
     sub.add_parser("check", help="Offline check of committed HEAD (tests, build, dSYM, zip, site export).")
-    sub.add_parser("site", help="Export a local preview snapshot of the seven website files.")
+    p_site = sub.add_parser("site", help="Export the website files for preview or GitHub Pages.")
+    p_site.add_argument("--out", type=Path, help="Output folder (default: .build/site/<commit>).")
 
     p_prep = sub.add_parser("prepare", help="Build and stage a tagged commit on main into .build/releases/<tag>.")
     p_prep.add_argument("tag", nargs="?", help="Exact git tag (v<version>-build.<number> or v<version>).")
-
-    p_arch = sub.add_parser("archive-app", help="Upload a prepared release to the private App repo GitHub Release.")
-    p_arch.add_argument("tag", help="Prepared tag to archive in highestop/remindow.")
-
-    p_sync = sub.add_parser("sync-site", help="Copy validated website files into a clean local Site checkout.")
-    p_sync.add_argument("site_dir", type=Path, help="Path to the local remindow-site checkout.")
-    p_sync.add_argument("--tag", help="Prepared public release tag (omit for a website-only update from HEAD).")
 
     args = parser.parse_args()
     mode = args.mode or "check"
     os.chdir(ROOT)
 
-    if mode == "sync-site":
-        sync_site(args.site_dir.resolve(), tag=args.tag)
-        return
-
-    if mode == "archive-app":
-        folder = ROOT / ".build/releases" / args.tag
-        with tempfile.TemporaryDirectory(prefix="aer-archive-") as tmp:
-            archive_app_release(args.tag, folder, Path(tmp))
-        return
-
     if mode == "site":
         require(not run("git", "status", "--porcelain", capture=True), "Start with a clean checkout.")
         sha = run("git", "rev-parse", "HEAD", capture=True)
-        snapshot = ROOT / ".build/site" / sha
+        snapshot = args.out.resolve() if args.out else ROOT / ".build/site" / sha
         require(not snapshot.exists(), f"Snapshot already exists at {snapshot}. Review or remove it first.")
         with tempfile.TemporaryDirectory(prefix="aer-site-") as tmp:
             source = archive_source(sha, Path(tmp))
             files = site_files(source)
             export_site(files, snapshot)
-        print("Site preview snapshot:", snapshot)
+        print("Site snapshot:", snapshot)
         return
 
     if mode == "check":
@@ -607,14 +406,10 @@ def main():
             )
         print("Prepared locally:", folder)
         if channel == "internal":
-            print("Channel: internal (App repo only; Site delivery disabled).")
-            print(f"Optional archive: ./scripts/release.py archive-app {tag}")
+            print("Channel: internal (local build only; do not publish).")
         else:
-            print("Channel: public (ready for App archive and manual Site delivery).")
-            print(f"Review page:   open \"{folder / 'public/site/index.html'}\"")
+            print("Channel: public (review before publishing a GitHub Release).")
             print(f"Review notes:  cat \"{folder / 'public/release/RELEASE_NOTES.md'}\"")
-            print(f"Optional archive: ./scripts/release.py archive-app {tag}")
-            print(f"Sync website:  ./scripts/release.py sync-site ../remindow-site --tag {tag}")
 
 
 if __name__ == "__main__":

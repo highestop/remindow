@@ -1,6 +1,6 @@
 # Focus in the menu bar
 
-Revision R26 · macOS 26 or later · December 17, 2026 · [Original focus period request](https://github.com/highestop/remindow/issues/6#issuecomment-7723926153)
+Revision R26 · macOS 26 or later · December 17, 2026
 
 A single menu bar popover shows when to pay attention to a reminder and lets you mark incomplete reminders complete. Reminders owns every record and handles editing, recurrence advancement and syncing. There is no separate task database or migration. The companion keeps the app identity and leaves old start fields untouched.
 

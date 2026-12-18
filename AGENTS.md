@@ -4,6 +4,7 @@ Remindow is a macOS menu bar companion for Apple Reminders. Use SwiftUI and AppK
 
 - Read this file and check the working tree before each task. Update from the remote without overwriting local work.
 - Use English for project documentation, code comments, commits and pull requests.
+- This repository is public, including its history, screenshots, validation records and CI logs. Never commit credentials, personal reminders, real names, contact details, local usernames or paths, machine details, private links or build logs.
 - Follow [the product specification](docs/spec.md). Update it alongside user-approved behavior changes. For fixes, add a regression test for the existing contract.
 - Reminders owns all tasks, editing, recurrence advancement and syncing. Only write `isCompleted = true` on user action for incomplete reminders in writable lists; never edit other fields, migrate or repair system records, or keep a separate task database. Persist only UI preferences.
 
@@ -17,12 +18,12 @@ Remindow is a macOS menu bar companion for Apple Reminders. Use SwiftUI and AppK
 | `App/Views/`, `Resources/*.lproj` | Panel, filters, rows and English and Simplified Chinese text |
 | `App/Debug/`, `Tests/` | In-memory examples, read-only diagnostics and automated tests |
 | `scripts/build.sh`, `App/Info.plist` | Version, deployment target, packaging, dSYM extraction and signing |
-| `Site/`, `scripts/release.py` | Product guide, website, public release notes and release staging |
+| `README.md`, `Site/`, `scripts/release.py`, `.github/workflows/pages.yml` | Product guide, website, public release notes, release staging and Pages deployment |
 
 ## Website maintenance
 
-- Maintain [the website, product guide and public release notes](Site/) here, alongside visible App changes. Reuse the demo images in `docs/images/` and the icon and license in `Resources/icon-source/`. Keep reviews and working material in this private repository.
-- Follow [the release checklist](docs/releases.md) even for site-only changes. Use `./scripts/release.py sync-site` to mirror only the seven website files into the Site checkout. Keep private references, App history, `AGENTS.md`, review screenshots and release binaries out of the Site Git tree.
+- Keep [the product guide](README.md), [the website](Site/) and public release notes up to date alongside visible App changes. Reuse the demo images in `docs/images/` and the icon and license in `Resources/icon-source/`.
+- Pushes to `main` deploy the website to GitHub Pages. Preview it first with `./scripts/release.py site` and follow [the release checklist](docs/releases.md).
 
 ## Verify the change
 
@@ -49,6 +50,6 @@ open "$preview" --args --demo --dark -AppleLanguages '(en)' -AppleLocale en_US
 ## Release and installation
 
 - Preview uses `com.highestop.apple-event-reminder.preview`. Release uses `com.highestop.apple-event-reminder`. These identifiers predate the Remindow name. Keep them so existing Reminders access and preferences carry over.
-- Follow [the release checklist](docs/releases.md). Always keep this App repository private with Pages disabled.
-- Use `v<version>-build.<number>` tags for App-internal builds only (never synced to Site) and `v<version>` tags (with `Site/releases/<tag>.md`) for public Site releases.
+- Follow [the release checklist](docs/releases.md). Binary releases are on hold until builds are signed with a Developer ID and notarized.
+- Use `v<version>-build.<number>` tags for local test builds only (never pushed) and `v<version>` tags (with `Site/releases/<tag>.md`) for public releases.
 - When installation is requested, quit the matching instance before replacing `~/Applications/Remindow.app`. Launch the installed copy and verify the version and main behavior.
