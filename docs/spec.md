@@ -57,4 +57,4 @@ Use calendar units and the rule interval. A monthly deadline at month end aligns
 - Click the URL in expanded details to open it with the default macOS app.
 - Expanded details show the list name alone for local lists. For other accounts, the account name precedes the list name. EventKit’s public reminder model in the tested SDK does not expose list group folders, sections, flags, tag relationships, images or a subtask hierarchy. Leave those to Reminders.
 - The full-access prompt is required to read reminders. Request it on user action. On denial, remove loaded data and offer System Settings. Distinguish a failed fetch from an empty result.
-- Support English and Simplified Chinese, light and dark appearance, keyboard navigation and reduced motion. See [validation](validation/README.md) for checks and untested cases.
+- Support English and Simplified Chinese, light and dark appearance, keyboard navigation and reduced motion.

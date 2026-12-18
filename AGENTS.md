@@ -4,7 +4,7 @@ Remindow is a macOS menu bar companion for Apple Reminders. Use SwiftUI and AppK
 
 - Read this file and check the working tree before each task. Update from the remote without overwriting local work.
 - Use English for project documentation, code comments, commits and pull requests.
-- This repository is public, including its history, screenshots, validation records and CI logs. Never commit credentials, personal reminders, real names, contact details, local usernames or paths, machine details, private links or build logs.
+- This repository is public, including its history, screenshots, pull requests and CI logs. Never commit credentials, personal reminders, real names, contact details, local usernames or paths, machine details, private links or build logs.
 - Follow [the product specification](docs/spec.md). Update it alongside user-approved behavior changes. For fixes, add a regression test for the existing contract.
 - Reminders owns all tasks, editing, recurrence advancement and syncing. Only write `isCompleted = true` on user action for incomplete reminders in writable lists; never edit other fields, migrate or repair system records, or keep a separate task database. Persist only UI preferences.
 
@@ -31,7 +31,7 @@ Remindow is a macOS menu bar companion for Apple Reminders. Use SwiftUI and AppK
 - Logic or examples — run `./scripts/test.sh`. Keep example IDs stable in [PreviewFixtures.swift](App/Debug/PreviewFixtures.swift) and update [the expected groups](Tests/PreviewFixturesTests.swift) alongside them.
 - Release scripts — run `python3 -B Tests/test_release.py` after changing `scripts/release.py` or the Site export. `./scripts/release.py check` runs it with the other suites.
 - UI — check both appearances in English, every sidebar filter, long text, disclosure, keyboard shortcuts, Escape, outside dismissal, repeated clicks and selection after reopening. Check Simplified Chinese only when localized text changes.
-- System integration — base claims about fields, recurrence and sync on observed results. State what remains untested. Record releases and significant validation findings in [validation](docs/validation/README.md). Summarize automated suites in one line of totals and describe only manual checks in detail. Keep routine build logs local.
+- System integration — base claims about fields, recurrence and sync on observed results. State what remains untested. Describe verification in the pull request. Summarize automated suites in one line of totals and describe only manual checks in detail. Keep machine details, routine build logs and live data reports local.
 
 ## Preview safely
 

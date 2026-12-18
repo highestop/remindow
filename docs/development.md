@@ -28,7 +28,7 @@ Quit Preview before rebuilding or switching modes. **Without `--demo`, Preview c
 | Website | [Site](../Site) | `./scripts/release.py site`, then open the exported `index.html` |
 | Packaging and release prep | [Build script](../scripts/build.sh) and [release script](../scripts/release.py) | `./scripts/release.py check` |
 
-Use Preview for routine UI work. Record significant checks in [validation](validation/README.md).
+Use Preview for routine UI work. Describe manual checks and their results in the pull request.
 
 ## Prepare a release
 
