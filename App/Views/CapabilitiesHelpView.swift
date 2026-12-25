@@ -12,7 +12,10 @@ struct CapabilitiesHelpView: View {
         let items: [LocalizedStringKey]
     }
 
-    private static let issuesURL = URL(string: "https://github.com/highestop/remindow/issues")!
+    private var issuesURL: URL? {
+        (Bundle.main.object(forInfoDictionaryKey: "RemindowIssuesURL") as? String)
+            .flatMap(URL.init(string:))
+    }
 
     private var appVersion: String {
         let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
@@ -128,14 +131,16 @@ struct CapabilitiesHelpView: View {
                 Divider()
 
                 HStack {
-                    Link(destination: Self.issuesURL) {
-                        HStack(spacing: 3) {
-                            Text("Feedback on GitHub")
-                            Image(systemName: "arrow.up.right")
-                                .font(.caption2.weight(.semibold))
-                                .accessibilityHidden(true)
+                    if let issuesURL {
+                        Link(destination: issuesURL) {
+                            HStack(spacing: 3) {
+                                Text("Feedback on GitHub")
+                                Image(systemName: "arrow.up.right")
+                                    .font(.caption2.weight(.semibold))
+                                    .accessibilityHidden(true)
+                            }
+                            .font(.callout)
                         }
-                        .font(.callout)
                     }
                     Spacer()
                     Button("Done", action: dismiss)
