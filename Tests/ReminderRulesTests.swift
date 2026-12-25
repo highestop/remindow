@@ -179,14 +179,15 @@ struct ReminderRulesTests {
             ReminderItem(id: "a-recent", title: "A", creationDate: recent),
             ReminderItem(id: "a-missing", title: "A", isCompleted: true)
         ]
-        let expected = ["z-recent", "a-recent", "today", "done", "z-missing", "a-missing"]
+        let expectedBefore = ["z-recent", "a-recent", "today", "z-missing"]
+        let expectedAfter = ["z-recent", "a-recent", "z-missing"]
         let before = FocusBoard(items: mixed, now: now, calendar: calendar)
-        check(before[.all].map(\.id) == expected, "All orders every reminder once by creation time alone")
+        check(before[.all].map(\.id) == expectedBefore, "All Lists orders incomplete reminders once by creation time alone")
         mixed[0].isCompleted = true
         mixed[0].completionDate = now
         let after = FocusBoard(items: mixed, now: now, calendar: calendar)
-        check(after[.all].map(\.id) == expected && after[.all][2].item.isCompleted,
-              "Completion updates the reminder in place in All")
+        check(after[.all].map(\.id) == expectedAfter && after[.completed].contains { $0.id == "today" },
+              "Completing a reminder removes it from All Lists and moves it to Completed")
 
         // Completing a repeating reminder produces a completed copy and advances the active record.
         let dailyCompleted = ReminderItem(id: "daily-done", title: "Daily", due: day(12, 15),
@@ -300,7 +301,7 @@ struct ReminderRulesTests {
         check(filters(for: moved) == [.today, .inProgress, .all], "\(zone) assigning an all-day deadline restores focus")
         moved.due = nil
         moved.isCompleted = true
-        check(filters(for: moved) == [.completed, .all], "\(zone) completion takes precedence even without timestamps")
+        check(filters(for: moved) == [.completed], "\(zone) completion takes precedence and leaves All Lists")
 
         var repeating = once
         repeating.rules = [.init(frequency: .weekly)]
@@ -363,8 +364,8 @@ struct ReminderRulesTests {
         let board = FocusBoard(items: items, lists: lists, now: now, calendar: calendar)
         check(board.lists.map(\.id) == ["local-work", "icloud-work", "empty-list"],
               "Lists preserve order and include empty lists")
-        check(board[.list("local-work")].map(\.id) == ["w-done", "w-older", "w-missing"],
-              "List view includes completed items and matches All creation-time ordering")
+        check(board[.list("local-work")].map(\.id) == ["w-older", "w-missing"],
+              "List view excludes completed items and matches All Lists creation-time ordering")
         check(board[.list("icloud-work")].map(\.id) == ["ic-1"],
               "Same-named lists across accounts stay distinct by listID")
         check(board[.list("empty-list")].isEmpty, "Empty list shows zero entries")

@@ -10,7 +10,7 @@ extension FocusFilter {
         case .upcoming: String(localized: "Not Started")
         case .unscheduled: String(localized: "Unscheduled")
         case .completed: String(localized: "Completed")
-        case .all: String(localized: "All")
+        case .all: String(localized: "All Lists")
         }
     }
 

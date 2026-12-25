@@ -164,7 +164,7 @@ struct FocusBoard {
         self.calendar = calendar
         let today = calendar.startOfDay(for: now)
         self.today = today
-        var entries = items.map { FocusEntry(item: $0, calendar: calendar) }
+        let entries = items.map { FocusEntry(item: $0, calendar: calendar) }
         for entry in entries {
             let group: FocusFilter
             if entry.item.isCompleted {
@@ -181,13 +181,15 @@ struct FocusBoard {
         }
         contents[.today] = (contents[.inProgress] ?? []).filter { $0.dueDay == today }
 
+        // All Lists and per-list views include incomplete reminders only.
         // Stable sorting preserves source order for equal or missing creation times.
-        entries.sort { lhs, rhs in
+        var incomplete = entries.filter { !$0.item.isCompleted }
+        incomplete.sort { lhs, rhs in
             guard let a = lhs.item.creationDate else { return false }
             guard let b = rhs.item.creationDate else { return true }
             return a > b
         }
-        contents[.all] = entries
+        contents[.all] = incomplete
 
         var orderedLists: [ReminderList] = []
         var seenListIDs: Set<String> = []
@@ -208,8 +210,8 @@ struct FocusBoard {
         }
         duplicateListTitles = Set(titleCounts.compactMap { $0.value > 1 ? $0.key : nil })
 
-        // Partition All in order so each list view matches All's ordering and tie-breaking.
-        for entry in entries {
+        // Partition All Lists in order so each list view matches its incomplete-only ordering and tie-breaking.
+        for entry in incomplete {
             if let listID = Self.resolvedListID(for: entry.item) {
                 listContents[listID, default: []].append(entry)
             }

@@ -11,8 +11,7 @@ struct ReminderRow: View {
     @ViewState private var hoveringComplete = false
 
     private var item: ReminderItem { entry.item }
-    private var showsCompletedMark: Bool { filter == .all && item.isCompleted }
-    private var hasLeadingSymbol: Bool { complete != nil || showsCompletedMark }
+    private var hasLeadingSymbol: Bool { complete != nil }
     private var title: String { item.title.isEmpty ? String(localized: "Untitled") : item.title }
     private var listColor: Color {
         guard let rgb = item.color else { return .accentColor }
@@ -32,14 +31,6 @@ struct ReminderRow: View {
                     completeButton(action: complete)
                         .padding(.leading, 10)
                         .padding(.top, 9)
-                } else if showsCompletedMark {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 17))
-                        .foregroundStyle(.green)
-                        .frame(width: 21, height: 20)
-                        .padding(.leading, 10)
-                        .padding(.top, 9)
-                        .accessibilityLabel("Completed")
                 }
                 Button(action: toggle) {
                     VStack(alignment: .leading, spacing: 4) {
