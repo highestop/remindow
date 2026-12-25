@@ -52,6 +52,7 @@ struct FocusPanel: View {
     @ViewState private var allExpanded = false
     @ViewState private var sidebarWidth: Double
     @ViewState private var openError: LocalizedStringKey?
+    @ViewState private var showingHelp = false
 
     init(store: ReminderStore, persistPreferences: Bool,
          currentWidth: @escaping () -> CGFloat,
@@ -138,11 +139,22 @@ struct FocusPanel: View {
                 Text(openError).foregroundStyle(.red).padding(.bottom, 10)
             }
         }
+        .disabled(showingHelp)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .fontDesign(.rounded)
         .background {
             // Keep secondary text readable over contrasting windows.
             Color(nsColor: .windowBackgroundColor).opacity(colorScheme == .dark ? 0.65 : 0.8)
+        }
+        .overlay {
+            if showingHelp {
+                CapabilitiesHelpView {
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.18)) {
+                        showingHelp = false
+                    }
+                }
+                .transition(.opacity)
+            }
         }
         .overlay(alignment: .bottom) {
             BottomEdgeResizeHandle(
@@ -249,6 +261,11 @@ struct FocusPanel: View {
                 }
                 headerButton("Open Reminders", systemImage: "checklist") {
                     openApplication("com.apple.reminders", failure: "Couldn’t open Reminders")
+                }
+                headerButton("Features & Compatibility", systemImage: "questionmark") {
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.18)) {
+                        showingHelp.toggle()
+                    }
                 }
                 headerButton("Quit Remindow", systemImage: "power") {
                     NSApp.terminate(nil)

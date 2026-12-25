@@ -93,3 +93,22 @@
 "Until %@" = "Until %@";
 "Once" = "Once";
 "%lld occurrences" = "%lld occurrences";
+
+/* Help & compatibility */
+"Features & Compatibility" = "Features & Compatibility";
+"Close" = "Close";
+"Done" = "Done";
+"Feedback on GitHub" = "Feedback on GitHub";
+"Supported now" = "Supported now";
+"Not yet supported (available in Apple EventKit)" = "Not yet supported (available in Apple EventKit)";
+"Unavailable via Apple EventKit (use Apple Reminders)" = "Unavailable via Apple EventKit (use Apple Reminders)";
+"help.supported.views" = "Focus views (Today, In Progress, Overdue, Not Started, Unscheduled, Completed) and All Lists with per-list incomplete reminders, including empty lists";
+"help.supported.details" = "Expand details to view full titles, focus periods, due and creation times, repeat rules, alerts, locations, notes and links";
+"help.supported.complete" = "Mark incomplete reminders in writable lists complete (Apple Reminders advances repeating reminders)";
+"help.supported.layout" = "Drag the bottom edge to resize height and drag the sidebar divider to resize width, with saved preferences";
+"help.eventkit.reminders" = "Create, edit or delete reminders (title, notes, URL, location, due date, priority, alerts, repeat rules, move list, uncomplete)";
+"help.eventkit.lists" = "Create, rename, recolor or delete standard lists";
+"help.unavailable.pinning" = "Pinned lists and custom list ordering";
+"help.unavailable.lists" = "List icons, list groups/folders, smart lists and templates";
+"help.unavailable.metadata" = "Flags, tags and subtask hierarchies";
+"help.unavailable.extras" = "List sections, image or file attachments, sharing assignees and Recently Deleted recovery";
