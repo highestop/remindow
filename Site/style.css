@@ -78,13 +78,13 @@ h1 span { color: var(--blue) }
   border: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: 1fr repeat(2, 112px) 1fr;
+  grid-template-columns: 1fr repeat(3, 102px) 1fr;
   align-items: center;
   isolation: isolate;
 }
 .preview::before {
   content: "";
-  grid-area: 2 / 2 / 3 / 4;
+  grid-area: 2 / 2 / 3 / 5;
   align-self: stretch;
   background: var(--switch);
   border-radius: 99px;
@@ -103,6 +103,7 @@ h1 span { color: var(--blue) }
 }
 label[for="list"] { grid-column: 2 }
 label[for="details"] { grid-column: 3 }
+label[for="lists"] { grid-column: 4 }
 .preview label:hover { color: var(--blue) }
 input:checked + label { background: var(--selected); color: var(--ink); box-shadow: 0 1px 4px #17203426 }
 .screen { position: relative; grid-area: 1 / 1 / 2 / -1; width: min(100%, 444px); margin: 0 auto 20px }
@@ -116,7 +117,9 @@ input:checked + label { background: var(--selected); color: var(--ink); box-shad
   z-index: -1;
 }
 .screen img { width: 100%; height: auto; display: block; filter: drop-shadow(0 12px 14px #10204421) }
-#list:checked ~ .screen .details, #details:checked ~ .screen .list { display: none }
+#list:checked ~ .screen :is(.details, .lists),
+#details:checked ~ .screen :is(.list, .lists),
+#lists:checked ~ .screen :is(.list, .details) { display: none }
 
 #guide { padding: 48px 0 80px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 35% 1fr; gap: 16px }
 h2 { font-size: 2.1rem; letter-spacing: -.022em; line-height: 1.2 }

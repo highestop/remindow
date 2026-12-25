@@ -37,6 +37,14 @@ The **focus period** tells you when an unfinished reminder appears in **In Progr
 
 One-time reminders usually start on the day you create them. Repeating reminders start the day after the previous scheduled deadline. Both stay in focus through the due date.
 
+## Browse by list, size to fit
+
+Expand **All Lists** in the sidebar to see every Apple Reminders list — including empty lists — filtered to unfinished reminders and ordered by newest creation time first. Drag the bottom edge of the popover to resize its height, and drag the vertical divider to widen or narrow the sidebar; both preferences are remembered automatically.
+
+<p align="center">
+  <a href="docs/images/all-lists.png"><img src="docs/images/all-lists.png" width="60%" alt="All Lists expanded in the sidebar with AER Test · Work selected, showing unfinished reminders grouped by creation day"></a>
+</p>
+
 ## Get started
 
 1. [Build Remindow](#build-from-source), move **Remindow** to **Applications** and open it.
@@ -52,13 +60,23 @@ One-time reminders usually start on the day you create them. Repeating reminders
 | Not Started | ⌘4 | Reminders whose focus period starts later |
 | Unscheduled | ⌘5 | Unfinished reminders without a due date, most recently created first |
 | Completed | ⌘6 | Finished reminders, most recently completed first |
-| All Lists | ⌘7 | Every unfinished reminder, including unscheduled items, newest creation time first |
+| All Lists | ⌘7 | Every unfinished reminder across all lists, newest creation time first; expands to filter by individual list |
 
 For dates 30 days or more in the past or future, the heading shows an estimate in months or years. The exact date stays on the right.
 
-**All Lists** counts each unfinished reminder once. In the example above, the 8 reminders due today are already among the 21 in progress, so the incomplete total across all lists is 33. Expand **All Lists** in the sidebar to view individual Reminders lists (including empty lists) with the same incomplete-only, creation-time grouping and order. Drag the bottom edge of the panel to adjust its height, and drag the sidebar divider to adjust the sidebar width. The time on the right shows when you created the reminder. Items without a creation time appear last.
+**All Lists** counts each unfinished reminder once. In the example above, the 8 reminders due today are already among the 21 in progress, so the incomplete total across all lists is 33. The time on the right shows when you created the reminder. Items without a creation time appear last.
 
 Give an **Unscheduled** reminder a due date in Apple Reminders to move it into a dated view. A date alone is enough. You can also check it off directly in **Unscheduled**.
+
+## Features & compatibility
+
+Remindow uses Apple’s public **EventKit** framework directly, with no separate task database or private APIs. You can also review this summary any time by clicking `?` in the upper-right corner of the panel.
+
+| Status | Capabilities |
+| --- | --- |
+| **Supported now** | Focus views (`Today`, `In Progress`, `Overdue`, `Not Started`, `Unscheduled`, `Completed`) and expandable `All Lists` with per-list unfinished reminders (including empty lists); expandable details and links; marking incomplete reminders in writable lists complete; resizable popover height and sidebar width with saved preferences |
+| **Not yet supported (available in EventKit)** | Creating, editing or deleting reminders (title, notes, URL, location, due date, priority, alerts, repeat rules, moving list, uncompleting); creating, renaming, recoloring or deleting standard lists |
+| **Unavailable via EventKit (use Apple Reminders)** | Pinned lists and custom list ordering; list icons, folders/groups, smart lists and templates; flags, tags and subtask hierarchies; list sections, image or file attachments, sharing assignees and Recently Deleted recovery |
 
 ## Reminders access
 
