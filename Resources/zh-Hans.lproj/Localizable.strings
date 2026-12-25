@@ -93,3 +93,22 @@
 "Until %@" = "截至 %@";
 "Once" = "共 1 次";
 "%lld occurrences" = "共 %lld 次";
+
+/* Help & compatibility */
+"Features & Compatibility" = "功能与支持说明";
+"Close" = "关闭";
+"Done" = "完成";
+"Feedback on GitHub" = "在 GitHub 反馈";
+"Supported now" = "当前版本已支持";
+"Not yet supported (available in Apple EventKit)" = "暂未支持（Apple EventKit 接口支持）";
+"Unavailable via Apple EventKit (use Apple Reminders)" = "官方接口不支持（需在“提醒事项”中使用）";
+"help.supported.views" = "关注视图（今天、正在进行、已过期、未开始、未计划、已完成）及全部清单与各清单未完成待办（含空清单）";
+"help.supported.details" = "展开查看完整标题、关注周期、截止与创建时间、重复规则、提醒、地点、备注与网址链接";
+"help.supported.complete" = "直接标记可写清单中的未完成待办为已完成（重复事项由“提醒事项”自动推进下一周期）";
+"help.supported.layout" = "拖拽底边调整高度、拖拽分割线调整侧边栏宽度并自动记住偏好";
+"help.eventkit.reminders" = "新建、编辑与删除待办（标题、备注、网址、地点、截止时间、优先级、提醒、重复规则、移动清单、取消完成）";
+"help.eventkit.lists" = "新建、改名、改色与删除普通清单";
+"help.unavailable.pinning" = "清单置顶（Pinned）与自定义排序";
+"help.unavailable.lists" = "清单图标、分组文件夹、智能清单与模板";
+"help.unavailable.metadata" = "旗标（Flagged）、标签（Tags）与子任务层级";
+"help.unavailable.extras" = "清单分区（Sections）、图片/文件附件、共享指派与“最近删除”恢复";

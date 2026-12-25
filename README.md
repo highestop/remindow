@@ -42,7 +42,7 @@ One-time reminders usually start on the day you create them. Repeating reminders
 1. [Build Remindow](#build-from-source), move **Remindow** to **Applications** and open it.
 2. Click the checkmark between two vertical lines in the menu bar and choose **Allow Access**.
 3. Choose a view in the left sidebar or use its shortcut. On the right, click a reminder to see its full title, dates, repeat schedule and notes, or click the circle beside it to mark it complete right away. For repeating reminders, Apple Reminders automatically adds the next cycle. Click the title again to collapse details, or press **Esc** to close the panel.
-4. Use the calendar button in the upper-right corner to open Apple Calendar and check your schedule.
+4. Use the upper-right buttons to open Apple Calendar, open Apple Reminders, check **Features & Compatibility** (`?`), or quit Remindow.
 
 | View | Shortcut | What you’ll see |
 | --- | --- | --- |
