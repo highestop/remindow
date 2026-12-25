@@ -55,8 +55,8 @@ struct PreviewFixturesTests {
             (.upcoming, "19 18 15 37 16 17 20"),
             (.unscheduled, "24 25"),
             (.completed, "36 23 22 21"),
-            (.all, "28 29 30 31 32 33 34 35 36 37 27 01 02 03 04 05 06 07 08 09 10 11 12 13 " +
-                   "14 15 16 17 18 19 20 21 22 23 24 25 26")
+            (.all, "28 29 30 31 32 33 34 35 37 27 01 02 03 04 05 06 07 08 09 10 11 12 13 " +
+                   "14 15 16 17 18 19 20 24 25 26")
         ]
         let board = FocusBoard(items: PreviewFixtures.items(chinese: false, calendar: calendar), now: now, calendar: calendar)
         for (filter, order) in expected {
@@ -140,7 +140,7 @@ struct PreviewFixturesTests {
             let expected = board[.all].filter { $0.item.listID == list.id }.map(\.id)
             check(board[.list(list.id)].map(\.id) == expected, "Sample list \(list.id) matches filtered All order")
         }
-        check(enLists.reduce(0) { $0 + board.entries(inList: $1.id).count } == 37, "Sample list counts sum to 37")
+        check(enLists.reduce(0) { $0 + board.entries(inList: $1.id).count } == 33, "Sample list counts sum to 33 incomplete items")
 
         let edgeLists = PreviewFixtures.lists(chinese: false, edgeCases: true)
         let edgeBoard = FocusBoard(items: PreviewFixtures.items(chinese: false, calendar: calendar, edgeCases: true),
