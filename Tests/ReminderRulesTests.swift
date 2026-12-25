@@ -328,6 +328,14 @@ struct ReminderRulesTests {
         check(PanelSize.clampedHeight(preferred: 500, available: 300) == 300, "Tiny screen clamps below minimum")
         check(PanelSize.clampedHeight(preferred: 0, available: 900) == 500, "Zero height falls back to default")
         check(PanelSize.clampedHeight(preferred: .nan, available: 900) == 500, "NaN height falls back to default")
+
+        check(PanelSize.clampedSidebarWidth(preferred: nil, panelWidth: 600) == 184, "Default sidebar width is 184")
+        check(PanelSize.clampedSidebarWidth(preferred: 240, panelWidth: 600) == 240, "Preferred sidebar width preserved within bounds")
+        check(PanelSize.clampedSidebarWidth(preferred: 100, panelWidth: 600) == 176, "Sidebar width clamps to minimum 176")
+        check(PanelSize.clampedSidebarWidth(preferred: 400, panelWidth: 600) == 280, "Sidebar width clamps to maximum 280")
+        check(PanelSize.clampedSidebarWidth(preferred: 260, panelWidth: 480) == 180, "Sidebar width leaves room for content pane")
+        check(PanelSize.clampedSidebarWidth(preferred: 0, panelWidth: 600) == 184, "Zero sidebar width falls back to default")
+        check(PanelSize.clampedSidebarWidth(preferred: .infinity, panelWidth: 600) == 184, "Non-finite sidebar width falls back to default")
     }
 
     private mutating func checkAllListFiltering() {

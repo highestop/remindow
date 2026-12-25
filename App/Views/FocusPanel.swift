@@ -41,13 +41,36 @@ extension FocusFilter {
 
 struct FocusPanel: View {
     @ObservedObject var store: ReminderStore
+    let persistPreferences: Bool
+    let currentWidth: () -> CGFloat
     let currentHeight: () -> CGFloat
     let onResizeHeight: (CGFloat, Bool) -> Void
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ViewState private var selection = SidebarSelection.filter(.inProgress)
     @ViewState private var allExpanded = false
+    @ViewState private var sidebarWidth: Double
     @ViewState private var openError: LocalizedStringKey?
+
+    init(store: ReminderStore, persistPreferences: Bool,
+         currentWidth: @escaping () -> CGFloat,
+         currentHeight: @escaping () -> CGFloat,
+         onResizeHeight: @escaping (CGFloat, Bool) -> Void) {
+        self.store = store
+        self.persistPreferences = persistPreferences
+        self.currentWidth = currentWidth
+        self.currentHeight = currentHeight
+        self.onResizeHeight = onResizeHeight
+        let saved: Double? = if persistPreferences,
+                                UserDefaults.standard.object(forKey: PanelSize.sidebarWidthDefaultsKey) != nil {
+            UserDefaults.standard.double(forKey: PanelSize.sidebarWidthDefaultsKey)
+        } else {
+            nil
+        }
+        _sidebarWidth = ViewState(initialValue: PanelSize.clampedSidebarWidth(
+            preferred: saved, panelWidth: Double(currentWidth())
+        ))
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -55,10 +78,30 @@ struct FocusPanel: View {
             switch store.phase {
             case .ready(let board):
                 let activeSelection = board.resolvedSelection(for: selection)
+                let activeSidebarWidth = CGFloat(PanelSize.clampedSidebarWidth(
+                    preferred: sidebarWidth, panelWidth: Double(currentWidth())
+                ))
                 Divider()
                 HStack(spacing: 0) {
-                    sidebar(board)
+                    sidebar(board, width: activeSidebarWidth)
                     Divider()
+                        .overlay {
+                            SidebarWidthResizeHandle(
+                                currentWidth: { activeSidebarWidth },
+                                onResize: { proposedWidth, finished in
+                                    let clamped = PanelSize.clampedSidebarWidth(
+                                        preferred: Double(proposedWidth),
+                                        panelWidth: Double(currentWidth())
+                                    )
+                                    sidebarWidth = clamped
+                                    if finished, persistPreferences {
+                                        UserDefaults.standard.set(clamped, forKey: PanelSize.sidebarWidthDefaultsKey)
+                                    }
+                                }
+                            )
+                            .frame(width: 7)
+                        }
+                        .zIndex(1)
                     if board[activeSelection].isEmpty {
                         emptyMessage(for: activeSelection)
                     } else {
@@ -113,7 +156,7 @@ struct FocusPanel: View {
         }
     }
 
-    private func sidebar(_ board: FocusBoard) -> some View {
+    private func sidebar(_ board: FocusBoard, width: CGFloat) -> some View {
         List(selection: $selection) {
             ForEach(FocusFilter.allCases.enumerated(), id: \.element) { index, filter in
                 let count = board[filter].count
@@ -130,7 +173,7 @@ struct FocusPanel: View {
         .listStyle(.sidebar)
         .scrollContentBackground(.hidden)
         .contentMargins(.vertical, 8, for: .scrollContent)
-        .frame(width: 184)
+        .frame(width: width)
     }
 
     private func sidebarFilterRow(_ filter: FocusFilter, index: Int, count: Int, hasLists: Bool) -> some View {
@@ -382,6 +425,62 @@ private final class ResizeHandleView: NSView {
                 stop.pointee = true
             } else {
                 self.onResize(lastHeight, false)
+            }
+        }
+    }
+}
+
+private struct SidebarWidthResizeHandle: NSViewRepresentable {
+    let currentWidth: () -> CGFloat
+    let onResize: (CGFloat, Bool) -> Void
+
+    func makeNSView(context: Context) -> SidebarResizeHandleView {
+        let view = SidebarResizeHandleView()
+        view.currentWidth = currentWidth
+        view.onResize = onResize
+        return view
+    }
+
+    func updateNSView(_ nsView: SidebarResizeHandleView, context: Context) {
+        nsView.currentWidth = currentWidth
+        nsView.onResize = onResize
+    }
+}
+
+private final class SidebarResizeHandleView: NSView {
+    var currentWidth: () -> CGFloat = { CGFloat(PanelSize.defaultSidebarWidth) }
+    var onResize: (CGFloat, Bool) -> Void = { _, _ in }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func setFrameOrigin(_ newOrigin: NSPoint) {
+        super.setFrameOrigin(newOrigin)
+        window?.invalidateCursorRects(for: self)
+    }
+
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .resizeLeftRight)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        guard let window else { return }
+        let startMouseX = NSEvent.mouseLocation.x
+        let startWidth = currentWidth()
+        NSCursor.resizeLeftRight.push()
+        defer { NSCursor.pop() }
+
+        var lastWidth = startWidth
+        window.trackEvents(matching: [.leftMouseDragged, .leftMouseUp],
+                           timeout: NSEvent.foreverDuration,
+                           mode: .eventTracking) { tracked, stop in
+            guard let tracked else { return }
+            let delta = NSEvent.mouseLocation.x - startMouseX
+            lastWidth = startWidth + delta
+            if tracked.type == .leftMouseUp {
+                self.onResize(lastWidth, true)
+                stop.pointee = true
+            } else {
+                self.onResize(lastWidth, false)
             }
         }
     }
