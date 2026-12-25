@@ -41,8 +41,12 @@ extension FocusFilter {
 
 struct FocusPanel: View {
     @ObservedObject var store: ReminderStore
+    let currentHeight: () -> CGFloat
+    let onResizeHeight: (CGFloat, Bool) -> Void
     @Environment(\.colorScheme) private var colorScheme
-    @ViewState private var selection = FocusFilter.inProgress
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ViewState private var selection = SidebarSelection.filter(.inProgress)
+    @ViewState private var allExpanded = false
     @ViewState private var openError: LocalizedStringKey?
 
     var body: some View {
@@ -50,17 +54,24 @@ struct FocusPanel: View {
             header
             switch store.phase {
             case .ready(let board):
+                let activeSelection = board.resolvedSelection(for: selection)
                 Divider()
                 HStack(spacing: 0) {
                     sidebar(board)
                     Divider()
-                    if board[selection].isEmpty {
-                        message(selection.symbol, selection.empty)
+                    if board[activeSelection].isEmpty {
+                        emptyMessage(for: activeSelection)
                     } else {
-                        FocusList(board: board, selection: selection, completingIDs: store.completingIDs) {
+                        FocusList(board: board, selection: activeSelection, completingIDs: store.completingIDs) {
                             store.complete($0)
                         }
-                        .id(selection)
+                        .id(activeSelection)
+                    }
+                }
+                .onChange(of: board.lists.map(\.id)) {
+                    let resolved = board.resolvedSelection(for: selection)
+                    if resolved != selection {
+                        selection = resolved
                     }
                 }
             case .loading:
@@ -81,10 +92,24 @@ struct FocusPanel: View {
                 Text(openError).foregroundStyle(.red).padding(.bottom, 10)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .fontDesign(.rounded)
         .background {
             // Keep secondary text readable over contrasting windows.
             Color(nsColor: .windowBackgroundColor).opacity(colorScheme == .dark ? 0.65 : 0.8)
+        }
+        .overlay(alignment: .bottom) {
+            BottomEdgeResizeHandle(currentHeight: currentHeight, onResize: onResizeHeight)
+                .frame(height: 7)
+        }
+    }
+
+    private func emptyMessage(for selection: SidebarSelection) -> some View {
+        switch selection {
+        case .filter(let filter):
+            message(filter.symbol, filter.empty)
+        case .list:
+            message(FocusFilter.all.symbol, String(localized: "No reminders in this list"))
         }
     }
 
@@ -92,25 +117,68 @@ struct FocusPanel: View {
         List(selection: $selection) {
             ForEach(FocusFilter.allCases.enumerated(), id: \.element) { index, filter in
                 let count = board[filter].count
-                Button {
-                    selection = filter
-                } label: {
-                    Label {
-                        Text(filter.title).lineLimit(1)
-                    } icon: {
-                        SidebarSymbol(filter: filter, count: count)
-                    }
+                sidebarFilterRow(filter, index: index, count: count, hasLists: !board.lists.isEmpty)
+                    .badge(Text(count, format: .number))
+                    .tag(SidebarSelection.filter(filter))
+            }
+            if allExpanded {
+                ForEach(board.lists) { list in
+                    sidebarListRow(list, board: board)
                 }
-                .buttonStyle(.plain)
-                .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
-                .badge(Text(count, format: .number))
-                .tag(filter)
             }
         }
         .listStyle(.sidebar)
         .scrollContentBackground(.hidden)
         .contentMargins(.vertical, 8, for: .scrollContent)
         .frame(width: 184)
+    }
+
+    private func sidebarFilterRow(_ filter: FocusFilter, index: Int, count: Int, hasLists: Bool) -> some View {
+        HStack(spacing: 4) {
+            Button {
+                selection = .filter(filter)
+            } label: {
+                Label {
+                    Text(filter.title).lineLimit(1)
+                } icon: {
+                    SidebarSymbol(filter: filter, count: count)
+                }
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
+
+            if filter == .all, hasLists {
+                SidebarDisclosureButton(expanded: allExpanded) {
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
+                        allExpanded.toggle()
+                        if !allExpanded, case .list = selection {
+                            selection = .filter(.all)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func sidebarListRow(_ list: ReminderList, board: FocusBoard) -> some View {
+        let count = board.entries(inList: list.id).count
+        let rawTitle = board.displayTitle(for: list)
+        let title = rawTitle.isEmpty ? String(localized: "Untitled") : rawTitle
+        let baseTitle = list.title.isEmpty ? String(localized: "Untitled") : list.title
+        let fullName = [list.account, baseTitle].filter { !$0.isEmpty }.joined(separator: " › ")
+        return Button {
+            selection = .list(list.id)
+        } label: {
+            HStack(spacing: 7) {
+                SidebarListDot(color: list.color)
+                Text(title).lineLimit(1)
+            }
+            .padding(.leading, 16)
+        }
+        .buttonStyle(.plain)
+        .help(fullName)
+        .badge(Text(count, format: .number))
+        .tag(SidebarSelection.list(list.id))
     }
 
     private var header: some View {
@@ -216,6 +284,105 @@ private struct SidebarSymbol: View {
             symbol
         } else {
             symbol.foregroundStyle(filter.symbolAlerts(count: count) ? Color.red : .accentColor)
+        }
+    }
+}
+
+private struct SidebarDisclosureButton: View {
+    let expanded: Bool
+    let action: () -> Void
+    @Environment(\.backgroundProminence) private var prominence
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "chevron.right")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(prominence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                .rotationEffect(.degrees(expanded ? 90 : 0))
+                .frame(width: 18, height: 18)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Show or hide lists"))
+        .accessibilityValue(expanded ? Text("Expanded") : Text("Collapsed"))
+    }
+}
+
+private struct SidebarListDot: View {
+    let color: (red: Double, green: Double, blue: Double)?
+    @Environment(\.backgroundProminence) private var prominence
+
+    private var fillColor: Color {
+        guard let color else { return .accentColor }
+        return Color(red: color.red, green: color.green, blue: color.blue)
+    }
+
+    var body: some View {
+        Circle()
+            .fill(fillColor)
+            .frame(width: 8, height: 8)
+            .overlay(
+                Circle().stroke(
+                    prominence == .increased ? Color.white.opacity(0.65) : Color.primary.opacity(0.12),
+                    lineWidth: 0.75
+                )
+            )
+            .accessibilityHidden(true)
+    }
+}
+
+private struct BottomEdgeResizeHandle: NSViewRepresentable {
+    let currentHeight: () -> CGFloat
+    let onResize: (CGFloat, Bool) -> Void
+
+    func makeNSView(context: Context) -> ResizeHandleView {
+        let view = ResizeHandleView()
+        view.currentHeight = currentHeight
+        view.onResize = onResize
+        return view
+    }
+
+    func updateNSView(_ nsView: ResizeHandleView, context: Context) {
+        nsView.currentHeight = currentHeight
+        nsView.onResize = onResize
+    }
+}
+
+private final class ResizeHandleView: NSView {
+    var currentHeight: () -> CGFloat = { CGFloat(PanelSize.defaultHeight) }
+    var onResize: (CGFloat, Bool) -> Void = { _, _ in }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func setFrameOrigin(_ newOrigin: NSPoint) {
+        super.setFrameOrigin(newOrigin)
+        window?.invalidateCursorRects(for: self)
+    }
+
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .resizeUpDown)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        guard let window else { return }
+        let startMouseY = NSEvent.mouseLocation.y
+        let startHeight = currentHeight()
+        NSCursor.resizeUpDown.push()
+        defer { NSCursor.pop() }
+
+        var lastHeight = startHeight
+        window.trackEvents(matching: [.leftMouseDragged, .leftMouseUp],
+                           timeout: NSEvent.foreverDuration,
+                           mode: .eventTracking) { tracked, stop in
+            guard let tracked else { return }
+            let delta = startMouseY - NSEvent.mouseLocation.y
+            lastHeight = startHeight + delta
+            if tracked.type == .leftMouseUp {
+                self.onResize(lastHeight, true)
+                stop.pointee = true
+            } else {
+                self.onResize(lastHeight, false)
+            }
         }
     }
 }

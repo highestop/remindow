@@ -8,14 +8,32 @@ enum PreviewFixtures {
         calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 16))!
     }
 
+    static func lists(chinese zh: Bool, edgeCases: Bool = false) -> [ReminderList] {
+        var result = [
+            ReminderList(id: "work", title: zh ? "AER 测试 · 工作" : "AER Test · Work",
+                         account: "", color: (0.1, 0.52, 1)),
+            ReminderList(id: "home", title: zh ? "AER 测试 · 生活" : "AER Test · Personal",
+                         account: "", color: (0.19, 0.72, 0.40)),
+            ReminderList(id: "projects",
+                         title: zh ? "AER 测试 · 年度计划与长期项目跟进" : "AER Test · Annual Planning and Long-Term Project Tracking",
+                         account: "", color: (0.69, 0.32, 0.87)),
+            ReminderList(id: "finance", title: zh ? "AER 测试 · 财务" : "AER Test · Finances",
+                         account: "", color: (1, 0.58, 0.1))
+        ]
+        if edgeCases {
+            result.append(ReminderList(id: "empty", title: zh ? "AER 测试 · 空清单" : "AER Test · Empty",
+                                       account: "", color: (0.55, 0.55, 0.58)))
+        }
+        return result
+    }
+
     static func items(chinese zh: Bool, calendar: Calendar = Calendar(identifier: .gregorian),
                       edgeCases: Bool = false) -> [ReminderItem] {
-        typealias List = (name: String, color: (red: Double, green: Double, blue: Double))
-        let work: List = (zh ? "AER 测试 · 工作" : "AER Test · Work", (0.1, 0.52, 1))
-        let home: List = (zh ? "AER 测试 · 生活" : "AER Test · Personal", (0.19, 0.72, 0.40))
-        let projects: List = (zh ? "AER 测试 · 年度计划与长期项目跟进" : "AER Test · Annual Planning and Long-Term Project Tracking",
-                              (0.69, 0.32, 0.87))
-        let finance: List = (zh ? "AER 测试 · 财务" : "AER Test · Finances", (1, 0.58, 0.1))
+        let sampleLists = lists(chinese: zh)
+        let work = sampleLists[0]
+        let home = sampleLists[1]
+        let projects = sampleLists[2]
+        let finance = sampleLists[3]
 
         func day(_ day: Int, _ hour: Int? = nil, _ minute: Int = 0, month: Int = 12, year: Int = 2026,
                  utc: Bool = false) -> DateComponents {
@@ -24,7 +42,7 @@ enum PreviewFixtures {
                                   hour: hour, minute: hour == nil ? nil : minute)
         }
         func at(_ date: DateComponents) -> Date { calendar.date(from: date)! }
-        func item(_ id: String, _ chinese: String, _ english: String, _ list: List, _ due: DateComponents? = nil,
+        func item(_ id: String, _ chinese: String, _ english: String, _ list: ReminderList, _ due: DateComponents? = nil,
                   rule: RepeatRule? = nil, priority: Int = 0, notes: String? = nil, url: String? = nil,
                   completed: Date? = nil, alarm: Date? = nil) -> ReminderItem {
             // The three local batches have distinct creation times.
@@ -38,9 +56,10 @@ enum PreviewFixtures {
             if !rules.isEmpty { rules[0].firstWeekday = 2 }
             return ReminderItem(id: id, title: id + " · " + (zh ? chinese : english), due: due,
                                 rules: rules, isCompleted: completed != nil, completionDate: completed,
-                                creationDate: at(created), list: list.name, color: list.color, priority: priority,
+                                creationDate: at(created), list: list.title, color: list.color, priority: priority,
                                 notes: notes, url: url.flatMap(URL.init(string:)),
-                                alarms: alarm.map { [$0.formatted(date: .abbreviated, time: .shortened)] } ?? [])
+                                alarms: alarm.map { [$0.formatted(date: .abbreviated, time: .shortened)] } ?? [],
+                                listID: list.id)
         }
 
         let monthEnd = day(31)

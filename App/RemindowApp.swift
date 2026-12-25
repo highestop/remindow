@@ -17,6 +17,9 @@ enum RemindowApp {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let popover = NSPopover()
+    private var hostingController: NSHostingController<FocusPanel>?
+    private var preferredHeight: Double?
+    private var persistHeight = true
     private lazy var store = ReminderStore()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -26,7 +29,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ReadCheck.run()
             return
         }
+        persistHeight = !PreviewData.enabled
         #endif
+        if persistHeight, UserDefaults.standard.object(forKey: PanelSize.heightDefaultsKey) != nil {
+            preferredHeight = UserDefaults.standard.double(forKey: PanelSize.heightDefaultsKey)
+        }
         guard let button = status.button else { return }
         let label = String(localized: "Remindow")
         button.image = Self.statusImage()
@@ -35,15 +42,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         button.target = self
         button.action = #selector(toggle)
 
-        let available = (button.window?.screen ?? NSScreen.main)?.visibleFrame.insetBy(dx: 24, dy: 24)
-        let size = NSSize(width: min(600, available?.width ?? 600),
-                          height: min(500, available?.height ?? 500))
-        let panel = FocusPanel(store: store).frame(width: size.width, height: size.height)
+        let size = currentSize(preferredHeight: preferredHeight)
+        let panel = FocusPanel(
+            store: store,
+            currentHeight: { [weak self] in
+                self?.popover.contentSize.height ?? CGFloat(PanelSize.defaultHeight)
+            },
+            onResizeHeight: { [weak self] proposedHeight, finished in
+                self?.resizeHeight(to: proposedHeight, finished: finished)
+            }
+        )
         let controller = NSHostingController(rootView: panel)
         // Supply the final size before AppKit chooses an anchor, including the first opening.
         controller.sizingOptions = []
         controller.preferredContentSize = size
         controller.view.frame.size = size
+        hostingController = controller
         popover.contentViewController = controller
         popover.contentSize = size
         popover.behavior = .transient
@@ -72,11 +86,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func show() {
         guard let button = status.button, !popover.isShown else { return }
         store.checkEnvironment()
+        applySize(currentSize(preferredHeight: preferredHeight))
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         DispatchQueue.main.async {
             guard self.popover.isShown else { return }
             NSApp.activate()
             self.popover.contentViewController?.view.window?.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    private func availableBounds() -> NSSize? {
+        (status.button?.window?.screen ?? NSScreen.main)?.visibleFrame.insetBy(dx: 24, dy: 24).size
+    }
+
+    private func currentSize(preferredHeight: Double?) -> NSSize {
+        let available = availableBounds()
+        return NSSize(
+            width: PanelSize.clampedWidth(available: available.map { Double($0.width) }),
+            height: PanelSize.clampedHeight(preferred: preferredHeight, available: available.map { Double($0.height) })
+        )
+    }
+
+    private func applySize(_ size: NSSize) {
+        hostingController?.preferredContentSize = size
+        popover.contentSize = size
+    }
+
+    private func resizeHeight(to proposedHeight: CGFloat, finished: Bool) {
+        let available = availableBounds()
+        let width = PanelSize.clampedWidth(available: available.map { Double($0.width) })
+        let height = PanelSize.clampedHeight(preferred: Double(proposedHeight),
+                                             available: available.map { Double($0.height) })
+        applySize(NSSize(width: width, height: height))
+        if finished {
+            preferredHeight = height
+            if persistHeight {
+                UserDefaults.standard.set(height, forKey: PanelSize.heightDefaultsKey)
+            }
         }
     }
 

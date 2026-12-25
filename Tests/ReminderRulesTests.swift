@@ -26,6 +26,8 @@ struct ReminderRulesTests {
         tests.checkRelativeDayDistances()
         tests.checkMidnightTransition()
         tests.checkCompletionTransitions()
+        tests.checkPanelSize()
+        tests.checkAllListFiltering()
         print("\(tests.checks) checks, \(tests.failures) failures")
         if tests.failures > 0 { exit(1) }
     }
@@ -312,5 +314,66 @@ struct ReminderRulesTests {
         let weekly = board([item("week", wednesday, [rule])], on: day(12, firstDay))
         check(weekly[.inProgress].first?.startDay == date(day(12, firstDay)) &&
               weekly[.inProgress].first?.dueDay == date(day(12, firstDay + 1)), "\(zone) zoned recurrence")
+    }
+
+    private mutating func checkPanelSize() {
+        check(PanelSize.clampedWidth(available: nil) == 600, "Default width without screen bounds")
+        check(PanelSize.clampedWidth(available: 1200) == 600, "Default width capped at 600")
+        check(PanelSize.clampedWidth(available: 480) == 480, "Width clamps to narrower screen")
+
+        check(PanelSize.clampedHeight(preferred: nil, available: 900) == 500, "Default height is 500")
+        check(PanelSize.clampedHeight(preferred: 640, available: 900) == 640, "Preferred height preserved within bounds")
+        check(PanelSize.clampedHeight(preferred: 200, available: 900) == 360, "Height clamps to minimum 360")
+        check(PanelSize.clampedHeight(preferred: 1200, available: 780) == 780, "Height clamps to available screen height")
+        check(PanelSize.clampedHeight(preferred: 500, available: 300) == 300, "Tiny screen clamps below minimum")
+        check(PanelSize.clampedHeight(preferred: 0, available: 900) == 500, "Zero height falls back to default")
+        check(PanelSize.clampedHeight(preferred: .nan, available: 900) == 500, "NaN height falls back to default")
+    }
+
+    private mutating func checkAllListFiltering() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 12))!
+        let recent = now.addingTimeInterval(-60)
+        let older = now.addingTimeInterval(-120)
+
+        let lists = [
+            ReminderList(id: "local-work", title: "Work", account: "", color: (0.1, 0.5, 1.0)),
+            ReminderList(id: "icloud-work", title: "Work", account: "iCloud", color: (0.2, 0.7, 0.4)),
+            ReminderList(id: "empty-list", title: "Empty", account: "", color: nil)
+        ]
+        let items = [
+            ReminderItem(id: "w-older", title: "Older work", due: DateComponents(year: 2026, month: 12, day: 15),
+                         creationDate: older, list: "Work", listID: "local-work"),
+            ReminderItem(id: "w-done", title: "Done work", isCompleted: true, completionDate: now,
+                         creationDate: recent, list: "Work", listID: "local-work"),
+            ReminderItem(id: "w-missing", title: "No date", list: "Work", listID: "local-work"),
+            ReminderItem(id: "ic-1", title: "Cloud work", creationDate: recent, list: "Work", account: "iCloud",
+                         listID: "icloud-work")
+        ]
+
+        let board = FocusBoard(items: items, lists: lists, now: now, calendar: calendar)
+        check(board.lists.map(\.id) == ["local-work", "icloud-work", "empty-list"],
+              "Lists preserve order and include empty lists")
+        check(board[.list("local-work")].map(\.id) == ["w-done", "w-older", "w-missing"],
+              "List view includes completed items and matches All creation-time ordering")
+        check(board[.list("icloud-work")].map(\.id) == ["ic-1"],
+              "Same-named lists across accounts stay distinct by listID")
+        check(board[.list("empty-list")].isEmpty, "Empty list shows zero entries")
+        check(board.lists.reduce(0) { $0 + board.entries(inList: $1.id).count } == board[.all].count,
+              "List counts sum to All")
+        check(board.displayTitle(for: lists[0]) == "Work", "Local duplicate list keeps plain title")
+        check(board.displayTitle(for: lists[1]) == "Work · iCloud", "Account disambiguates duplicate list titles")
+        check(board.displayTitle(for: lists[2]) == "Empty", "Unique list title stays plain")
+        check(SidebarSelection.list("local-work").effectiveFilter == .all,
+              "List selection shares All presentation semantics")
+        check(SidebarSelection.filter(.inProgress).effectiveFilter == .inProgress,
+              "Filter selection preserves its filter")
+        check(board.resolvedSelection(for: .list("local-work")) == .list("local-work"),
+              "Existing list selection stays active")
+        check(board.resolvedSelection(for: .list("deleted")) == .filter(.all),
+              "Deleted list falls back to All")
+        check(board[.today].map(\.id) == ["w-older"] && board[.completed].map(\.id) == ["w-done"],
+              "Other focus filters are unaffected by lists")
     }
 }

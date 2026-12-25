@@ -13,6 +13,7 @@
 "No unscheduled reminders" = "No unscheduled reminders";
 "No completed reminders" = "No completed reminders";
 "No reminders" = "No reminders";
+"No reminders in this list" = "No reminders in this list";
 "Couldn’t load reminders" = "Couldn’t load reminders";
 "Try Again" = "Try Again";
 "Couldn’t open Calendar" = "Couldn’t open Calendar";
@@ -47,6 +48,7 @@
 "Expanded" = "Expanded";
 "Collapsed" = "Collapsed";
 "Show or hide reminder details" = "Show or hide reminder details";
+"Show or hide lists" = "Show or hide lists";
 "Notes" = "Notes";
 "URL" = "URL";
 "Location" = "Location";
