@@ -19,7 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let popover = NSPopover()
     private var hostingController: NSHostingController<FocusPanel>?
     private var preferredHeight: Double?
-    private var persistHeight = true
+    private var persistPreferences = true
     private lazy var store = ReminderStore()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -29,9 +29,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ReadCheck.run()
             return
         }
-        persistHeight = !PreviewData.enabled
+        persistPreferences = !PreviewData.enabled
         #endif
-        if persistHeight, UserDefaults.standard.object(forKey: PanelSize.heightDefaultsKey) != nil {
+        if persistPreferences, UserDefaults.standard.object(forKey: PanelSize.heightDefaultsKey) != nil {
             preferredHeight = UserDefaults.standard.double(forKey: PanelSize.heightDefaultsKey)
         }
         guard let button = status.button else { return }
@@ -43,8 +43,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         button.action = #selector(toggle)
 
         let size = currentSize(preferredHeight: preferredHeight)
+        popover.contentSize = size
         let panel = FocusPanel(
             store: store,
+            persistPreferences: persistPreferences,
+            currentWidth: { [weak self] in
+                let width = self?.popover.contentSize.width ?? 0
+                return width > 0 ? width : CGFloat(PanelSize.defaultWidth)
+            },
             currentHeight: { [weak self] in
                 self?.popover.contentSize.height ?? CGFloat(PanelSize.defaultHeight)
             },
@@ -120,7 +126,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         applySize(NSSize(width: width, height: height))
         if finished {
             preferredHeight = height
-            if persistHeight {
+            if persistPreferences {
                 UserDefaults.standard.set(height, forKey: PanelSize.heightDefaultsKey)
             }
         }
