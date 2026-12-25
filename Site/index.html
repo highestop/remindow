@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="See what needs attention before it’s due and mark reminders complete. Remindow is a menu bar companion for Apple Reminders on macOS 26 and later.">
+  <meta name="description" content="See what needs attention before it’s due, browse unfinished reminders by list, and mark tasks complete. Remindow is a menu bar companion for Apple Reminders on macOS 26 and later.">
   <title>Remindow for Mac</title>
   <link rel="icon" href="../Resources/icon-source/AppIcon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -28,12 +28,12 @@
     <section class="hero" aria-labelledby="title">
       <div class="intro">
         <h1 id="title">Due later.<br><span>Start today.</span></h1>
-        <p class="lead">See today’s deadlines, what’s worth starting early, and check tasks off. A companion for Apple Reminders, right in your Mac’s menu bar.</p>
+        <p class="lead">See today’s deadlines, what’s worth starting early, browse unfinished tasks by list, and check them off — right from your Mac’s menu bar.</p>
         <a class="download" aria-describedby="platform access" href="https://github.com/highestop/remindow#build-from-source">
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg>
           Build from source
         </a>
-        <p id="platform">macOS 26 or later · Apple silicon and Intel</p>
+        <p id="platform">macOS 26 or later · Apple silicon and Intel · English &amp; 简体中文</p>
         <div class="notice" id="access">
           <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.5v.01"/></svg>
           <p><strong>No download yet</strong> · A signed and notarized build will be published on GitHub. Until then, you can build Remindow from source on your Mac.</p>
@@ -46,9 +46,12 @@
         <label for="list">In Progress</label>
         <input class="visually-hidden" type="radio" name="preview" id="details">
         <label for="details">Details</label>
+        <input class="visually-hidden" type="radio" name="preview" id="lists">
+        <label for="lists">All Lists</label>
         <div class="screen">
-          <img class="list" src="../docs/images/in-progress.png" width="1252" height="1052" alt="In Progress selected in the sidebar, with expenses, holiday dinner and annual goals due in 16 days on the right.">
-          <img class="details" src="../docs/images/reminder-details.png" width="1252" height="1052" alt="Sample expense reminder showing a December 1–31 focus period, monthly repeat, notes and a link.">
+          <img class="list" src="../docs/images/in-progress.png" width="626" height="526" alt="In Progress selected in the sidebar, with expenses, holiday dinner and annual goals due in 16 days on the right.">
+          <img class="details" src="../docs/images/reminder-details.png" width="626" height="526" alt="Sample expense reminder expanded to show a December 1–31 focus period, monthly repeat, notes and a link.">
+          <img class="lists" src="../docs/images/all-lists.png" width="626" height="526" alt="All Lists expanded in the sidebar with AER Test · Work selected, showing unfinished reminders grouped by creation day.">
         </div>
       </fieldset>
     </section>
@@ -59,15 +62,20 @@
         <details>
           <summary>What’s in the menu bar?</summary>
           <p>Click the checkmark to open In Progress. It includes all unfinished reminders due today. Choose a view in the left sidebar or use <kbd>⌘1</kbd> through <kbd>⌘7</kbd> to switch between Today, In Progress, Overdue, Not Started, Unscheduled, Completed and All Lists.</p>
+          <p>Expand All Lists to filter unfinished reminders by an individual Apple Reminders list, including empty lists, sorted newest creation time first. Drag the vertical divider to resize the sidebar width and drag the bottom edge of the panel to adjust its height — both preferences are saved automatically.</p>
           <p>For dates 30 days or more in the past or future, the heading shows an estimate such as “About 2 months ago” or “In about 1 year”. The exact date stays on the right.</p>
-          <p>Use the upper-right buttons to open Apple Calendar, open Apple Reminders, or click the question mark to see what Remindow supports now versus Apple EventKit limits.</p>
-          <p>Choose All Lists to see every unfinished reminder once, sorted solely by creation time. Expand All Lists in the sidebar to filter by an individual list, drag the sidebar divider to adjust the sidebar width, and drag the bottom edge of the panel to adjust its height.</p>
-          <p>Open Unscheduled to find unfinished reminders without a due date. Add a date in Apple Reminders to schedule one, or click the circle beside it to move it to Completed.</p>
+          <p>Use the upper-right buttons to open Apple Calendar, open Apple Reminders, open the in-app Features &amp; Compatibility guide (<kbd>?</kbd>), or quit Remindow.</p>
         </details>
         <details>
           <summary>When does a reminder come into focus?</summary>
           <p>A one-time reminder usually comes into focus on the day you create it. A repeating reminder starts the day after its previous deadline. Both stay in focus through the due date.</p>
           <p>For example, a monthly expense report due December 31 appears in In Progress on December 1. Open it to check your notes and links while you gather receipts.</p>
+        </details>
+        <details>
+          <summary>What’s supported now versus Apple EventKit limits?</summary>
+          <p><strong>Supported now:</strong> focus views, expandable All Lists with per-list unfinished views, expanded details and links, marking reminders complete, and resizable height and sidebar width.</p>
+          <p><strong>Not yet in Remindow (available in EventKit):</strong> creating, editing or deleting reminders and standard lists.</p>
+          <p><strong>Unavailable via Apple EventKit (use Apple Reminders):</strong> pinned lists, custom list ordering, list icons, list folders, smart lists, templates, flags, tags, subtasks, sections, attachments, sharing assignees and Recently Deleted recovery.</p>
         </details>
         <details>
           <summary>What access does Remindow need?</summary>

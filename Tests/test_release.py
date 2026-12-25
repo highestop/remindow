@@ -34,11 +34,12 @@ class ReleaseTests(unittest.TestCase):
             "assets/icon-license.txt",
             "assets/in-progress.png",
             "assets/reminder-details.png",
+            "assets/all-lists.png",
         }
         files = r.site_files(r.ROOT)
         self.assertEqual(set(files), expected)
         text = files["index.html"].decode()
-        for path in ("assets/app-icon.svg", "assets/in-progress.png", "assets/reminder-details.png"):
+        for path in ("assets/app-icon.svg", "assets/in-progress.png", "assets/reminder-details.png", "assets/all-lists.png"):
             self.assertIn(path, text)
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder) / "site"

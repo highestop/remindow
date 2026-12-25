@@ -27,6 +27,7 @@ ASSETS = {
     "Resources/icon-source/LICENSE.txt": "assets/icon-license.txt",
     "docs/images/in-progress.png": "assets/in-progress.png",
     "docs/images/reminder-details.png": "assets/reminder-details.png",
+    "docs/images/all-lists.png": "assets/all-lists.png",
 }
 INTERNAL_TAG_RE = re.compile(r"^v(\d+\.\d+\.\d+)-build\.(\d+)$")
 PUBLIC_TAG_RE = re.compile(r"^v(\d+\.\d+\.\d+)$")
