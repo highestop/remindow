@@ -44,6 +44,7 @@ struct FocusPanel: View {
     let persistPreferences: Bool
     let currentWidth: () -> CGFloat
     let currentHeight: () -> CGFloat
+    let onHeightDragStateChange: (Bool) -> Void
     let onResizeHeight: (CGFloat, Bool) -> Void
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -55,11 +56,13 @@ struct FocusPanel: View {
     init(store: ReminderStore, persistPreferences: Bool,
          currentWidth: @escaping () -> CGFloat,
          currentHeight: @escaping () -> CGFloat,
+         onHeightDragStateChange: @escaping (Bool) -> Void,
          onResizeHeight: @escaping (CGFloat, Bool) -> Void) {
         self.store = store
         self.persistPreferences = persistPreferences
         self.currentWidth = currentWidth
         self.currentHeight = currentHeight
+        self.onHeightDragStateChange = onHeightDragStateChange
         self.onResizeHeight = onResizeHeight
         let saved: Double? = if persistPreferences,
                                 UserDefaults.standard.object(forKey: PanelSize.sidebarWidthDefaultsKey) != nil {
@@ -142,8 +145,12 @@ struct FocusPanel: View {
             Color(nsColor: .windowBackgroundColor).opacity(colorScheme == .dark ? 0.65 : 0.8)
         }
         .overlay(alignment: .bottom) {
-            BottomEdgeResizeHandle(currentHeight: currentHeight, onResize: onResizeHeight)
-                .frame(height: 7)
+            BottomEdgeResizeHandle(
+                currentHeight: currentHeight,
+                onDragStateChange: onHeightDragStateChange,
+                onResize: onResizeHeight
+            )
+            .frame(height: 7)
         }
     }
 
@@ -376,57 +383,82 @@ private struct SidebarListDot: View {
 
 private struct BottomEdgeResizeHandle: NSViewRepresentable {
     let currentHeight: () -> CGFloat
+    let onDragStateChange: (Bool) -> Void
     let onResize: (CGFloat, Bool) -> Void
 
     func makeNSView(context: Context) -> ResizeHandleView {
         let view = ResizeHandleView()
         view.currentHeight = currentHeight
+        view.onDragStateChange = onDragStateChange
         view.onResize = onResize
         return view
     }
 
     func updateNSView(_ nsView: ResizeHandleView, context: Context) {
         nsView.currentHeight = currentHeight
+        nsView.onDragStateChange = onDragStateChange
         nsView.onResize = onResize
     }
 }
 
 private final class ResizeHandleView: NSView {
     var currentHeight: () -> CGFloat = { CGFloat(PanelSize.defaultHeight) }
+    var onDragStateChange: (Bool) -> Void = { _ in }
     var onResize: (CGFloat, Bool) -> Void = { _, _ in }
+
+    private var isDragging = false
+    private var startMouseY: CGFloat = 0
+    private var startHeight: CGFloat = 0
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func setFrameOrigin(_ newOrigin: NSPoint) {
         super.setFrameOrigin(newOrigin)
-        window?.invalidateCursorRects(for: self)
+        if !isDragging {
+            window?.invalidateCursorRects(for: self)
+        }
     }
 
     override func resetCursorRects() {
         addCursorRect(bounds, cursor: .resizeUpDown)
     }
 
-    override func mouseDown(with event: NSEvent) {
-        guard let window else { return }
-        let startMouseY = NSEvent.mouseLocation.y
-        let startHeight = currentHeight()
-        NSCursor.resizeUpDown.push()
-        defer { NSCursor.pop() }
-
-        var lastHeight = startHeight
-        window.trackEvents(matching: [.leftMouseDragged, .leftMouseUp],
-                           timeout: NSEvent.foreverDuration,
-                           mode: .eventTracking) { tracked, stop in
-            guard let tracked else { return }
-            let delta = startMouseY - NSEvent.mouseLocation.y
-            lastHeight = startHeight + delta
-            if tracked.type == .leftMouseUp {
-                self.onResize(lastHeight, true)
-                stop.pointee = true
-            } else {
-                self.onResize(lastHeight, false)
-            }
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        super.viewWillMove(toWindow: newWindow)
+        if newWindow == nil {
+            endDrag()
         }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        startMouseY = NSEvent.mouseLocation.y
+        startHeight = currentHeight()
+        if !isDragging {
+            isDragging = true
+            NSCursor.resizeUpDown.push()
+            onDragStateChange(true)
+        }
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard isDragging else { return }
+        let proposed = startHeight + (startMouseY - NSEvent.mouseLocation.y)
+        onResize(proposed, false)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard isDragging else { return }
+        let proposed = startHeight + (startMouseY - NSEvent.mouseLocation.y)
+        onResize(proposed, true)
+        endDrag()
+    }
+
+    private func endDrag() {
+        guard isDragging else { return }
+        isDragging = false
+        NSCursor.pop()
+        onDragStateChange(false)
+        window?.invalidateCursorRects(for: self)
     }
 }
 
@@ -451,37 +483,56 @@ private final class SidebarResizeHandleView: NSView {
     var currentWidth: () -> CGFloat = { CGFloat(PanelSize.defaultSidebarWidth) }
     var onResize: (CGFloat, Bool) -> Void = { _, _ in }
 
+    private var isDragging = false
+    private var startMouseX: CGFloat = 0
+    private var startWidth: CGFloat = 0
+
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func setFrameOrigin(_ newOrigin: NSPoint) {
         super.setFrameOrigin(newOrigin)
-        window?.invalidateCursorRects(for: self)
+        if !isDragging {
+            window?.invalidateCursorRects(for: self)
+        }
     }
 
     override func resetCursorRects() {
         addCursorRect(bounds, cursor: .resizeLeftRight)
     }
 
-    override func mouseDown(with event: NSEvent) {
-        guard let window else { return }
-        let startMouseX = NSEvent.mouseLocation.x
-        let startWidth = currentWidth()
-        NSCursor.resizeLeftRight.push()
-        defer { NSCursor.pop() }
-
-        var lastWidth = startWidth
-        window.trackEvents(matching: [.leftMouseDragged, .leftMouseUp],
-                           timeout: NSEvent.foreverDuration,
-                           mode: .eventTracking) { tracked, stop in
-            guard let tracked else { return }
-            let delta = NSEvent.mouseLocation.x - startMouseX
-            lastWidth = startWidth + delta
-            if tracked.type == .leftMouseUp {
-                self.onResize(lastWidth, true)
-                stop.pointee = true
-            } else {
-                self.onResize(lastWidth, false)
-            }
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        super.viewWillMove(toWindow: newWindow)
+        if newWindow == nil {
+            endDrag()
         }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        startMouseX = NSEvent.mouseLocation.x
+        startWidth = currentWidth()
+        if !isDragging {
+            isDragging = true
+            NSCursor.resizeLeftRight.push()
+        }
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard isDragging else { return }
+        let proposed = startWidth + (NSEvent.mouseLocation.x - startMouseX)
+        onResize(proposed, false)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard isDragging else { return }
+        let proposed = startWidth + (NSEvent.mouseLocation.x - startMouseX)
+        onResize(proposed, true)
+        endDrag()
+    }
+
+    private func endDrag() {
+        guard isDragging else { return }
+        isDragging = false
+        NSCursor.pop()
+        window?.invalidateCursorRects(for: self)
     }
 }

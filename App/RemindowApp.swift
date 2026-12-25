@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 import SwiftUI
 
 @main
@@ -54,6 +55,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             currentHeight: { [weak self] in
                 self?.popover.contentSize.height ?? CGFloat(PanelSize.defaultHeight)
             },
+            onHeightDragStateChange: { [weak self] dragging in
+                self?.setHeightDragging(dragging)
+            },
             onResizeHeight: { [weak self] proposedHeight, finished in
                 self?.resizeHeight(to: proposedHeight, finished: finished)
             }
@@ -63,6 +67,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.sizingOptions = []
         controller.preferredContentSize = size
         controller.view.frame.size = size
+        // Anchor existing pixels to the top-left during live vertical resizing so the header stays steady.
+        controller.view.layerContentsPlacement = .topLeft
+        controller.view.layerContentsRedrawPolicy = .duringViewResize
         hostingController = controller
         popover.contentViewController = controller
         popover.contentSize = size
@@ -118,12 +125,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         popover.contentSize = size
     }
 
+    private func setHeightDragging(_ dragging: Bool) {
+        if dragging {
+            popover.animates = false
+        } else {
+            DispatchQueue.main.async { [weak self] in
+                self?.popover.animates = true
+            }
+        }
+    }
+
     private func resizeHeight(to proposedHeight: CGFloat, finished: Bool) {
         let available = availableBounds()
         let width = PanelSize.clampedWidth(available: available.map { Double($0.width) })
         let height = PanelSize.clampedHeight(preferred: Double(proposedHeight),
                                              available: available.map { Double($0.height) })
-        applySize(NSSize(width: width, height: height))
+        let targetSize = NSSize(width: width, height: height)
+
+        if abs(targetSize.height - popover.contentSize.height) >= 0.5 ||
+            abs(targetSize.width - popover.contentSize.width) >= 0.5 {
+            // Update via preferredContentSize in one non-animated transaction and flush layout/display
+            // synchronously so the popover window frame and top-anchored SwiftUI content move atomically.
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            NSAnimationContext.beginGrouping()
+            NSAnimationContext.current.duration = 0
+            NSAnimationContext.current.allowsImplicitAnimation = false
+
+            if popover.isShown, let controller = hostingController {
+                controller.preferredContentSize = targetSize
+                controller.view.window?.layoutIfNeeded()
+                controller.view.layoutSubtreeIfNeeded()
+                controller.view.window?.displayIfNeeded()
+            } else {
+                applySize(targetSize)
+            }
+
+            NSAnimationContext.endGrouping()
+            CATransaction.commit()
+        }
+
         if finished {
             preferredHeight = height
             if persistPreferences {
