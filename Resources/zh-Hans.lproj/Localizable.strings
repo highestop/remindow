@@ -13,6 +13,7 @@
 "No unscheduled reminders" = "没有未计划的事项";
 "No completed reminders" = "还没有已完成的事项";
 "No reminders" = "还没有提醒事项";
+"No reminders in this list" = "该清单中没有提醒事项";
 "Couldn’t load reminders" = "无法读取提醒事项";
 "Try Again" = "重试";
 "Couldn’t open Calendar" = "无法打开“日历”";
@@ -47,6 +48,7 @@
 "Expanded" = "已展开";
 "Collapsed" = "已收起";
 "Show or hide reminder details" = "显示或隐藏提醒事项详情";
+"Show or hide lists" = "显示或隐藏清单";
 "Notes" = "备注";
 "URL" = "网址";
 "Location" = "地点";

@@ -56,7 +56,7 @@ One-time reminders usually start on the day you create them. Repeating reminders
 
 For dates 30 days or more in the past or future, the heading shows an estimate in months or years. The exact date stays on the right.
 
-**All** counts each reminder once. In the example above, the 8 reminders due today are already among the 21 in progress, so the total is 37. The time on the right shows when you created the reminder. Items without a creation time appear last.
+**All** counts each reminder once. In the example above, the 8 reminders due today are already among the 21 in progress, so the total is 37. Expand **All** in the sidebar to view individual Reminders lists (including empty lists) with the same creation-time grouping and order. Drag the bottom edge of the panel to adjust its height. The time on the right shows when you created the reminder. Items without a creation time appear last.
 
 Give an **Unscheduled** reminder a due date in Apple Reminders to move it into a dated view. A date alone is enough. You can also check it off directly in **Unscheduled**.
 

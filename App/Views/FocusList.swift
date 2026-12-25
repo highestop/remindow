@@ -5,11 +5,13 @@ struct FocusList: View {
     private static let inset: CGFloat = 9
 
     let board: FocusBoard
-    let selection: FocusFilter
+    let selection: SidebarSelection
     let completingIDs: Set<String>
     let complete: (ReminderItem) -> Void
     @ViewState private var expandedID: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var filter: FocusFilter { selection.effectiveFilter }
 
     var body: some View {
         let entries = board[selection]
@@ -25,7 +27,7 @@ struct FocusList: View {
                             }
                             ReminderRow(
                                 entry: entry,
-                                filter: selection,
+                                filter: filter,
                                 expanded: expandedID == entry.id,
                                 isCompleting: completingIDs.contains(entry.id),
                                 toggle: {
@@ -79,7 +81,7 @@ struct FocusList: View {
     }
 
     private func groupDay(_ entry: FocusEntry) -> Date? {
-        switch selection {
+        switch filter {
         case .all: entry.item.creationDate.map { board.calendar.startOfDay(for: $0) }
         case .completed: entry.item.completionDate.map { board.calendar.startOfDay(for: $0) }
         default: entry.dueDay
@@ -91,7 +93,7 @@ struct FocusList: View {
             if let day {
                 let offset = board.calendar.dateComponents([.day], from: board.today, to: day).day ?? 0
                 if offset == 0 {
-                    switch selection {
+                    switch filter {
                     case .all: Text("Created today").foregroundStyle(Color.accentColor)
                     case .completed: Text("Completed today").foregroundStyle(Color.green)
                     default: Text("Due today").foregroundStyle(Color.accentColor)
@@ -100,13 +102,13 @@ struct FocusList: View {
                     let sameYear = board.calendar.isDate(day, equalTo: board.today, toGranularity: .year)
                     let style = Date.FormatStyle.dateTime.month(.abbreviated).day().weekday(.abbreviated)
                     Text(distance(offset))
-                        .foregroundStyle(selection == .overdue ? Color.red : .primary)
+                        .foregroundStyle(filter == .overdue ? Color.red : .primary)
                     Spacer()
                     Text(day, format: sameYear ? style : style.year())
                         .foregroundStyle(.secondary)
                 }
             } else {
-                switch selection {
+                switch filter {
                 case .all: Text("Unknown creation date")
                 case .completed: Text("Unknown completion date")
                 default: Text("No due date")

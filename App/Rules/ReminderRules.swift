@@ -12,6 +12,25 @@ enum FocusFilter: CaseIterable {
     }
 }
 
+enum SidebarSelection: Hashable {
+    case filter(FocusFilter)
+    case list(String)
+
+    var effectiveFilter: FocusFilter {
+        switch self {
+        case .filter(let filter): filter
+        case .list: .all
+        }
+    }
+}
+
+struct ReminderList: Identifiable {
+    let id: String
+    let title: String
+    let account: String
+    var color: (red: Double, green: Double, blue: Double)?
+}
+
 /// Display only. Use the original calendar days for grouping and membership.
 enum RelativeDayDistance: Equatable {
     case days(Int)
@@ -50,6 +69,7 @@ struct ReminderItem: Identifiable {
     var url: URL?
     var location: String?
     var alarms: [String] = []
+    var listID = ""
 
     enum Priority {
         case high, medium, low
@@ -134,12 +154,16 @@ struct FocusEntry: Identifiable {
 /// Day-based membership is calculated once per store or calendar change, never on a clock tick.
 struct FocusBoard {
     private var contents: [FocusFilter: [FocusEntry]] = [:]
+    private var listContents: [String: [FocusEntry]] = [:]
+    private let duplicateListTitles: Set<String>
+    let lists: [ReminderList]
     let today: Date
     let calendar: Calendar
 
-    init(items: [ReminderItem], now: Date, calendar: Calendar) {
+    init(items: [ReminderItem], lists: [ReminderList] = [], now: Date, calendar: Calendar) {
         self.calendar = calendar
-        today = calendar.startOfDay(for: now)
+        let today = calendar.startOfDay(for: now)
+        self.today = today
         var entries = items.map { FocusEntry(item: $0, calendar: calendar) }
         for entry in entries {
             let group: FocusFilter
@@ -155,7 +179,7 @@ struct FocusBoard {
         for group in FocusFilter.primary {
             contents[group]?.sort(by: FocusEntry.ordered)
         }
-        contents[.today] = self[.inProgress].filter { $0.dueDay == today }
+        contents[.today] = (contents[.inProgress] ?? []).filter { $0.dueDay == today }
 
         // Stable sorting preserves source order for equal or missing creation times.
         entries.sort { lhs, rhs in
@@ -164,7 +188,62 @@ struct FocusBoard {
             return a > b
         }
         contents[.all] = entries
+
+        var orderedLists: [ReminderList] = []
+        var seenListIDs: Set<String> = []
+        for list in lists where seenListIDs.insert(list.id).inserted {
+            orderedLists.append(list)
+        }
+        for item in items {
+            guard let listID = Self.resolvedListID(for: item) else { continue }
+            if seenListIDs.insert(listID).inserted {
+                orderedLists.append(ReminderList(id: listID, title: item.list, account: item.account, color: item.color))
+            }
+        }
+        self.lists = orderedLists
+
+        var titleCounts: [String: Int] = [:]
+        for list in orderedLists where !list.title.isEmpty {
+            titleCounts[list.title, default: 0] += 1
+        }
+        duplicateListTitles = Set(titleCounts.compactMap { $0.value > 1 ? $0.key : nil })
+
+        // Partition All in order so each list view matches All's ordering and tie-breaking.
+        for entry in entries {
+            if let listID = Self.resolvedListID(for: entry.item) {
+                listContents[listID, default: []].append(entry)
+            }
+        }
     }
 
     subscript(filter: FocusFilter) -> [FocusEntry] { contents[filter] ?? [] }
+
+    subscript(selection: SidebarSelection) -> [FocusEntry] {
+        switch selection {
+        case .filter(let filter): contents[filter] ?? []
+        case .list(let id): listContents[id] ?? []
+        }
+    }
+
+    func entries(inList id: String) -> [FocusEntry] { listContents[id] ?? [] }
+
+    func displayTitle(for list: ReminderList) -> String {
+        if duplicateListTitles.contains(list.title), !list.account.isEmpty {
+            return "\(list.title) · \(list.account)"
+        }
+        return list.title
+    }
+
+    func resolvedSelection(for selection: SidebarSelection) -> SidebarSelection {
+        if case .list(let id) = selection, !lists.contains(where: { $0.id == id }) {
+            return .filter(.all)
+        }
+        return selection
+    }
+
+    private static func resolvedListID(for item: ReminderItem) -> String? {
+        if !item.listID.isEmpty { return item.listID }
+        if !item.list.isEmpty { return "\(item.account)\u{0}\(item.list)" }
+        return nil
+    }
 }

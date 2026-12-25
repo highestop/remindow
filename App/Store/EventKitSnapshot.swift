@@ -1,6 +1,23 @@
 import AppKit
 import EventKit
 
+extension ReminderList {
+    init(_ calendar: EKCalendar) {
+        let source = calendar.source
+        var color: (red: Double, green: Double, blue: Double)?
+        if let cgColor = calendar.cgColor,
+           let rgb = NSColor(cgColor: cgColor)?.usingColorSpace(.sRGB) {
+            color = (rgb.redComponent, rgb.greenComponent, rgb.blueComponent)
+        }
+        self.init(
+            id: calendar.calendarIdentifier,
+            title: calendar.title,
+            account: source?.sourceType == .local ? "" : (source?.title ?? ""),
+            color: color
+        )
+    }
+}
+
 extension ReminderItem {
     init(_ reminder: EKReminder) {
         let source = reminder.calendar?.source
@@ -18,7 +35,8 @@ extension ReminderItem {
                   notes: reminder.notes,
                   url: reminder.url,
                   location: reminder.location,
-                  alarms: reminder.alarms?.map(Self.alarmText) ?? [])
+                  alarms: reminder.alarms?.map(Self.alarmText) ?? [],
+                  listID: reminder.calendar?.calendarIdentifier ?? "")
         if let cgColor = reminder.calendar?.cgColor,
            let rgb = NSColor(cgColor: cgColor)?.usingColorSpace(.sRGB) {
             color = (rgb.redComponent, rgb.greenComponent, rgb.blueComponent)

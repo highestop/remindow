@@ -7,6 +7,7 @@ struct PreviewFixturesTests {
         checkReadMembership()
         checkFilters()
         checkZoneShift()
+        checkLists()
         print("PASS — 37 fixtures, 7 ordered filters, a zone shift and matching Chinese samples")
     }
 
@@ -123,5 +124,28 @@ struct PreviewFixturesTests {
         check(!FocusMembershipCheck.matches(items + [items[0]], now: now, calendar: calendar) {
             rows[$0] ?? []
         }, "Duplicate source IDs")
+    }
+
+    private static func checkLists() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        let now = PreviewFixtures.referenceDate(in: calendar)
+        let enLists = PreviewFixtures.lists(chinese: false)
+        let zhLists = PreviewFixtures.lists(chinese: true)
+        check(enLists.map(\.id) == ["work", "home", "projects", "finance"], "Four ordered sample lists")
+        check(zhLists.map(\.id) == enLists.map(\.id), "Chinese lists keep the same IDs")
+        let board = FocusBoard(items: PreviewFixtures.items(chinese: false, calendar: calendar),
+                               lists: enLists, now: now, calendar: calendar)
+        for list in enLists {
+            let expected = board[.all].filter { $0.item.listID == list.id }.map(\.id)
+            check(board[.list(list.id)].map(\.id) == expected, "Sample list \(list.id) matches filtered All order")
+        }
+        check(enLists.reduce(0) { $0 + board.entries(inList: $1.id).count } == 37, "Sample list counts sum to 37")
+
+        let edgeLists = PreviewFixtures.lists(chinese: false, edgeCases: true)
+        let edgeBoard = FocusBoard(items: PreviewFixtures.items(chinese: false, calendar: calendar, edgeCases: true),
+                                   lists: edgeLists, now: now, calendar: calendar)
+        check(edgeLists.last?.id == "empty" && edgeBoard[.list("empty")].isEmpty,
+              "Edge-case demo includes an empty list with count 0")
     }
 }

@@ -25,6 +25,7 @@ final class ReminderStore: ObservableObject {
     private var observations: [(NotificationCenter, NSObjectProtocol)] = []
     #if DEBUG
     private var demoItems: [ReminderItem]?
+    private var demoLists: [ReminderList] = []
     #endif
 
     var displayDate: Date {
@@ -40,6 +41,7 @@ final class ReminderStore: ObservableObject {
         if let preview = PreviewData.initialState() {
             self.events = nil
             demoItems = preview.items
+            demoLists = preview.lists
             phase = preview.phase
             return
         }
@@ -76,6 +78,7 @@ final class ReminderStore: ObservableObject {
             #if DEBUG
             let samples = PreviewData.sampleState()
             demoItems = samples.items
+            demoLists = samples.lists
             phase = samples.phase
             #endif
             return
@@ -97,7 +100,7 @@ final class ReminderStore: ObservableObject {
             let now = PreviewFixtures.referenceDate(in: cal)
             PreviewData.complete(item, in: &items, now: now)
             demoItems = items
-            phase = .ready(FocusBoard(items: items, now: now, calendar: cal))
+            phase = .ready(FocusBoard(items: items, lists: demoLists, now: now, calendar: cal))
             #endif
             return
         }
@@ -204,10 +207,12 @@ final class ReminderStore: ObservableObject {
         default: phase = .loading
         }
         let token = generation
+        let box = EventStoreBox(store: events)
         request = events.fetchReminders(matching: events.predicateForReminders(in: nil)) { [weak self] records in
+            let lists = box.store.calendars(for: .reminder).map(ReminderList.init)
             let board = records.map { reminders in
                 let items = reminders.map(ReminderItem.init)
-                return FocusBoard(items: items, now: Date(), calendar: Calendar(identifier: .gregorian))
+                return FocusBoard(items: items, lists: lists, now: Date(), calendar: Calendar(identifier: .gregorian))
             }
             DispatchQueue.main.async {
                 guard let self, self.generation == token else { return }
